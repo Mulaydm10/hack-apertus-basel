@@ -22,7 +22,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel
 
-from . import agent, llm, voice
+from . import store, agent, llm, voice
 from .facts import verify
 from .kb import live
 from .kb.search import search, stats, where_to_look
@@ -56,7 +56,40 @@ class AdvisorIn(BaseModel):
 
 
 def _log(sid: str, role: str, text: str, **extra):
-    MESSAGES.setdefault(sid, []).append({"role": role, "text": text, "ts": time.strftime("%H:%M:%S"), **extra})
+    msgs = _messages(sid)
+    msgs.append({"role": role, "text": text, "ts": time.strftime("%H:%M:%S"), **extra})
+    MESSAGES[sid] = msgs
+    store.put("m:" + sid, msgs[-200:])
+
+
+def _messages(sid: str) -> list[dict]:
+    return (store.get("m:" + sid) if store.remote() else None) or MESSAGES.get(sid, [])
+
+
+def _taken() -> dict:
+    return (store.get("taken") if store.remote() else None) or TAKEN
+
+
+def _set_taken(sid: str, name: str | None) -> None:
+    t = dict(_taken())
+    if name:
+        t[sid] = name
+    else:
+        t.pop(sid, None)
+    TAKEN.clear(); TAKEN.update(t)
+    store.put("taken", t)
+
+
+def _save_handover(h: dict) -> None:
+    hs = [h if x["id"] == h["id"] else x for x in _handovers()]
+    for i, x in enumerate(agent.HANDOVERS):
+        if x["id"] == h["id"]:
+            agent.HANDOVERS[i] = h
+    store.put("handovers", hs[:300])
+
+
+def _handovers() -> list[dict]:
+    return (store.get("handovers") if store.remote() else None) or agent.HANDOVERS
 
 
 @app.get("/")
@@ -75,9 +108,9 @@ def api_turn(t: TurnIn):
     if not text:
         raise HTTPException(400, "empty")
     sid = t.session or None
-    if sid and sid in TAKEN:  # a human advisor has the conversation: the bot stays quiet
+    if sid and sid in _taken():  # a human advisor has the conversation: the bot stays quiet
         _log(sid, "user", agent.redact(text), channel=t.channel)
-        return {"session": sid, "text": "", "outcome": "human_active", "advisor": TAKEN[sid], "sources": []}
+        return {"session": sid, "text": "", "outcome": "human_active", "advisor": _taken()[sid], "sources": []}
     out = agent.turn(text, sid)
     _log(out["session"], "user", agent.redact(text), channel=t.channel)
     _log(out["session"], "bot", out["text"], outcome=out["outcome"], sources=out["sources"],
@@ -92,8 +125,8 @@ def api_precheck(t: TurnIn):
 
 @app.get("/api/session/{sid}")
 def api_session(sid: str, since: int = 0):
-    msgs = MESSAGES.get(sid, [])
-    return {"session": sid, "messages": msgs[since:], "count": len(msgs), "advisor": TAKEN.get(sid)}
+    msgs = _messages(sid)
+    return {"session": sid, "messages": msgs[since:], "count": len(msgs), "advisor": _taken().get(sid)}
 
 
 @app.post("/api/stt")
@@ -114,25 +147,27 @@ async def api_tts(s: SpeakIn):
 
 @app.get("/api/handovers")
 def api_handovers():
-    return {"handovers": agent.HANDOVERS, "traces": agent.TRACES[:60], "taken": TAKEN}
+    traces = (store.get("traces") if store.remote() else None) or agent.TRACES[:60]
+    return {"handovers": _handovers(), "traces": traces, "taken": _taken()}
 
 
 @app.post("/api/handover/{hid}/take")
 def take(hid: str, a: AdvisorIn):
-    h = next((x for x in agent.HANDOVERS if x["id"] == hid), None)
+    h = next((x for x in _handovers() if x["id"] == hid), None)
     if not h:
         raise HTTPException(404)
     h["status"] = "in_progress"
     h["advisor"] = a.name
-    TAKEN[h["session"]] = a.name
+    _save_handover(h)
+    _set_taken(h["session"], a.name)
     _log(h["session"], "system", f"{a.name} hat das Gespräch übernommen. Sie sprechen jetzt mit einem Menschen.")
     return h
 
 
 @app.post("/api/handover/{hid}/reply")
 def advisor_reply(hid: str, a: AdvisorIn):
-    h = next((x for x in agent.HANDOVERS if x["id"] == hid), None)
-    if not h or h["session"] not in TAKEN:
+    h = next((x for x in _handovers() if x["id"] == hid), None)
+    if not h or h["session"] not in _taken():
         raise HTTPException(409, "take the handover first")
     _log(h["session"], "advisor", a.text, name=a.name)
     return {"ok": True}
@@ -140,11 +175,12 @@ def advisor_reply(hid: str, a: AdvisorIn):
 
 @app.post("/api/handover/{hid}/release")
 def release(hid: str):
-    h = next((x for x in agent.HANDOVERS if x["id"] == hid), None)
+    h = next((x for x in _handovers() if x["id"] == hid), None)
     if not h:
         raise HTTPException(404)
     h["status"] = "closed"
-    TAKEN.pop(h["session"], None)
+    _save_handover(h)
+    _set_taken(h["session"], None)
     _log(h["session"], "system", "Die Beraterin hat das Gespräch beendet. Der KI-Assistent ist wieder für Sie da.")
     return h
 

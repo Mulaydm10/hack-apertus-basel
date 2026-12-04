@@ -27,7 +27,7 @@ nous vous ils elles pour par avec dans sur que qui quoi comment combien mon ma m
 
 
 def _con():
-    return sqlite3.connect(KB / "index.sqlite", check_same_thread=False)
+    return sqlite3.connect(f"file:{KB / 'index.sqlite'}?mode=ro&immutable=1", uri=True, check_same_thread=False)
 
 
 @lru_cache(maxsize=1)

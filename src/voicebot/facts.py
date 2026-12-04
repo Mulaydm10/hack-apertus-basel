@@ -149,7 +149,7 @@ def say(fact_id: str, lang: str) -> str:
 def verify() -> dict[str, bool]:
     """Every fact's quote must appear verbatim in the crawled index; run in tests and at server start."""
     db = ROOT / "kb" / "index.sqlite"
-    con = sqlite3.connect(db)
+    con = sqlite3.connect(f"file:{db}?mode=ro&immutable=1", uri=True)
     out = {}
     for f in FACTS.values():
         row = con.execute("SELECT 1 FROM chunks WHERE url=? AND instr(text, ?) > 0", (f.url, f.quote)).fetchone()

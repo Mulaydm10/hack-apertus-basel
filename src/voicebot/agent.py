@@ -16,7 +16,7 @@ import time
 import uuid
 from dataclasses import asdict, dataclass, field
 
-from . import llm
+from . import store, llm
 from .calculator import COPAY_CAP_ADULT, split_bill
 from .facts import CSS_CHANNELS, FACTS, say
 from . import grounded
@@ -72,6 +72,7 @@ def open_handover(sid: str, reason: str, lang: str, user_text: str, summary: str
                      "topics": sorted(st.get("topics", []))},
          "note": "Personal data was not collected. The advisor starts with this summary, not from zero."}
     HANDOVERS.insert(0, h)
+    store.append("handovers", h)
     return h
 
 
@@ -583,6 +584,11 @@ def precheck(text: str, sid: str | None = None) -> dict:
 
 def turn(text: str, sid: str | None = None) -> dict:
     sid = sid or uuid.uuid4().hex[:10]
+    if sid not in SESSIONS:  # another serverless instance may have had the earlier turns
+        saved = store.get("s:" + sid)
+        if saved:
+            saved["topics"] = set(saved.get("topics") or [])
+            SESSIONS[sid] = saved
     st = SESSIONS.setdefault(sid, {"slots": {}, "history": [], "topics": set(), "lang": None})
     t0 = time.time()
     r = route(text, {"slots": st["slots"], "lang": st.get("lang") or "de", "last_outcome": st.get("last_outcome")})
@@ -640,4 +646,7 @@ def turn(text: str, sid: str | None = None) -> dict:
     TRACES.insert(0, {"ts": time.strftime("%H:%M:%S"), "session": sid, "user": redact(text), "outcome": rep.outcome,
                       "lang": lang, "ms": out["ms"], "trace": rep.trace, "guardrail": g["block"]})
     del TRACES[300:]
+    store.put("s:" + sid, {**st, "topics": sorted(st["topics"])})
+    if store.remote():
+        store.append("traces", TRACES[0], limit=60)
     return out

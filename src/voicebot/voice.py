@@ -18,7 +18,16 @@ VOICE_ID = os.environ.get("ELEVENLABS_VOICE_ID", "21m00Tcm4TlvDq8ikWAM")
 LANG_CODE = {"de": "deu", "fr": "fra", "en": "eng", "it": "ita"}
 
 
+STT_URL = os.environ.get("STT_URL", "").strip()   # open-weights Whisper on our own machine (tunnel)
+# Organiser rule: only Apertus + open-weights models at runtime. Cloud speech only when explicitly allowed (dev).
+CLOUD_OK = os.environ.get("VOICE_ALLOW_CLOUD", "") == "1"
+if STT_URL:
+    PROVIDER = "open-weights Whisper (own server)"
+
+
 def _key() -> str | None:
+    if not CLOUD_OK:
+        return None
     k = os.environ.get("ELEVENLABS_API_KEY")
     if not k and _KEY_FILE.exists():
         k = _KEY_FILE.read_text().strip()
@@ -26,11 +35,23 @@ def _key() -> str | None:
 
 
 def enabled() -> bool:
-    return bool(_key())
+    return bool(STT_URL or _key())
 
 
 async def stt(wav: bytes, lang: str | None = None) -> str | None:
     """Speech to text. Language is auto-detected unless given (Swiss German comes out as German text)."""
+    if STT_URL and len(wav) >= 2000:
+        # contract: POST multipart "file" (16 kHz mono wav) [+ "lang"] -> JSON {"text": "..."}
+        try:
+            tok = os.environ.get("STT_TOKEN", "")
+            async with httpx.AsyncClient(timeout=30) as c:
+                r = await c.post(STT_URL, headers={"Authorization": f"Bearer {tok}"} if tok else {},
+                                 data={"lang": lang or ""}, files={"file": ("utt.wav", wav, "audio/wav")})
+            if r.status_code == 200:
+                return (r.json().get("text") or "").strip() or None
+        except Exception:  # noqa: BLE001
+            pass
+        return None
     key = _key()
     if not key or len(wav) < 2000:
         return None
