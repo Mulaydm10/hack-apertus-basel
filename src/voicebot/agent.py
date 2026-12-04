@@ -354,8 +354,24 @@ def catalogue_route(text: str) -> dict | None:
     return None
 
 
+# Swiss abbreviations callers use but official pages spell out (search only; the caller's words are unchanged)
+ABBR = {r"\brs\b": "Rekrutenschule Militärdienst", r"\bwk\b": "Wiederholungskurs Militärdienst",
+        r"\bzd\b|\bzivi\b": "Zivildienst", r"\bmilit[aä]r\b": "Militärdienst", r"\bkvg\b": "Krankenversicherungsgesetz",
+        r"\buvg\b": "Unfallversicherung", r"\blaa\b": "assurance-accidents", r"\blamal\b": "assurance-maladie",
+        r"\biv\b": "Invalidenversicherung", r"\bai\b(?=.*\b(rente|invalid))": "assurance-invalidité",
+        r"\bel\b(?=.*\b(erg[aä]nzung|rente|ahv))": "Ergänzungsleistungen", r"\bahv\b": "AHV Alters- und Hinterlassenenversicherung",
+        r"\bipv\b": "Prämienverbilligung", r"\bebv\b|\bebic\b|\btecam\b": "Europäische Krankenversicherungskarte",
+        r"\bspitex\b": "Pflege zu Hause Spitex", r"\bvvg\b": "Zusatzversicherung", r"\bkk\b": "Krankenkasse"}
+
+
+def expand_terms(text: str) -> str:
+    add = [v for k, v in ABBR.items() if re.search(k, text, re.I)]
+    return text + (" " + " ".join(add) if add else "")
+
+
 def retrieve(text: str, lang: str, k: int = 6, trace: dict | None = None) -> list[dict]:
     """Original question + Apertus catalogue routing (pages + official keywords), merged by rank."""
+    text = expand_terms(text)
     lists = [search(text, k=k, lang="de" if lang in ("de", "it") else lang)]
     if llm.configured():
         rt = catalogue_route(text)
@@ -559,7 +575,7 @@ def precheck(text: str, sid: str | None = None) -> dict:
     st = SESSIONS.get(sid or "", {})
     r = route(text, {"slots": dict(st.get("slots", {})), "lang": st.get("lang") or "de",
                      "last_outcome": st.get("last_outcome")})
-    lang = r["lang"] if (not st.get("lang") or len(text.split()) > 3) else st["lang"]
+    lang = r["lang"] if (not st.get("lang") or len(text.split()) > 6) else st["lang"]
     slow = not screen(text)["block"] and r["intent"] not in ("calculate", "recommend", "handover", "smalltalk") \
         and st.get("pending") != "calculate"
     return {"filler": FILLER[lang] if slow else None, "lang": lang}
@@ -570,8 +586,8 @@ def turn(text: str, sid: str | None = None) -> dict:
     st = SESSIONS.setdefault(sid, {"slots": {}, "history": [], "topics": set(), "lang": None})
     t0 = time.time()
     r = route(text, {"slots": st["slots"], "lang": st.get("lang") or "de", "last_outcome": st.get("last_outcome")})
-    lang = r["lang"] if (st.get("lang") is None or len(text.split()) > 3) else st["lang"]
-    st["lang"] = lang
+    lang = r["lang"] if (st.get("lang") is None or len(text.split()) > 6) else st["lang"]
+    st["lang"] = lang  # short turns ("Et pour un enfant ?") keep the caller's language: detection is unreliable on few words
     g = screen(text)
     st["history"].append({"role": "user", "content": redact(text)})
 

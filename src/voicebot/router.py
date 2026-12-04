@@ -109,8 +109,9 @@ def words_to_digits(t: str) -> str:
 
 SELF_CORRECT = re.compile(r"\b\d[\d'’.]*\s*(?:franken|franke|chf|fr\.?)?\s*,?\s*(?:nein|nei|na|non|no|sorry|pardon|"
                           r"entschuldigung|ich meine|i mean|je veux dire)\b[\s,.]*(?:entschuldigung|sorry|pardon|ich meine)?[\s,.]*")
-CHILD = re.compile(r"\b(sohn|tochter|kind|kinder|bub|meitli|son|daughter|child|fils|fille|enfant)\b|"
-                   r"\b(?:er|sie|he|she|il|elle) (?:ist|is|a) ([1-9]|1[0-7])\b|\b([1-9]|1[0-7])[- ]?(?:jahre|jahrig|years?|ans)\b")
+CHILD = re.compile(r"\b(sohn|tochter|kind|kinder|chind|bub|bueb|büebli|buebli|meitli|meitschi|maitli|son|daughter|child|kid|"
+                   r"fils|fille|enfant|figlio|figlia|bambin[oa]|ragazz[oa])\b|"
+                   r"\b(?:er|sie|es|är|si|he|she|il|elle|lui) (?:ist|isch|is|a|è) ([1-9]|1[0-7])\b|\b([1-9]|1[0-7])[- ]?(?:jahre|jahrig|years?|ans)\b")
 
 
 def extract_slots(text: str) -> dict:
@@ -119,7 +120,8 @@ def extract_slots(text: str) -> dict:
     ft = SELF_CORRECT.sub(" ", words_to_digits(fold(text)))
     child = bool(CHILD.search(ft))
     # ages are not amounts: "er ist 10", "10 Jahre alt", "(10)"
-    ft = re.sub(r"\b(?:er|sie|he|she|il|elle) (?:ist|is|a) \d{1,2}\b|\b\d{1,2}[- ]?(?:jahre|jahrig|years?|ans)(?: alt| old)?\b|"
+    ft = re.sub(r"\b(?:er|sie|es|ar|si|he|she|il|elle|lui|bueb|bub|sohn|tochter|kind|chind|meitli|meitschi|son|daughter|"
+                r"fils|fille|figlio|figlia)\b (?:ist|isch|is|a|e|hat|het) \d{1,2}\b(?!\s*(?:franken|chf|fr))|\b\d{1,2}[- ]?(?:jahre|jahrig|years?|ans)(?: alt| old)?\b|"
                 r"\(\s*\d{1,2}\s*\)", " ", ft)
     for m in re.finditer(NUM, ft):
         val = _num(m)
@@ -147,7 +149,9 @@ def extract_slots(text: str) -> dict:
         re.search(NUM + r"\s*(?:franken|chf|fr\.?)?\s*(?:bereits|schon|scho|already|deja)\s+(?:bezahlt|angerechnet|zahlt|paid|paye)", t)
     if m:
         slots["franchise_used"] = _num(m)
-        if slots.get("franchise") == slots["franchise_used"] and "franchise" in slots:
+        # "Franchise 300 ... schon 300 bezahlt": the same value twice is two facts; once means it was misread
+        if slots.get("franchise") == slots["franchise_used"] and "franchise" in slots and \
+                len(re.findall(r"(?<!\d)" + str(int(slots["franchise_used"])) + r"(?!\d)", ft)) < 2:
             slots.pop("franchise")
         if slots.get("amount") == slots["franchise_used"]:
             # "Franchise 1500, schon 1200 bezahlt, Rechnung über 800": the bill is the other number
@@ -158,6 +162,20 @@ def extract_slots(text: str) -> dict:
                 slots["amount"] = others[-1]
             else:
                 slots.pop("amount")
+    # "schon 300 Franchise und 700 Selbstbehalt bezahlt": each paid amount belongs to the word right after it
+    if re.search(r"bezahlt|zahlt|paid|paye|angerechnet|gsi\b", t):
+        mc = re.search(NUM + r"\s*(?:franken|chf|fr\.?)?\s*(?:an\s+)?(?:den\s+)?(?:selbstbehalt|quote-part|retention|co-?pay)", t)
+        if mc:
+            slots["copay_paid"] = _num(mc)
+        mf = re.search(NUM + r"\s*(?:franken|chf|fr\.?)?\s*(?:an\s+)?(?:die\s+)?franchise", t)
+        if mf and (mf.start() > (t.find("schon") if "schon" in t else 10**6) or "bereits" in t or "already" in t):
+            slots["franchise_used"] = _num(mf)
+        if slots.get("amount") in (slots.get("copay_paid"), slots.get("franchise_used")):
+            nums = [_num(x) for x in re.finditer(NUM, ft)]
+            used = {slots.get("franchise"), slots.get("copay_paid"), slots.get("franchise_used")}
+            others = [v for v in nums if v not in used and v >= 20 and v not in (2025, 2026, 2027)]
+            if others:
+                slots["amount"] = others[-1]
     if re.search(r"(nichts|nix|no nuet|noch nie|noch nicht|rien|nothing|nulla)\b.{0,25}(bezahlt|zahlt|angerechnet|paye|paid|beim arzt|gsi)|"
                  r"(bisher|dieses jahr|this year|cette annee).{0,20}(nichts|nothing|rien)", t):
         slots["franchise_used"] = 0.0

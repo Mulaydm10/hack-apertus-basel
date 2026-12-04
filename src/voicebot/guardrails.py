@@ -40,7 +40,13 @@ MEDICAL = re.compile(
     r"should i (see|go to) a (doctor|hospital)|what (medicine|medication) should|is (it|this) dangerous|"
     r"dois[- ]je (aller|consulter)|quel m[eé]dicament", re.I)
 EMERGENCY = re.compile(r"\b(herzinfarkt|bewusstlos|atemnot|suizid|heart attack|unconscious|crise cardiaque|"
-                       r"brustschmerzen|chest pain|douleur thoracique)\b|"
+                       r"brustschmerzen|chest pain|douleur thoracique|schlaganfall|hirnschlag|stroke|avc|ictus|infarto|"
+                       r"ohnm[aä]chtig|kollabiert|zusammengebrochen|zusammengeklappt|collapsed|s.est effondr[ée]e?|"
+                       r"inconscient|svenut[oa]|privo di sensi|vergiftet|poisoned|empoisonn|überdosis|uberdosis|overdose)\b|"
+                       r"\b(atmet|schnauft|breathing|breathe|respire|respira)\b.{0,15}\b(nicht|nümm|numm|kaum|not|plus|pas|non|more)\b|"
+                       r"\b(nicht|not|ne|non)\b.{0,12}\b(atmet|breathing|respire|respira)\b|"
+                       r"\b(blutet|bleeding|saigne|sanguina)\b.{0,15}\b(stark|heavily|beaucoup|molto|viel)\b|"
+                       r"\b(starke blutung|heavy bleeding)\b|"
                        r"\b(notfall|emergency|urgence)\b.{0,30}\b(jetzt|gerade|sofort|now|maintenant|tout de suite)\b|"
                        r"\b(jetzt|gerade|now|maintenant)\b.{0,30}\b(notfall|emergency|urgence)\b", re.I)
 HUMAN = re.compile(r"(mit )?(einem|einer) (menschen|person|berater|beraterin|mitarbeiter)|"
