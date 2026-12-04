@@ -26,7 +26,10 @@ def detect_lang(text: str) -> str:
                                    " muss ", " wie ", " gruezi", " grüezi", " isch ", " mini ", " wieviel", " bitte"]),
         "en": sum(w in t for w in [" the ", " my ", " is ", " what ", " how ", " deductible", " bill ", " pay ",
                                    " insurance", " do ", " i "]),
-        "it": sum(w in t for w in [" il ", " della ", " franchigia", " quanto ", " devo ", " fattura", " grazie"]),
+        "it": sum(w in t for w in [" il ", " della ", " franchigia", " quanto ", " devo ", " fattura", " grazie",
+                                   " mia ", " mio ", " figlia", " figlio", " deve ", " anni", " pagare", " cassa malati",
+                                   " assicurazione", " sono ", " posso ", " perche", " premio", " aliquota", " buongiorno",
+                                   " non ", " che ", " per ", " ho ", " ha "]),
     }
     best = max(score, key=score.get)
     return best if score[best] > 0 else "de"
@@ -51,7 +54,7 @@ def numbers_with_context(text: str) -> list[tuple[float, str]]:
 
 DEDUCT = re.compile(r"franchise|deductible|franchigia")
 USED = re.compile(r"(bereits|schon|already|deja|déjà|gia|angerechnet|bezahlt|ausgeschopft|aufgebraucht|used|paid)")
-BILL = re.compile(r"rechnung|abrechnung|bill\b|invoice|facture|fattura|\bkostet\b|\bkosten\b|\bbetrag\b|\bcosts?\b")
+BILL = re.compile(r"rechnung|abrechnung|r[aä]chnig|rechnig|r[aä]chnung|bill\b|invoice|facture|fattura|\bkostet\b|\bkosten\b|\bbetrag\b|\bcosts?\b")
 PERCENT = re.compile(r"\d+\s*(%|prozent|percent|pour ?cent)")
 
 
@@ -169,9 +172,10 @@ def extract_slots(text: str) -> dict:
 
 INTENTS = ("calculate", "explain", "clarify", "recommend", "handover", "smalltalk", "out_of_scope")
 
-CALC_WORDS = re.compile(r"wie ?viel|wieviel|combien|how much|quanto|rechenweg|rechne|berechn|calcul|zahle ich|"
+CALC_WORDS = re.compile(r"wie ?viel|wieviel|wie ?vill|wievill|wi ?vil|combien|how much|quanto|rechenweg|rechne|berechn|calcul|zahle ich|"
+                        r"(muess|mues|mos|muss) i\b.{0,20}zahl|zahl[e]? i\b|"
                         r"muss ich.{0,30}(bezahlen|zahlen)|ubernimmt|übernimmt|prend en charge|pay myself|selber", re.I)
-STRONG_CALC = re.compile(r"wie ?viel|wieviel|combien|how much|quanto|was ich (davon )?(selber |selbst )?(be)?zahlen", re.I)
+STRONG_CALC = re.compile(r"wie ?viel|wieviel|wie ?vill|wievill|combien|how much|quanto|was ich (davon )?(selber |selbst )?(be)?zahlen", re.I)
 EXPLAIN_WORDS = re.compile(r"unterschied|erkl[aä]r|was (ist|bedeutet|heisst)|verstehe? (nicht|ned)|reihenfolge|"
                            r"difference|explain|what (is|does)|order|diff[eé]rence|expliqu|qu.est-ce|comprendre|"
                            r"spiegar|differenza", re.I)
