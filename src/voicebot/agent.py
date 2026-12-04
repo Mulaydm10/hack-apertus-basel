@@ -18,7 +18,9 @@ from dataclasses import asdict, dataclass, field
 from . import llm
 from .calculator import COPAY_CAP_ADULT, split_bill
 from .facts import CSS_CHANNELS, FACTS, say
+from . import grounded
 from .guardrails import redact, screen
+from .kb.concepts import fold
 from .kb import live
 from .kb.search import search, where_to_look
 from .router import route
@@ -241,7 +243,8 @@ def calc_reply(r: dict, lang: str, sid: str, text: str) -> Reply:
 FACT_FOR_CONCEPT = [("calendar_year", "treatment_date"), ("copayment", "cost_sharing_order"),
                     ("deductible", "cost_sharing_order"), ("copay_cap", "copay_cap"),
                     ("hospital_contribution", "hospital_contribution"), ("switching", "deductible_change"),
-                    ("premium_comparison", "priminfo")]
+                    ("premium_comparison", "priminfo"), ("children", "children_cost_sharing"),
+                    ("medicines", "medicines_retention"), ("maternity", "maternity_exempt")]
 COMPOSE = """You explain Swiss basic health insurance to a customer who called a voice assistant.
 Customer language: {lang_name}. Answer ONLY in {lang_name}. Plain, warm, short (max 5 sentences, spoken aloud).
 Use ONLY the FACTS and SOURCES below. Do not add numbers that are not in them. Never recommend a deductible,
@@ -269,6 +272,143 @@ def check_numbers(answer: str, allowed_text: str) -> list[str]:
     return [n for n in re.findall(r"\d+(?:[.,]\d+)?", norm(answer)) if n not in allowed]
 
 
+EXPAND = """A customer asked a Swiss health insurance question. Write search queries for the official
+Federal Office of Public Health (BAG/FOPH) website. Use the official terms (e.g. Franchise, Selbstbehalt,
+Kostenbeteiligung, Prämienverbilligung, Sistierung der Unfalldeckung, ausstehende Prämien, Aufsicht,
+deductible, retention fee, overdue premiums, supervision, FINMA).
+QUESTION: {q}
+Reply with JSON: {{"de": "German keyword query", "en": "English keyword query", "topic": "2-4 word topic"}}"""
+
+VERIFY = """You are a strict fact checker for a Swiss health insurance voice assistant.
+Check the DRAFT answer claim by claim against FACTS and SOURCES only (not your own knowledge).
+A claim is supported only if FACTS or SOURCES state it. Remove or correct every unsupported claim,
+keep every supported claim that answers the QUESTION, and add a key fact from the sources if the draft
+misses one that directly answers the question. Keep the answer in {lang_name}, max 5 short spoken sentences,
+no recommendation of a deductible, insurer or plan, no medical advice.
+
+QUESTION: {q}
+FACTS:
+{facts}
+SOURCES:
+{sources}
+DRAFT: {draft}
+
+Reply with JSON: {{"unsupported_claims": ["..."], "missing_key_fact": "... or empty", "ok": true|false,
+"final_answer": "the corrected answer (identical to DRAFT if ok)"}}"""
+
+
+CATALOG_ROUTE = """You route a customer's Swiss health insurance question to the official Federal Office of Public
+Health (BAG) web pages that answer it. Pick from the numbered page catalogue only.
+Reply with JSON only:
+{{"pages": [up to 3 catalogue numbers, most relevant first],
+ "keywords": ["3-6 search words as the BAG page would phrase them, English official terms"],
+ "in_scope": true | false (false ONLY if the question has nothing to do with health insurance)}}
+Page catalogue:
+{catalogue}{feedback}
+Question: {q}"""
+_CAT = {}
+
+
+def _catalogue():
+    """EN page titles of the crawled BAG site (one line each); the DE twins share the content."""
+    if "c" not in _CAT:
+        from .kb.search import _con
+        con = _con()
+        rows = con.execute("SELECT url, title, lead FROM pages WHERE lang='en' ORDER BY url").fetchall()
+        _CAT["c"] = [(u, t, (l or "")[:90]) for u, t, l in rows]
+    return _CAT["c"]
+
+
+def catalogue_route(text: str) -> dict | None:
+    """Arch AI dynamic_route pattern: Apertus picks pages from the real catalogue, code validates every pick,
+    one feedback round when nothing valid comes back."""
+    cat = _catalogue()
+    lines = "\n".join(f"{i + 1}. {t.replace('Health insurance: ', '')} | {l}" for i, (u, t, l) in enumerate(cat))
+    fb = ""
+    for _ in range(2):
+        obj, meta = llm.chat_json(CATALOG_ROUTE.format(catalogue=lines, q=text, feedback=fb), max_tokens=200)
+        if not isinstance(obj, dict):
+            return None
+        ids = []
+        for x in obj.get("pages") or []:
+            try:
+                n = int(str(x).strip().rstrip("."))
+            except ValueError:
+                continue
+            if 1 <= n <= len(cat):
+                ids.append(n)
+        if ids or obj.get("in_scope") is False:
+            kw = [str(w) for w in obj.get("keywords") or [] if isinstance(w, (str, int))][:6]
+            return {"pages": [cat[n - 1][0] for n in dict.fromkeys(ids)][:3], "keywords": kw,
+                    "in_scope": obj.get("in_scope", True)}
+        fb = "\nYour previous reply named no valid catalogue number. Use numbers from the list above."
+    return None
+
+
+def retrieve(text: str, lang: str, k: int = 6, trace: dict | None = None) -> list[dict]:
+    """Original question + Apertus catalogue routing (pages + official keywords), merged by rank."""
+    lists = [search(text, k=k, lang="de" if lang in ("de", "it") else lang)]
+    if llm.configured():
+        rt = catalogue_route(text)
+        if trace is not None:
+            trace["route"] = rt
+        if rt and rt["pages"]:
+            kw = " ".join(rt["keywords"]) or text
+            wanted = set(rt["pages"])
+            pool = search(kw + " " + text, k=60) + search(kw, k=60, lang="en")
+            routed = [c for c in pool if c["url"] in wanted]
+            routed.sort(key=lambda c: (rt["pages"].index(c["url"]), -c["score"]))
+            per = {}
+            best = []
+            for c in routed:  # best 2 sections of each picked page, in the model's page order
+                if per.get(c["url"], 0) < 2 and c["cite"] not in {b["cite"] for b in best}:
+                    per[c["url"]] = per.get(c["url"], 0) + 1; best.append(c)
+            lists.insert(0, best)
+            lists.append(search(kw, k=k, lang="en"))
+    seen, out = set(), []
+    for rank in range(max((len(x) for x in lists), default=0)):  # round-robin: every list contributes its best hits
+        for lst in lists:
+            if rank < len(lst) and lst[rank]["cite"] not in seen:
+                seen.add(lst[rank]["cite"]); out.append(lst[rank])
+    return out[:k + 2]
+
+
+def verify_loop(q: str, draft: str, facts_block: str, src_block: str, lang: str, rounds: int = 2):
+    """Draft -> check each claim against sources -> revise; stop when the checker says ok."""
+    log = []
+    for _ in range(rounds):
+        obj, meta = llm.chat_json(VERIFY.format(lang_name=LANG_NAME[lang], q=q, facts=facts_block,
+                                                sources=src_block, draft=draft),
+                                  schema={"final_answer": str}, max_tokens=600)
+        if not obj:
+            log.append({"error": meta.get("errors")}); break
+        log.append({"ok": obj.get("ok"), "unsupported": obj.get("unsupported_claims"),
+                    "missing": obj.get("missing_key_fact")})
+        new = (obj.get("final_answer") or "").strip()
+        if new and not check_numbers(new, facts_block + src_block + q):
+            draft = new
+        if obj.get("ok") is True and not obj.get("unsupported_claims"):
+            break
+    return draft, log
+
+
+def best_sentences(q: str, chunks: list[dict], n: int = 3) -> str:
+    """Extractive fallback: the sentences that share the most content words with the question."""
+    from .kb.search import STOP
+    from .kb.concepts import concepts_in as _ci
+    qw = {w for w in re.findall(r"\w+", fold(q)) if len(w) > 3 and w not in STOP}
+    qc = set(_ci(q))
+    cand = []
+    for c in chunks:
+        for s in re.split(r"(?<=[.!?])\s+|\n|• ", c["text"]):
+            s = s.strip()
+            if 25 < len(s) < 420 and not s.endswith("?"):
+                sw = set(re.findall(r"\w+", fold(s)))
+                cand.append((len(qw & sw) + 2 * len(qc & set(_ci(s))), s))
+    cand.sort(key=lambda x: -x[0])
+    return " ".join(s for _, s in cand[:n])
+
+
 def explain_reply(text: str, r: dict, lang: str, sid: str, force_facts: list[str] | None = None,
                   use_live: bool = True) -> Reply:
     cons = r["concepts"]
@@ -277,8 +417,16 @@ def explain_reply(text: str, r: dict, lang: str, sid: str, force_facts: list[str
         fact_ids = ["treatment_date"]  # the calendar-year question needs only that rule
     if "copayment" in cons and "copay_cap" not in fact_ids and re.search(r"grenz|max|plafon|cap|limit|höchst|hochst", text, re.I):
         fact_ids.append("copay_cap")
-    chunks = search(text, k=5, lang="de" if lang in ("de", "it") else lang)
-    trace = {"concepts": cons, "facts": fact_ids, "chunks": [c["cite"] for c in chunks]}
+    rtrace = {}
+    chunks = retrieve(text, lang, trace=rtrace)
+    SPECIFIC = {"maternity", "medicines", "accident", "insurance_models", "abroad", "overdue", "supervision",
+                "children", "supplementary", "premium_subsidy", "daily_allowance", "insurance_card", "switching"}
+    specific = [c for c in cons if c in SPECIFIC]
+    if specific and not force_facts:
+        # a narrow topic: generic cost-sharing rules would answer a different question
+        fact_ids = [f for f in fact_ids if f in ("hospital_contribution", "deductible_change", "children_cost_sharing",
+                                                "medicines_retention", "maternity_exempt")]
+    trace = {"concepts": cons, "facts": fact_ids, "chunks": [c["cite"] for c in chunks], "route": rtrace.get("route")}
 
     live_info = None
     if use_live:
@@ -297,8 +445,8 @@ def explain_reply(text: str, r: dict, lang: str, sid: str, force_facts: list[str
         det = " ".join(say(f, lang) for f in fact_ids)
         answerable = True
     elif chunks and chunks[0]["score"] > 12:
-        sent = re.split(r"(?<=[.!?])\s+", chunks[0]["text"].replace("• ", ""))
-        det = {"de": "Laut BAG: ", "fr": "Selon l'OFSP : ", "en": "According to the FOPH: ", "it": "Secondo l'UFSP: "}[lang] + " ".join(sent[:2])
+        det = {"de": "Laut BAG: ", "fr": "Selon l'OFSP : ", "en": "According to the FOPH: ", "it": "Secondo l'UFSP: "}[lang] + \
+            best_sentences(text, chunks[:2])
         answerable = True
     else:
         det, answerable = "", False
@@ -306,28 +454,23 @@ def explain_reply(text: str, r: dict, lang: str, sid: str, force_facts: list[str
     text_out, conf, follow = det, 0.9 if fact_ids else 0.6, None
     model_used = False
     if llm.configured() and (fact_ids or chunks):
-        facts_block = "\n".join(f"- {say(f, lang)}" for f in fact_ids) or "(none)"
-        src_block = "\n".join(f"S{i+1}: [{c['page_title']} — {c['heading']}] {c['text'][:900]}"
-                              for i, c in enumerate(chunks[:4]))
+        # Arch AI grounded-QA protocol (grounded.py): numbered sources, [n] citations, number check, decline
+        hits = [{"cite": _src(f)["url"], "text": say(f, lang) + " " + (_src(f).get("quote") or ""),
+                 "title": _src(f)["title"], "kind": "fact"} for f in fact_ids]
+        hits += [{"cite": c["cite"], "text": f"{c['page_title']} — {c['heading']}: {c['text']}",
+                  "title": f"{c['page_title']} — {c['heading']}", "kind": "bag"} for c in chunks[:6]]
         if live_info and live_info.get("ok"):
-            src_block += "\nLIVE (read just now from " + live_info["url"] + "): " + \
-                         " ".join(s["text"][:500] for s in live_info["sections"][:2])
-        obj, meta = llm.chat_json(COMPOSE.format(lang_name=LANG_NAME[lang], q=text, facts=facts_block,
-                                                 sources=src_block),
-                                  schema={"answer": str}, max_tokens=450)
-        trace["llm"] = {k: meta.get(k) for k in ("model", "attempts", "seconds", "errors")}
-        if obj and obj.get("answer"):
-            bad = check_numbers(obj["answer"], facts_block + src_block + text)
-            trace["number_check"] = bad
-            if not bad and (obj.get("answerable", True) or not det):
-                text_out, model_used = obj["answer"], True
-                answerable = bool(obj.get("answerable", True)) or answerable
-                follow = obj.get("follow_up") or None
-                used = [int(x[1:]) - 1 for x in obj.get("used_sources", []) if re.fullmatch(r"S\d+", str(x))]
-                if used:
-                    keep = [{"title": f"{chunks[i]['page_title']} — {chunks[i]['heading']}", "url": chunks[i]["cite"],
-                             "quote": chunks[i]["text"][:300], "kind": "bag"} for i in used if i < len(chunks)]
-                    sources = [_src(f) for f in fact_ids] + keep
+            hits.append({"cite": live_info["url"], "kind": "live", "title": "BAG (live, just read)",
+                         "text": " ".join(s["text"] for s in live_info["sections"][:3])})
+        g = grounded.cited_answer(text, hits, lang)
+        trace["grounded"] = {k: g.get(k) for k in ("answer_source", "cited", "rounds", "model")}
+        trace["llm"] = {"model": g.get("model") or llm.MODEL}
+        if g["answer_source"] == "apertus":
+            text_out, model_used, answerable = g["spoken"], True, True
+            sources = [{"title": hits[i - 1]["title"], "url": hits[i - 1]["cite"],
+                        "quote": hits[i - 1]["text"][:300], "kind": hits[i - 1]["kind"]} for i in g["cited"]]
+        elif g["answer_source"] == "declined":
+            answerable = False  # Apertus says the sources do not answer it: hand over, never guess
     trace["model_used"] = model_used
 
     if not answerable or not text_out:
@@ -374,7 +517,7 @@ def turn(text: str, sid: str | None = None) -> dict:
     sid = sid or uuid.uuid4().hex[:10]
     st = SESSIONS.setdefault(sid, {"slots": {}, "history": [], "topics": set(), "lang": None})
     t0 = time.time()
-    r = route(text, {"slots": st["slots"], "lang": st.get("lang") or "de"})
+    r = route(text, {"slots": st["slots"], "lang": st.get("lang") or "de", "last_outcome": st.get("last_outcome")})
     lang = r["lang"] if (st.get("lang") is None or len(text.split()) > 3) else st["lang"]
     st["lang"] = lang
     g = screen(text)
@@ -398,6 +541,11 @@ def turn(text: str, sid: str | None = None) -> dict:
             rep = explain_reply(text, r, lang, sid)
         elif intent == "smalltalk":
             rep = Reply(SMALLTALK[lang], "answer", lang)
+        elif not r["concepts"] and not re.search(r"versicher|kasse|assuranc|insur|assicur|praemie|prämie|prime|arzt|medecin|doctor|spital|rechnung|facture|bill", text, re.I):
+            rep = Reply({"de": "Dabei kann ich leider nicht helfen. Ich beantworte Fragen zur Krankenversicherung, zum Beispiel zu Franchise, Selbstbehalt oder Prämien.",
+                         "fr": "Je ne peux pas vous aider sur ce sujet. Je réponds aux questions sur l'assurance maladie (franchise, quote-part, primes).",
+                         "en": "I can't help with that. I answer questions about health insurance, such as the deductible, retention fee or premiums.",
+                         "it": "Non posso aiutarla su questo. Rispondo a domande sull'assicurazione malattie."}[lang], "out_of_scope", lang)
         else:
             rep = explain_reply(text, r, lang, sid)
     # remember numbers across turns, but never personal data
@@ -406,6 +554,7 @@ def turn(text: str, sid: str | None = None) -> dict:
                             ("amount", "franchise", "franchise_used", "copay_paid", "franchise_exhausted", "unsure")})
     if rep.outcome != "clarify":
         st.pop("pending", None)
+    st["last_outcome"] = rep.outcome
     st["topics"].update(r["concepts"])
     if len(st["history"]) <= 1:
         rep.text = AI_NOTICE[lang] + " " + rep.text

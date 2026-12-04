@@ -1,0 +1,260 @@
+[
+ {
+  "id": "BAG-01",
+  "lang": "de",
+  "q": "Ich bin im fünften Monat schwanger und war wegen einer Grippe beim Arzt. Muss ich da Franchise und Selbstbehalt zahlen?",
+  "gold": "Ab der 13. Schwangerschaftswoche bis 8 Wochen nach der Geburt fällt für allgemeine medizinische Leistungen keine Kostenbeteiligung an, auch für Krankheiten, die nichts mit der Schwangerschaft zu tun haben.",
+  "must": [
+   [
+    "13"
+   ],
+   [
+    "8 wochen",
+    "acht wochen"
+   ],
+   [
+    "keine kostenbeteiligung",
+    "keine franchise",
+    "kein selbstbehalt",
+    "befreit",
+    "nicht"
+   ]
+  ],
+  "gold_url": "https://www.bag.admin.ch/en/health-insurance-co-payment-for-persons-resident-in-switzerland",
+  "gold_urls": [
+   "https://www.bag.admin.ch/en/health-insurance-co-payment-for-persons-resident-in-switzerland",
+   "https://www.bag.admin.ch/de/krankenversicherung-kostenbeteiligung-fuer-in-der-schweiz-wohnhafte-versicherte",
+   "https://www.bag.admin.ch/de/krankenversicherung-praemien-und-kostenbeteiligung"
+  ],
+  "note": "was 'dritten Monat' (weeks 9-13, ambiguous around the week-13 boundary); changed 2026-12-04"
+ },
+ {
+  "id": "BAG-02",
+  "lang": "de",
+  "q": "Meine Apotheke sagt, ich muss beim Medikament 40 Prozent Selbstbehalt zahlen statt 10. Warum?",
+  "gold": "40 % Selbstbehalt gilt, wenn es ein austauschbares, deutlich günstigeres Medikament (z.B. Generikum) gibt. Verschreibt die Ärztin das Original aus medizinischen Gründen ausdrücklich, bleibt es bei 10 %.",
+  "must": [
+   [
+    "40"
+   ],
+   [
+    "generik",
+    "günstiger",
+    "gunstiger",
+    "austauschbar"
+   ],
+   [
+    "medizinisch",
+    "ärzt",
+    "arzt"
+   ]
+  ],
+  "gold_url": "https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment",
+  "gold_urls": [
+   "https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment",
+   "https://www.bag.admin.ch/de/krankenversicherung-praemien-und-kostenbeteiligung",
+   "https://www.bag.admin.ch/de/krankenversicherung-kostenbeteiligung-fuer-in-der-schweiz-wohnhafte-versicherte"
+  ]
+ },
+ {
+  "id": "BAG-03",
+  "lang": "de",
+  "q": "Kann ich die Krankenkasse auch auf Ende Juni wechseln?",
+  "gold": "Nur im Standardmodell mit freier Arztwahl und ordentlicher Franchise von 300 Franken; die Kündigung muss bis 31. März bei der Kasse sein. Sonst nur auf Ende Jahr.",
+  "must": [
+   [
+    "300"
+   ],
+   [
+    "31. märz",
+    "31 märz",
+    "ende märz",
+    "31. marz"
+   ],
+   [
+    "standard",
+    "freie",
+    "freier arztwahl"
+   ]
+  ],
+  "gold_url": "https://www.bag.admin.ch/en/premiums-and-costs-answers-to-frequently-asked-questions",
+  "gold_urls": [
+   "https://www.bag.admin.ch/en/premiums-and-costs-answers-to-frequently-asked-questions",
+   "https://www.bag.admin.ch/de/praemien-und-kosten-antworten-auf-haeufige-fragen",
+   "https://www.bag.admin.ch/de/krankenversicherung-wahlfranchisen"
+  ]
+ },
+ {
+  "id": "BAG-04",
+  "lang": "en",
+  "q": "My daughter is 12. Does she have a deductible, and how much retention fee can she pay at most per year?",
+  "gold": "Children and adolescents under 18 are exempt from the standard deductible; their retention fee is capped at CHF 350 per year.",
+  "must": [
+   [
+    "exempt",
+    "no deductible",
+    "don't pay",
+    "do not pay",
+    "not have",
+    "does not pay",
+    "doesn't pay",
+    "not pay"
+   ],
+   [
+    "350"
+   ]
+  ],
+  "gold_url": "https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment",
+  "gold_urls": [
+   "https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment"
+  ]
+ },
+ {
+  "id": "BAG-05",
+  "lang": "de",
+  "q": "Ich arbeite 42 Stunden pro Woche angestellt. Muss ich bei der Krankenkasse Unfall mitversichern?",
+  "gold": "Wer mindestens 8 Stunden pro Woche bei einem Arbeitgeber in der Schweiz arbeitet, ist nach UVG gegen Unfall versichert und kann bei der Krankenkasse die Unfalldeckung sistieren lassen.",
+  "must": [
+   [
+    "8 stunden",
+    "acht stunden"
+   ],
+   [
+    "uvg",
+    "arbeitgeber",
+    "unfallversicher"
+   ],
+   [
+    "sistier",
+    "ausschliessen",
+    "ausschließen",
+    "streichen",
+    "aussetzen",
+    "nicht mitversichern"
+   ]
+  ],
+  "gold_url": "https://www.bag.admin.ch/en/health-insurance-insured-persons-eligible-to-suspend-accident-cover",
+  "gold_urls": [
+   "https://www.bag.admin.ch/en/health-insurance-insured-persons-eligible-to-suspend-accident-cover",
+   "https://www.bag.admin.ch/de/krankenversicherung-zur-sistierung-der-unfalldeckung-berechtigte-versicherte",
+   "https://www.bag.admin.ch/de/krankenversicherung-versicherungspflicht-fuer-in-der-schweiz-wohnhafte-versicherte"
+  ]
+ },
+ {
+  "id": "BAG-06",
+  "lang": "de",
+  "q": "Was passiert, wenn ich meine Prämien nicht mehr bezahlen kann?",
+  "gold": "Die Krankenkasse mahnt zuerst, stellt dann eine Zahlungsaufforderung und leitet schliesslich die Betreibung ein.",
+  "must": [
+   [
+    "mahn"
+   ],
+   [
+    "betreib",
+    "betreibung"
+   ]
+  ],
+  "gold_url": "https://www.bag.admin.ch/en/health-insurance-overdue-premiums",
+  "gold_urls": [
+   "https://www.bag.admin.ch/en/health-insurance-overdue-premiums",
+   "https://www.bag.admin.ch/de/praemien-und-kosten-antworten-auf-haeufige-fragen",
+   "https://www.bag.admin.ch/de/praemien-und-kosten-antworten-auf-haeufige-fragen"
+  ]
+ },
+ {
+  "id": "BAG-07",
+  "lang": "fr",
+  "q": "Je pars en vacances en Thaïlande. Si j'ai une urgence là-bas, l'assurance de base paie quoi ?",
+  "gold": "Hors UE/AELE, les traitements d'urgence (si on ne peut pas rentrer en Suisse pour raisons médicales) sont remboursés au maximum au double du montant que l'assurance aurait payé en Suisse.",
+  "must": [
+   [
+    "urgence"
+   ],
+   [
+    "double",
+    "deux fois",
+    "2 fois"
+   ]
+  ],
+  "gold_url": "https://www.bag.admin.ch/en/health-insurance-benefits-and-tariffs",
+  "gold_urls": [
+   "https://www.bag.admin.ch/en/health-insurance-benefits-and-tariffs"
+  ]
+ },
+ {
+  "id": "BAG-08",
+  "lang": "de",
+  "q": "Wer kontrolliert eigentlich die Krankenkassen, und gilt das auch für Zusatzversicherungen?",
+  "gold": "Die Grundversicherung beaufsichtigt das BAG; die Zusatzversicherungen (Privatversicherungsrecht) beaufsichtigt die FINMA.",
+  "must": [
+   [
+    "bag",
+    "bundesamt für gesundheit",
+    "bundesamt fur gesundheit",
+    "bundesamt",
+    "federal office"
+   ],
+   [
+    "finma"
+   ]
+  ],
+  "gold_url": "https://www.bag.admin.ch/en/health-insurance",
+  "gold_urls": [
+   "https://www.bag.admin.ch/en/health-insurance",
+   "https://www.bag.admin.ch/de/praemien-und-kosten-antworten-auf-haeufige-fragen",
+   "https://www.bag.admin.ch/de/krankenversicherung"
+  ]
+ },
+ {
+  "id": "BAG-09",
+  "lang": "de",
+  "q": "Ich war vier Tage im Spital. Was muss ich zusätzlich zur Franchise bezahlen?",
+  "gold": "Zusätzlich zu Franchise und Selbstbehalt einen Spitalkostenbeitrag von 15 Franken pro Tag (befreit: Kinder, junge Erwachsene bis 25 in Ausbildung, Mutterschaft).",
+  "must": [
+   [
+    "15"
+   ],
+   [
+    "pro tag",
+    "je tag",
+    "täglich",
+    "pro spitaltag",
+    "per day",
+    "spitaltag"
+   ]
+  ],
+  "gold_url": "https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment",
+  "gold_urls": [
+   "https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment",
+   "https://www.bag.admin.ch/de/krankenversicherung-praemien-und-kostenbeteiligung",
+   "https://www.bag.admin.ch/de/krankenversicherung-kostenbeteiligung-fuer-in-der-schweiz-wohnhafte-versicherte"
+  ]
+ },
+ {
+  "id": "BAG-10",
+  "lang": "de",
+  "q": "Ich habe die Bonusversicherung. Kann ich dazu eine höhere Franchise wählen?",
+  "gold": "Nein. Die Bonusversicherung darf nicht mit einer Wahlfranchise kombiniert werden.",
+  "must": [
+   [
+    "nein",
+    "nicht"
+   ],
+   [
+    "wahlfranchise",
+    "höhere franchise",
+    "hohere franchise",
+    "kombinier",
+    "wählbare franchise",
+    "wahlbare franchise",
+    "keine höhere"
+   ]
+  ],
+  "gold_url": "https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment",
+  "gold_urls": [
+   "https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment",
+   "https://www.bag.admin.ch/de/krankenversicherung-praemien-und-kostenbeteiligung",
+   "https://www.bag.admin.ch/de/krankenversicherung-bonusversicherung"
+  ]
+ }
+]

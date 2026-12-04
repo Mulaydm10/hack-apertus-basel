@@ -77,9 +77,7 @@ def extract_slots(text: str) -> dict:
             continue
         dd, db = _kw_dist(ft, m.start(), DEDUCT), _kw_dist(ft, m.start(), BILL)
         if dd < db and dd < 40:
-            if USED.search(ctx) and "franchise_used" not in slots:
-                slots["franchise_used"] = val
-            elif "franchise" not in slots:
+            if "franchise" not in slots:
                 slots["franchise"] = val
         elif db < 60 and "amount" not in slots:
             slots["amount"] = val
@@ -89,8 +87,18 @@ def extract_slots(text: str) -> dict:
     if "amount" not in slots and loose:
         slots["amount"] = loose[0]
     t = fold(text)
-    if re.search(r"franchise.{0,30}(erreicht|ausgeschopft|aufgebraucht|bezahlt|atteinte|epuisee|met|used up)|"
-                 r"(erreicht|ausgeschopft|aufgebraucht).{0,20}franchise", t):
+    # amount already counted towards the deductible: "schon 200 bezahlt", "200 Franken bereits angerechnet"
+    m = re.search(r"(?:bereits|schon|scho|already|deja|gia)\s+(?:ca\.?\s+)?" + NUM, t) or \
+        re.search(NUM + r"\s*(?:franken|chf|fr\.?)?\s*(?:bereits|schon|scho|already|deja)\s+(?:bezahlt|angerechnet|zahlt|paid|paye)", t)
+    if m:
+        slots["franchise_used"] = _num(m)
+        if slots.get("franchise") == slots["franchise_used"] and "franchise" in slots:
+            slots.pop("franchise")
+    if re.search(r"(nichts|nix|no nuet|noch nie|noch nicht|rien|nothing|nulla)\b.{0,25}(bezahlt|zahlt|angerechnet|paye|paid|beim arzt|gsi)|"
+                 r"(bisher|dieses jahr|this year|cette annee).{0,20}(nichts|nothing|rien)", t):
+        slots["franchise_used"] = 0.0
+    EXH = r"(erreicht|ereckt|erreicht|erreichd|ausgeschopft|aufgebraucht|ufbruucht|uufbrucht|atteinte|epuisee|used up|met|reached)"
+    if re.search(r"franchise.{0,30}" + EXH + "|" + EXH + r".{0,20}franchise", t) and not re.search(r"(nicht|noch nicht|ned|nid|pas|not)\s+" + EXH, t):
         slots["franchise_exhausted"] = True
     if re.search(r"(weiss|weis|wei[sß]) (nicht|ned|nid)|keine ahnung|je ne sais pas|ne sais pas|don'?t know|not sure|"
                  r"nicht genau", t):
@@ -120,13 +128,16 @@ def route(text: str, state: dict) -> dict:
 
     if GREETING.match(text.strip()) or THANKS.match(text.strip()):
         intent = "smalltalk"
-    elif STRONG_CALC.search(text):
+    elif "amount" in slots and (state.get("last_outcome") == "calculate" or "franchise" in merged) and \
+            re.search(r"\b(und )?wenn|was w[aä]re|what if|et si|e se\b|stattdessen|instead|plut[oô]t", t):
+        intent = "calculate"  # "and if the bill were 3000?" -> recompute with the remembered deductible
+    elif STRONG_CALC.search(text) and ("amount" in merged or re.search(r"rechnung|abrechnung|facture|bill|invoice|fattura", t)):
         intent = "calculate"  # "how much do I pay": numbers or a clarifying question, never a lecture
     elif EXPLAIN_WORDS.search(text) and "amount" not in slots:
         intent = "explain"  # "explain the difference / order" even if it also says "pay"
-    elif CALC_WORDS.search(text) and ("amount" in merged or "invoice" in cons or "deductible" in cons):
+    elif CALC_WORDS.search(text) and ("amount" in merged or re.search(r"rechnung|abrechnung|facture|bill|invoice|fattura", t)):
         intent = "calculate"
-    elif CALC_WORDS.search(text) and not cons:
+    elif CALC_WORDS.search(text) and not cons and re.search(r"rechnung|facture|bill|invoice|zahl|pay|paye", t):
         intent = "calculate"  # "what do I have to pay?" with no numbers -> calculate path asks for them
     elif cons:
         intent = "explain"

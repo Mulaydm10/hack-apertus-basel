@@ -1,0 +1,160 @@
+"""Web server: customer voice/chat page, advisor console, and the JSON API.
+
+    uv run uvicorn voicebot.server:app --port 8077         # then open http://localhost:8077
+
+Routes
+  GET  /                      customer page (voice call + chat)
+  GET  /ops                   advisor console: handovers, live traces, take over a conversation
+  POST /api/turn              {text, session} -> agent reply
+  POST /api/stt?lang=de       WAV body -> {text}
+  POST /api/tts               {text, lang} -> audio/mpeg
+  GET  /api/session/{sid}     messages incl. advisor replies (customer page polls this)
+  POST /api/handover/{id}/take | /reply | /release   advisor actions
+  GET  /api/kb/search?q=      knowledge-graph search;  GET /api/kb/live?url=  live page read
+  GET  /api/status            model, voice, KB and fact-verification status
+"""
+from __future__ import annotations
+
+import time
+from pathlib import Path
+
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse, Response
+from pydantic import BaseModel
+
+from . import agent, llm, voice
+from .facts import verify
+from .kb import live
+from .kb.search import search, stats, where_to_look
+
+STATIC = Path(__file__).parent / "static"
+app = FastAPI(title="CSS Insurance Voice Guide — Team No Idea")
+FACTS_OK = {}
+MESSAGES: dict[str, list[dict]] = {}     # session -> visible conversation (bot, user, advisor)
+TAKEN: dict[str, str] = {}               # session -> advisor name, while a human has taken over
+
+
+@app.on_event("startup")
+def _startup():
+    FACTS_OK.update(verify())
+
+
+class TurnIn(BaseModel):
+    text: str
+    session: str | None = None
+    channel: str = "chat"
+
+
+class SpeakIn(BaseModel):
+    text: str
+    lang: str = "de"
+
+
+class AdvisorIn(BaseModel):
+    text: str = ""
+    name: str = "CSS Beraterin"
+
+
+def _log(sid: str, role: str, text: str, **extra):
+    MESSAGES.setdefault(sid, []).append({"role": role, "text": text, "ts": time.strftime("%H:%M:%S"), **extra})
+
+
+@app.get("/")
+def index():
+    return FileResponse(STATIC / "index.html")
+
+
+@app.get("/ops")
+def ops():
+    return FileResponse(STATIC / "ops.html")
+
+
+@app.post("/api/turn")
+def api_turn(t: TurnIn):
+    text = t.text.strip()
+    if not text:
+        raise HTTPException(400, "empty")
+    sid = t.session or None
+    if sid and sid in TAKEN:  # a human advisor has the conversation: the bot stays quiet
+        _log(sid, "user", agent.redact(text), channel=t.channel)
+        return {"session": sid, "text": "", "outcome": "human_active", "advisor": TAKEN[sid], "sources": []}
+    out = agent.turn(text, sid)
+    _log(out["session"], "user", agent.redact(text), channel=t.channel)
+    _log(out["session"], "bot", out["text"], outcome=out["outcome"], sources=out["sources"],
+         handover=out.get("handover"))
+    return out
+
+
+@app.get("/api/session/{sid}")
+def api_session(sid: str, since: int = 0):
+    msgs = MESSAGES.get(sid, [])
+    return {"session": sid, "messages": msgs[since:], "count": len(msgs), "advisor": TAKEN.get(sid)}
+
+
+@app.post("/api/stt")
+async def api_stt(request: Request, lang: str | None = None):
+    text = await voice.stt(await request.body(), lang)
+    if text is None:
+        return JSONResponse({"error": "stt unavailable"}, status_code=503)
+    return {"text": text, "provider": voice.PROVIDER}
+
+
+@app.post("/api/tts")
+async def api_tts(s: SpeakIn):
+    audio = await voice.tts(s.text, s.lang)
+    if not audio:
+        return JSONResponse({"error": "tts unavailable"}, status_code=503)
+    return Response(audio, media_type="audio/mpeg")
+
+
+@app.get("/api/handovers")
+def api_handovers():
+    return {"handovers": agent.HANDOVERS, "traces": agent.TRACES[:60], "taken": TAKEN}
+
+
+@app.post("/api/handover/{hid}/take")
+def take(hid: str, a: AdvisorIn):
+    h = next((x for x in agent.HANDOVERS if x["id"] == hid), None)
+    if not h:
+        raise HTTPException(404)
+    h["status"] = "in_progress"
+    h["advisor"] = a.name
+    TAKEN[h["session"]] = a.name
+    _log(h["session"], "system", f"{a.name} hat das Gespräch übernommen. Sie sprechen jetzt mit einem Menschen.")
+    return h
+
+
+@app.post("/api/handover/{hid}/reply")
+def advisor_reply(hid: str, a: AdvisorIn):
+    h = next((x for x in agent.HANDOVERS if x["id"] == hid), None)
+    if not h or h["session"] not in TAKEN:
+        raise HTTPException(409, "take the handover first")
+    _log(h["session"], "advisor", a.text, name=a.name)
+    return {"ok": True}
+
+
+@app.post("/api/handover/{hid}/release")
+def release(hid: str):
+    h = next((x for x in agent.HANDOVERS if x["id"] == hid), None)
+    if not h:
+        raise HTTPException(404)
+    h["status"] = "closed"
+    TAKEN.pop(h["session"], None)
+    _log(h["session"], "system", "Die Beraterin hat das Gespräch beendet. Der KI-Assistent ist wieder für Sie da.")
+    return h
+
+
+@app.get("/api/kb/search")
+def api_search(q: str, k: int = 6):
+    return {"results": search(q, k=k), "where_to_look": where_to_look(q)}
+
+
+@app.get("/api/kb/live")
+def api_live(url: str, anchor: str | None = None):
+    return live.read_live(url, anchor)
+
+
+@app.get("/api/status")
+def api_status():
+    return {"model": llm.status(), "voice": {"enabled": voice.enabled(), "provider": voice.PROVIDER},
+            "kb": stats(), "facts_verified": FACTS_OK}

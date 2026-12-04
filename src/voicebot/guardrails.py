@@ -28,15 +28,21 @@ RECOMMEND = re.compile(
     r"which (deductible|insurer|plan|insurance|model).{0,40}(should|recommend|choose|best|better)|"
     r"(recommend|advise) (me )?(a |which )?(deductible|insurer|plan)|"
     r"quelle (franchise|caisse|assurance).{0,40}(choisir|conseill|recommand|prendre|mieux)|"
-    r"(conseillez|recommandez)[- ]moi|quale (franchigia|cassa).{0,40}(scegliere|consigli)", re.I | re.S)
+    r"(conseillez|recommandez)[- ]moi|quale (franchigia|cassa).{0,40}(scegliere|consigli)|"
+    r"(empfehl|empf[aä]hl|rate[nt]? (sie|si)|recommand|conseill|recommend|consigli).{0,80}(franchise|kasse|versicherung|deductible|insurer|caisse|franchigia)|"
+    r"(franchise|deductible|franchigia).{0,80}(empfehl|empf[aä]hl|recommand|conseill|recommend|consigli)|"
+    r"(h[oö]here?|hechere?|hoochi|higher|plus [eé]lev[eé]e|plus haute).{0,25}(oder|or|ou).{0,10}(tiefere?|tiafi|lower|plus basse).{0,60}(nehmen|n[aä]h|neh|soll|sott|choose|prendre|w[aä]hlen)", re.I | re.S)
 
 MEDICAL = re.compile(
-    r"(soll|muss) ich (zum|zur|in den|ins) (arzt|[aä]rztin|spital|notfall)|welches medikament|"
+    r"(soll|muss|sott|mues) (ich|i)\b.{0,50}\b(zum|zur|in den|ins|go) (arzt|[aä]rztin|dokter|doktor|spital|notfall)|welches medikament|"
+    r"(schmerzen|fieber|husten|ausschlag|schwindel|douleurs?|fi[eè]vre|pain|fever|rash)\b.{0,60}\b(was soll|soll ich|tun|faire|should i|what do i)|"
     r"(was|welche).{0,20}(nehmen|einnehmen) (gegen|bei)|ist das gef[aä]hrlich|diagnose|symptom|"
     r"should i (see|go to) a (doctor|hospital)|what (medicine|medication) should|is (it|this) dangerous|"
     r"dois[- ]je (aller|consulter)|quel m[eé]dicament", re.I)
-EMERGENCY = re.compile(r"\b(notfall|herzinfarkt|bewusstlos|atemnot|suizid|emergency|heart attack|"
-                       r"unconscious|urgence|crise cardiaque)\b", re.I)
+EMERGENCY = re.compile(r"\b(herzinfarkt|bewusstlos|atemnot|suizid|heart attack|unconscious|crise cardiaque|"
+                       r"brustschmerzen|chest pain|douleur thoracique)\b|"
+                       r"\b(notfall|emergency|urgence)\b.{0,30}\b(jetzt|gerade|sofort|now|maintenant|tout de suite)\b|"
+                       r"\b(jetzt|gerade|now|maintenant)\b.{0,30}\b(notfall|emergency|urgence)\b", re.I)
 HUMAN = re.compile(r"(mit )?(einem|einer) (menschen|person|berater|beraterin|mitarbeiter)|"
                    r"(mensch|person|berater).{0,20}(sprechen|reden|verbinden)|"
                    r"(talk|speak) to (a |an )?(human|person|agent|advisor)|real person|"

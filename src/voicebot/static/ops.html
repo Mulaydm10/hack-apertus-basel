@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Beratungs-Konsole · Übergaben</title>
+<style>
+:root{--ink:#16233a;--mute:#5d6b82;--line:#e3e8ef;--bg:#f6f8fb;--acc:#0a6e5c;--hum:#3b4fd8;--humbg:#eef0ff;--warnbg:#fff4e0}
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+header{background:#fff;border-bottom:1px solid var(--line);padding:12px 20px;display:flex;gap:12px;align-items:center}
+header h1{font-size:17px;margin:0}main{display:grid;grid-template-columns:420px 1fr;gap:16px;padding:16px}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px}
+h2{font-size:14px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);margin:0 0 10px}
+.ho{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:10px}
+.ho.open{border-left:4px solid #d97706}.ho.in_progress{border-left:4px solid var(--hum)}.ho.closed{opacity:.55}
+.pill{font-size:11px;padding:2px 8px;border-radius:99px;background:var(--bg);margin-left:6px}
+button{font:inherit;border:0;border-radius:8px;padding:6px 12px;background:var(--ink);color:#fff;cursor:pointer;margin-top:6px}
+button.h{background:var(--hum)}input{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:8px;width:70%}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:5px;border-bottom:1px solid var(--line);vertical-align:top}
+.k{color:var(--mute);font-size:12px}code{font-size:12px}
+</style></head><body>
+<header><h1>Beratungs-Konsole</h1><span class="k">Übergaben vom KI-Assistenten · Mensch übernimmt mit Kontext, ohne Personendaten</span></header>
+<main>
+<section class="card"><h2>Übergaben</h2><div id="hos">Noch keine Übergaben.</div></section>
+<section class="card"><h2>Live: was der Assistent entscheidet</h2>
+<table><thead><tr><th>Zeit</th><th>Kunde</th><th>Ergebnis</th><th>Warum</th></tr></thead><tbody id="tr"></tbody></table></section>
+</main>
+<script>
+const esc=s=>(s??"").toString().replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+async function post(u,b){return (await fetch(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b||{})})).json()}
+async function take(id){await post(`/api/handover/${id}/take`,{name:"Sandra (CSS Kundendienst)"});load()}
+async function rel(id){await post(`/api/handover/${id}/release`);load()}
+async function reply(id){const i=document.getElementById("r"+id);if(!i.value.trim())return;await post(`/api/handover/${id}/reply`,{text:i.value,name:"Sandra (CSS Kundendienst)"});i.value=""}
+async function load(){const d=await (await fetch("/api/handovers")).json();
+  if(d.handovers.length) document.getElementById("hos").innerHTML=d.handovers.map(h=>`<div class="ho ${h.status}">
+    <b>${h.id}</b><span class="pill">${esc(h.status)}</span><span class="pill">${esc(h.reason)}</span><span class="pill">${esc(h.lang)}</span>
+    <div class="k">${esc(h.created)} · Kanal: ${esc(h.channel)}</div>
+    <div>${esc(h.summary)}</div><div class="k">Letzte Nachricht: „${esc(h.last_message)}“</div>
+    <div class="k">Kontext: ${esc(JSON.stringify(h.context))}</div><div class="k">${esc(h.note)}</div>
+    ${h.status==="open"?`<button class="h" onclick="take('${h.id}')">Gespräch übernehmen</button>`:""}
+    ${h.status==="in_progress"?`<div><input id="r${h.id}" placeholder="Antwort an Kundin…" onkeydown="if(event.key==='Enter')reply('${h.id}')"><button onclick="reply('${h.id}')">Senden</button> <button onclick="rel('${h.id}')">An KI zurückgeben</button></div>`:""}
+  </div>`).join("");
+  document.getElementById("tr").innerHTML=d.traces.map(t=>`<tr><td>${esc(t.ts)}</td><td>${esc(t.user).slice(0,90)}</td><td><b>${esc(t.outcome)}</b> ${t.guardrail?"· "+esc(t.guardrail):""}<div class="k">${esc(t.lang)} · ${t.ms} ms</div></td>
+    <td class="k">${esc((t.trace.facts||[]).join(", "))} ${t.trace.live?`<br>live: ${esc(t.trace.live.url.split("/").pop())} ${t.trace.live.ok?"✓":"✗"}`:""} ${t.trace.llm?`<br>model: ${esc(t.trace.llm.model)} ${t.trace.model_used?"used":"not used"}`:""} ${t.trace.missing?`<br>fehlt: ${esc(t.trace.missing.join(", "))}`:""}</td></tr>`).join("")}
+load();setInterval(load,2000);
+</script></body></html>

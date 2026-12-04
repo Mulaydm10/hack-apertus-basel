@@ -49,7 +49,7 @@ CONCEPTS: dict[str, dict] = {
         "maternity", "pregnancy", "pregnant", "schwanger", "schwangerschaft", "mutterschaft", "geburt",
         "grossesse", "maternite", "childbirth"]},
     "children": {"label": "Children and young people (under 18 / 25)", "terms": [
-        "child", "children", "kind", "kinder", "jugendliche", "under 18", "unter 18", "enfant", "enfants",
+        "child", "children", "kind", "kinder", "jugendliche", "under 18", "unter 18", "enfant", "enfants", "daughter", "son", "tochter", "sohn", "fille", "fils", "figlia", "figlio", "baby", "teenager",
         "young adult", "junge erwachsene", "18", "25"]},
     "medicines": {"label": "Medicines (40% retention for some)", "terms": [
         "medicine", "medicines", "medikament", "medikamente", "generika", "generic", "generique",
