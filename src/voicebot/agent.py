@@ -19,6 +19,7 @@ from dataclasses import asdict, dataclass, field
 from . import store, llm
 from .calculator import COPAY_CAP_ADULT, split_bill
 from .facts import CSS_CHANNELS, FACTS, say
+from . import tasks
 from . import grounded
 from .guardrails import redact, screen
 from .kb.concepts import fold
@@ -156,7 +157,11 @@ def guardrail_reply(kind: str, lang: str, sid: str, text: str) -> Reply:
 def _summary(sid: str) -> str:
     st = SESSIONS.get(sid, {})
     last = [m["content"] for m in st.get("history", []) if m["role"] == "user"][-3:]
-    return "Bisherige Fragen: " + " | ".join(redact(x)[:160] for x in last) if last else "Keine Vorgeschichte."
+    base = "Bisherige Fragen: " + " | ".join(redact(x)[:160] for x in last) if last else "Keine Vorgeschichte."
+    tk = st.get("task")
+    if tk:
+        base += " | Offene Aufgabe: " + tk["id"] + " " + ", ".join(f"{k}={v}" for k, v in tk["fields"].items() if v is not None)
+    return base
 
 
 # ---------------------------------------------------------------- calculation (V2, test 2/4/8/9)
@@ -610,7 +615,57 @@ def turn(text: str, sid: str | None = None) -> dict:
         qtext = f"{prev[-1]} — {text}"
         rc = route(qtext, {"slots": {}, "lang": lang})
         r["concepts"] = {**rc["concepts"], **r["concepts"]}
-    if g["block"]:
+    task_card = None
+    active = st.get("task")
+    prior_offer = st.get("offer")          # only an offer made in an earlier turn can be accepted now
+    found = None if (active or g["block"] in ("emergency", "medical")) else tasks.find_task(text, use_model=not (r["slots"].get("amount") and r["intent"] in ("calculate", "explain")))
+    if found and (tasks.is_ask(text) or r["intent"] == "recommend"):
+        st["offer"] = None if tasks.ANGRY.search(tasks.fold(text)) else found
+        found = None                       # a question about the rules: answer it, then offer to do it
+    if found and g["block"] == "personal_data" and not tasks.TASKS[found]["fields"]:
+        found = None                       # e.g. an IBAN read out: the privacy guardrail handles it
+    accepted_ctx = ""
+    if not active and not found and prior_offer and st.get("offer") == prior_offer and len(text.split()) <= 8 and (
+            tasks.parse_yes_no(text) is True or tasks._extract_rules(prior_offer, text, {"fields": {}, "asking": None})):
+        found = st.pop("offer")   # "ja" or simply the details ("uf 500") accepts the offer
+        accepted_ctx = prev[-1] if prev else ""   # details said with the question ("Ich ha 2000") still count
+    if active and g["block"] not in ("emergency", "medical"):
+        ask = tasks.ASK.get(active.get("asking") or "", {}).get(lang, "")
+        resume = (tasks.T["resume"][lang] + ask) if ask else ""
+        if g["block"] == "personal_data":
+            again = ask
+            if active.get("stage") == "confirm":
+                again = tasks.T["readback"][lang].format(items=", ".join(f"{tasks.LABEL[k][lang]}: {tasks._fmt(k, active['fields'].get(k), lang)}"
+                                                         for k in tasks.TASKS[active["id"]]["fields"] if active["fields"].get(k) is not None))
+            rep = Reply(tasks.T["privacy"][lang] + again, "task", lang)
+            task_card = tasks.card(active["id"], active, lang, "confirm" if active.get("stage") == "confirm" else "collecting")
+        elif g["block"] == "human_requested":
+            rep = guardrail_reply("human_requested", lang, sid, text); st.pop("task", None)
+        elif g["block"] == "recommendation" or (r["intent"] == "recommend" and not tasks._extract_rules(active["id"], text, active)):
+            rep = guardrail_reply("recommendation", lang, sid, text); rep.text += resume
+            task_card = tasks.card(active["id"], active, lang, "collecting")
+        elif tasks.looks_like_question(text) and not tasks._extract_rules(active["id"], text, active):
+            rep = explain_reply(qtext, r, lang, sid); rep.text += resume
+            task_card = tasks.card(active["id"], active, lang, "collecting")
+        else:
+            msg, new_st, task_card, kind = tasks.step(text, active, lang)
+            if new_st is None or kind in ("done", "cancelled", "handover"):
+                st.pop("task", None)
+            else:
+                st["task"] = new_st
+            if kind == "handover":
+                h = open_handover(sid, "task_stuck", lang, text, _summary(sid), "voice")
+                rep = Reply(msg, "handover", lang, handover=h)
+            else:
+                rep = Reply(msg, "task", lang)
+    elif found and g["block"] in (None, "personal_data"):
+        msg, new_st, task_card = tasks.start(found, (accepted_ctx + " . " + text) if accepted_ctx else text, lang, st)
+        if g["block"] == "personal_data":
+            msg = tasks.T["privacy"][lang] + msg
+        if new_st["stage"] != "done":
+            st["task"] = new_st
+        rep = Reply(msg, "task", lang)
+    elif g["block"]:
         rep = guardrail_reply(g["block"], lang, sid, text)
     else:
         intent = r["intent"]
@@ -635,6 +690,11 @@ def turn(text: str, sid: str | None = None) -> dict:
                          "it": "Non posso aiutarla su questo. Rispondo a domande sull'assicurazione malattie."}[lang], "out_of_scope", lang)
         else:
             rep = explain_reply(qtext, r, lang, sid)
+    if st.get("offer") and rep.outcome == "answer" and not task_card:
+        rep.text += " " + {"de": "Soll ich Ihnen helfen, das gleich zu erledigen?", "fr": "Voulez-vous que je vous aide à le faire maintenant ?",
+                           "en": "Shall I help you get this done now?", "it": "Vuole che l'aiuti a farlo subito?"}[lang]
+    elif rep.outcome != "answer":
+        st.pop("offer", None) if not task_card else None
     # remember numbers across turns, but never personal data
     if not g["pii"]:
         st["slots"].update({k: v for k, v in r["slots"].items() if k in
@@ -647,6 +707,7 @@ def turn(text: str, sid: str | None = None) -> dict:
         rep.text = AI_NOTICE[lang] + " " + rep.text
     st["history"].append({"role": "assistant", "content": rep.text})
     out = asdict(rep)
+    out["task"] = task_card
     out.update(session=sid, ms=int((time.time() - t0) * 1000), intent=r["intent"], concepts=r["concepts"],
                guardrail=g["block"], model=llm.status())
     TRACES.insert(0, {"ts": time.strftime("%H:%M:%S"), "session": sid, "user": redact(text), "outcome": rep.outcome,

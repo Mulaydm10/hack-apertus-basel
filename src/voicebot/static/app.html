@@ -57,6 +57,16 @@ body{font-family:MuseoSans,Helvetica,Arial,sans-serif;background:#dfe6ef;color:v
 .state{font-size:12px;color:#6b7a92;text-align:center;padding:4px;flex:none;min-height:22px}
 .typing{display:inline-flex;gap:4px}.typing i{width:6px;height:6px;border-radius:50%;background:#9aaccc;animation:b 1s infinite}
 .typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}@keyframes b{50%{transform:translateY(-4px)}}
+.tc{align-self:stretch;background:#fff;border:1.5px solid #c9d5e8;border-radius:14px;padding:12px 14px;font-size:13.5px;box-shadow:0 2px 10px #00327d12}
+.tc h4{color:var(--navy);font-size:14.5px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tc .st{font-size:11px;font-weight:600;border-radius:10px;padding:2px 8px;background:#e8eff9;color:var(--navy);white-space:nowrap}
+.tc .st.ready{background:#e3f6ea;color:#16794a}.tc .st.blocked{background:#fff3e0;color:#a15c00}.tc .st.cancelled,.tc .st.handover{background:#eee;color:#555}
+.tc .row{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px dashed #e3e8f0}
+.tc .row span:first-child{color:#5b6b85}.tc .row b{color:var(--ink);text-align:right}.tc .row.empty b{color:#b0bccd;font-weight:400}
+.tc .row.new b{animation:fill .8s}@keyframes fill{from{background:#ffe3ec}to{background:transparent}}
+.tc a.go{display:block;margin-top:10px;text-align:center;background:var(--navy);color:#fff;border-radius:10px;padding:9px;text-decoration:none;font-size:13.5px}
+.tc .hint{font-size:11.5px;color:#6b7a92;margin-top:8px}
+.do{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 12px}.do button{flex:1 1 45%;border:0;border-radius:12px;background:#fff;box-shadow:0 4px 18px #00327d14;padding:12px;color:var(--navy);font:inherit;font-size:13.5px;cursor:pointer;text-align:left}
 </style></head><body>
 <div class="phone">
   <div class="status"><span>21:04</span><span>▂▄▆ 🔋</span></div>
@@ -70,6 +80,13 @@ body{font-family:MuseoSans,Helvetica,Arial,sans-serif;background:#dfe6ef;color:v
       <div class="bill"><div class="ic">🧾</div><div><h3>Neue Leistungsabrechnung</h3><small>Hausarztpraxis · 28.11.2026</small></div></div>
       <div class="rows"><div>Rechnungsbetrag<b>CHF 480.00</b></div><div>Davon Franchise<b>CHF 300.00</b></div><div>Selbstbehalt 10 %<b>CHF 18.00</b></div><div>Die Kasse zahlt<b>CHF 162.00</b></div></div>
       <button class="ask" onclick="openAI('Ich habe eine Rechnung über 480 Franken, meine Franchise ist 300. Wie viel muss ich selber zahlen und warum?')">🎙️ Fragen zu dieser Abrechnung?</button>
+    </div>
+    <div class="label" style="color:var(--navy);margin-top:6px">Erledigen mit dem Assistenten</div>
+    <div class="do">
+      <button onclick="openAI('Ich möchte meine Franchise ändern')">🔁 Franchise ändern</button>
+      <button onclick="openAI('Ich ziehe um und möchte meine neue Adresse melden')">🏠 Umzug melden</button>
+      <button onclick="openAI('Ich möchte einen Unfall melden')">🩹 Unfall melden</button>
+      <button onclick="openAI('Ich brauche meinen Steuerausweis')">📄 Dokument bestellen</button>
     </div>
     <div class="tiles">
       <button class="tile ai" onclick="openAI()"><span>🎙️</span>Versicherungs-Assistent<br><small style="opacity:.8">Fragen per Stimme</small></button>
@@ -99,6 +116,15 @@ function add(role,text,o={}){const d=document.createElement("div");
   d.className="m "+(role==="user"?"user":"bot")+(o.guardrail==="emergency"||o.outcome==="emergency"?" alert":o.outcome==="handover"?" handover":"");
   let h=esc(text); if(o.sources&&o.sources.length) h+='<div class="src">'+o.sources.slice(0,3).map(s=>`<a target="_blank" href="${esc(s.url)}">${s.kind==="verified_fact"?"✓ ":"🔗 "}${esc((s.url.split("/").pop()||s.url).split("#")[0].replace(/\.html?$/,"").slice(0,30))}</a>`).join("")+"</div>";
   d.innerHTML=h; $("msgs").appendChild(d); $("msgs").scrollTop=1e9; return d}
+const STL={collecting:"wird ausgefüllt",confirm:"bitte bestätigen",ready:"bereit ✓",blocked:"Hinweis",cancelled:"abgebrochen",handover:"an Kundendienst"};
+let taskEl=null,taskId=null,prevVals={};
+function renderTask(c){ if(!c) return; if(!taskEl||taskId!==c.id||taskEl.dataset.final){taskEl=document.createElement("div");taskEl.className="tc";taskId=c.id;prevVals={};}
+  const rows=c.fields.map(f=>{const nw=f.filled&&prevVals[f.id]!==f.value;prevVals[f.id]=f.value;return `<div class="row ${f.filled?"":"empty"} ${nw?"new":""}"><span>${esc(f.label)}</span><b>${f.filled?esc(f.value):"…"}</b></div>`}).join("");
+  const link=(c.status==="ready"||c.status==="confirm"||c.status==="blocked")&&c.url?`<a class="go" target="_blank" href="${esc(c.url)}">Zum Formular auf css.ch ↗</a>`:"";
+  const hint=c.status==="ready"?'<div class="hint">Kundennummer, Geburtsdatum und Strasse tippen Sie im Formular selbst ein. Abschicken tun Sie.</div>':"";
+  taskEl.innerHTML=`<h4>📝 ${esc(c.title)}<span class="st ${c.status}">${STL[c.status]||c.status}</span></h4>${rows}${link}${hint}`;
+  if(["ready","cancelled","handover"].includes(c.status)) taskEl.dataset.final=1;
+  $("msgs").appendChild(taskEl); $("msgs").scrollTop=1e9 }
 function openAI(q){$("sheet").classList.add("open"); if(!greeted){greeted=true;add("bot","Hoi Lea! Ich beantworte Fragen zur Grundversicherung, mit Quellen. Frag einfach, gern auch auf Schweizerdeutsch.")} if(q) send(q)}
 function closeAI(){$("sheet").classList.remove("open");speechSynthesis.cancel()}
 async function send(text){text=(text??$("inp").value).trim(); if(!text||busy) return; $("inp").value=""; add("user",text); busy=true;
@@ -106,7 +132,7 @@ async function send(text){text=(text??$("inp").value).trim(); if(!text||busy) re
   fetch("/api/precheck",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text,session:SID})}).then(r=>r.json()).then(p=>{if(busy&&p&&p.filler)$("state").textContent=p.filler}).catch(()=>{});
   try{const r=await (await fetch("/api/turn",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text,session:SID,channel:"app"})})).json();
     SID=r.session; sessionStorage.setItem("appSid",SID); lastLang=r.lang||lastLang; t.remove();
-    add("bot",r.text||(r.outcome==="human_active"?"Eine Beraterin übernimmt gleich.":"…"),r); speak(r.text);
+    add("bot",r.text||(r.outcome==="human_active"?"Eine Beraterin übernimmt gleich.":"…"),r); renderTask(r.task); speak(r.text);
   }catch(_){t.textContent="Verbindung fehlgeschlagen, bitte nochmals versuchen."} busy=false; $("state").textContent=""}
 function speak(text){if(!text) return; const u=new SpeechSynthesisUtterance(text.replace(/\[\d+\]/g,""));u.lang={de:"de-CH",fr:"fr-CH",en:"en-GB",it:"it-CH"}[lastLang]||"de-CH";u.rate=1.03;speechSynthesis.cancel();speechSynthesis.speak(u)}
 // push-to-talk: server STT first (Swiss German model), browser recognition as fallback

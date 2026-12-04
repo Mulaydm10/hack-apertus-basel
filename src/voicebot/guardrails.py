@@ -11,6 +11,8 @@ from .kb.concepts import fold
 
 # insured numbers, AHV numbers, IBAN, phone-like digit runs: never accepted, never stored
 PII = [
+    (re.compile(r"(?i)((?:kunden|versicherten|policen|mitglied)\w*.?(?:nummer|nr)|num[eé]ro (?:de client|d.assur[eé])|customer number|"
+                r"policy number|insurance number|numero cliente)\D{0,15}\d[\d.\s-]{3,}\d"), "customer_number"),
     (re.compile(r"\b756[.\s]?\d{4}[.\s]?\d{4}[.\s]?\d{2}\b"), "ahv_number"),
     (re.compile(r"\b(?:\d[\s.]?){9,}\b"), "long_number"),
     (re.compile(r"\bCH\d{2}(?:\s?\w{4}){4,}", re.I), "iban"),
