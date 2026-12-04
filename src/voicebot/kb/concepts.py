@@ -55,6 +55,9 @@ CONCEPTS: dict[str, dict] = {
     "medicines": {"label": "Medicines (40% retention for some)", "terms": [
         "medicine", "medicines", "medikament", "medikamente", "generika", "generic", "generique",
         "originalpraparat", "40 %", "40 prozent"]},
+    "dental": {"label": "Dental treatment (mostly not covered)", "terms": [
+        "zahnarzt", "zahnärztin", "zahnarztin", "zahnbehandlung", "zahn", "zähne", "zahne", "dentist", "dental", "teeth", "tooth",
+        "dentiste", "dents", "soins dentaires", "dentista", "denti", "zahnspange", "dentalhygiene"]},
     "accident": {"label": "Accident cover", "terms": [
         "accident", "unfall", "unfalldeckung", "suva", "uvg", "laa"]},
     "switching": {"label": "Changing insurer / deductible", "terms": [

@@ -257,7 +257,7 @@ FACT_FOR_CONCEPT = [("calendar_year", "treatment_date"), ("copayment", "cost_sha
                     ("hospital_contribution", "hospital_contribution"), ("switching", "deductible_change"),
                     ("premium_comparison", "priminfo"), ("children", "children_cost_sharing"),
                     ("medicines", "medicines_retention"), ("maternity", "maternity_exempt"),
-                    ("abroad", "abroad_emergency"), ("accident", "accident_suspension")]
+                    ("abroad", "abroad_emergency"), ("accident", "accident_suspension"), ("dental", "dental_coverage")]
 COMPOSE = """You explain Swiss basic health insurance to a customer who called a voice assistant.
 Customer language: {lang_name}. Answer ONLY in {lang_name}. Plain, warm, short (max 5 sentences, spoken aloud).
 Use ONLY the FACTS and SOURCES below. Do not add numbers that are not in them. Never recommend a deductible,
@@ -464,13 +464,13 @@ def explain_reply(text: str, r: dict, lang: str, sid: str, force_facts: list[str
         return (look[0]["url"], live.read_live(look[0]["url"])) if look else None
     _fut_live = _ex.submit(_live) if use_live else None
     chunks = _fut_chunks.result()
-    SPECIFIC = {"maternity", "medicines", "accident", "insurance_models", "abroad", "overdue", "supervision",
+    SPECIFIC = {"dental", "maternity", "medicines", "accident", "insurance_models", "abroad", "overdue", "supervision",
                 "children", "supplementary", "premium_subsidy", "daily_allowance", "insurance_card", "switching"}
     specific = [c for c in cons if c in SPECIFIC]
     if specific and not force_facts:
         # a narrow topic: generic cost-sharing rules would answer a different question
         fact_ids = [f for f in fact_ids if f in ("hospital_contribution", "deductible_change", "children_cost_sharing",
-                                                "medicines_retention", "maternity_exempt", "abroad_emergency", "accident_suspension")]
+                                                "medicines_retention", "maternity_exempt", "abroad_emergency", "accident_suspension", "dental_coverage")]
     trace = {"concepts": cons, "facts": fact_ids, "chunks": [c["cite"] for c in chunks], "route": rtrace.get("route")}
 
     live_info = None

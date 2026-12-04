@@ -28,6 +28,13 @@ class Fact:
 
 
 FACTS = {f.id: f for f in [
+    Fact("dental_coverage",
+         {"de": "Zahnarztbehandlungen zahlt die Grundversicherung grundsätzlich nicht. Ausnahmen gibt es nur, wenn die Behandlung durch eine schwere, nicht vermeidbare Erkrankung des Kausystems oder durch eine schwere Allgemeinerkrankung oder ihre Folgen nötig wird. Zahnschäden nach einem Unfall zahlt die Unfallversicherung oder, wenn Sie keine haben, die Grundversicherung. Für normale Zahnbehandlungen braucht es eine Zusatzversicherung.",
+          "fr": "L'assurance de base ne prend en principe pas en charge les soins dentaires. Exceptions : lorsque le traitement est rendu nécessaire par une maladie grave et non évitable du système de mastication, ou par une maladie générale grave ou ses séquelles. Les dommages dentaires dus à un accident sont couverts par l'assurance-accidents ou, à défaut, par l'assurance de base. Pour les soins dentaires courants, il faut une assurance complémentaire.",
+          "en": "Basic insurance generally does not pay for dental treatment. Exceptions apply only when treatment is needed because of a serious, unavoidable disease of the masticatory system or a serious general illness or its after-effects. Dental damage from an accident is paid by accident insurance or, if you have none, by basic insurance. Routine dental care needs supplementary insurance.",
+          "it": "L'assicurazione di base in linea di principio non paga le cure dentarie. Eccezioni solo se il trattamento è necessario a causa di una malattia grave e non evitabile dell'apparato masticatorio o di una malattia generale grave o delle sue conseguenze. I danni ai denti dovuti a un infortunio sono pagati dall'assicurazione infortuni o, in mancanza, dall'assicurazione di base. Per le cure dentarie normali serve un'assicurazione complementare."},
+         f"{BAG}/de/krankenversicherung-leistungen-und-tarife", "",
+         "Vergütet werden lediglich zahnärztliche Behandlungen, die durch eine schwere, nicht vermeidbare Erkrankung des Kausystems oder durch eine schwere Allgemeinerkrankung oder ihre Folgen bedingt sind"),
     Fact("cost_sharing_order",
          {"de": "Zuerst zahlen Sie die Franchise: Das ist ein fester Betrag pro Kalenderjahr. Erst bei Kosten über der Franchise kommt der Selbstbehalt dazu: 10 Prozent der übersteigenden Kosten.",
           "fr": "Vous payez d'abord la franchise, un montant fixe par année civile. Ce n'est que sur les coûts qui dépassent la franchise que s'ajoute la quote-part de 10 pour cent.",
