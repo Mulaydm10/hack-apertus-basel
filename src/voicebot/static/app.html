@@ -96,7 +96,7 @@ let SID=sessionStorage.getItem("appSid")||null, lastLang="de", busy=false, greet
 const CHIPS=["Was ist die Franchise?","Wie viel zahle ich bei 800 Franken?","Ist Zahnarzt gedeckt?","Mit einer Person sprechen"];
 $("chips").innerHTML=CHIPS.map(c=>`<button>${esc(c)}</button>`).join(""); $("chips").onclick=e=>{if(e.target.tagName==="BUTTON")send(e.target.textContent)};
 function add(role,text,o={}){const d=document.createElement("div");
-  d.className="m "+(role==="user"?"user":"bot")+(o.outcome==="emergency"?" alert":o.outcome==="handover"?" handover":"");
+  d.className="m "+(role==="user"?"user":"bot")+(o.guardrail==="emergency"||o.outcome==="emergency"?" alert":o.outcome==="handover"?" handover":"");
   let h=esc(text); if(o.sources&&o.sources.length) h+='<div class="src">'+o.sources.slice(0,3).map(s=>`<a target="_blank" href="${esc(s.url)}">${s.kind==="verified_fact"?"✓ ":"🔗 "}${esc((s.url.split("/").pop()||s.url).split("#")[0].replace(/\.html?$/,"").slice(0,30))}</a>`).join("")+"</div>";
   d.innerHTML=h; $("msgs").appendChild(d); $("msgs").scrollTop=1e9; return d}
 function openAI(q){$("sheet").classList.add("open"); if(!greeted){greeted=true;add("bot","Hoi Lea! Ich beantworte Fragen zur Grundversicherung, mit Quellen. Frag einfach, gern auch auf Schweizerdeutsch.")} if(q) send(q)}
