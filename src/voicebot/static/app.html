@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Versicherungs-Assistent · App-Konzept</title>
+<style>
+:root{--navy:#00327d;--blue:#0078bb;--mid:#4d70a4;--pink:#ff5a8a;--bg:#f3f6fa;--line:#e3e8f0;--ink:#0d1f3c}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:MuseoSans,Helvetica,Arial,sans-serif;background:#dfe6ef;color:var(--ink);min-height:100vh;display:flex;align-items:center;justify-content:center}
+.phone{width:390px;height:820px;max-height:100vh;background:var(--bg);border-radius:44px;box-shadow:0 30px 80px #00327d40,0 0 0 10px #111;overflow:hidden;position:relative;display:flex;flex-direction:column}
+@media(max-width:500px){body{display:block}.phone{width:100%;height:100vh;border-radius:0;box-shadow:none}}
+.status{height:44px;display:flex;justify-content:space-between;align-items:center;padding:0 28px;font-size:14px;font-weight:600;color:#fff;background:var(--navy);flex:none}
+.hero{background:linear-gradient(160deg,var(--navy) 0%,#0a4fa8 60%,var(--blue) 100%);color:#fff;padding:18px 22px 64px;flex:none;position:relative}
+.hero .top{display:flex;justify-content:space-between;align-items:center}
+.brand{font-size:22px;font-weight:300;letter-spacing:.3px}.brand b{font-weight:700}
+.avatar{width:42px;height:42px;border-radius:50%;background:#fff3;border:3px solid #8b7cf0;display:grid;place-items:center;font-weight:700}
+.hero h1{font-weight:300;font-size:30px;margin-top:26px}
+.hero p{opacity:.85;margin-top:6px;font-size:14px}
+.scroll{flex:1;overflow:auto;margin-top:-44px;position:relative;z-index:1;padding:0 16px 90px}
+.label{font-size:15px;margin:4px 6px 10px;color:#fff;display:flex;gap:8px;align-items:center}
+.badge{background:#8b7cf0;color:#fff;border-radius:10px;font-size:12px;padding:1px 7px}
+.card{background:#fff;border-radius:14px;box-shadow:0 4px 18px #00327d14;padding:16px;margin-bottom:12px}
+.bill{display:flex;gap:12px;align-items:flex-start}
+.bill .ic{width:40px;height:40px;border-radius:10px;background:#e8eff9;display:grid;place-items:center;font-size:20px;flex:none}
+.bill h3{font-size:15px;color:var(--navy)}.bill small{color:#5b6b85;font-size:13px}
+.rows{margin-top:12px;border-top:1px solid var(--line);padding-top:10px;font-size:13px}
+.rows div{display:flex;justify-content:space-between;padding:3px 0}.rows b{color:var(--navy)}
+.ask{margin-top:12px;width:100%;border:0;border-radius:10px;padding:11px;background:var(--navy);color:#fff;font:inherit;font-size:14px;cursor:pointer;display:flex;gap:8px;justify-content:center;align-items:center}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{background:#fff;border-radius:14px;box-shadow:0 4px 18px #00327d14;padding:16px 14px;font-size:14px;color:var(--navy);cursor:pointer;border:0;font-family:inherit;text-align:left}
+.tile span{display:block;font-size:24px;margin-bottom:8px}
+.tile.ai{background:linear-gradient(135deg,var(--navy),var(--blue));color:#fff}
+.note{font-size:11px;color:#6b7a92;text-align:center;margin-top:14px;line-height:1.4}
+.tabbar{position:absolute;bottom:0;left:0;right:0;height:72px;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-around;align-items:center;font-size:11px;color:#6b7a92}
+.tabbar div{text-align:center}.tabbar div span{display:block;font-size:20px}.tabbar .on{color:var(--navy);font-weight:700}
+/* assistant sheet */
+.sheet{position:absolute;inset:0;background:var(--bg);transform:translateY(100%);transition:transform .35s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;z-index:5}
+.sheet.open{transform:none}
+.sh-head{background:var(--navy);color:#fff;padding:52px 18px 14px;display:flex;align-items:center;gap:12px;flex:none}
+.sh-head button{background:none;border:0;color:#fff;font-size:24px;cursor:pointer}
+.sh-head h2{font-size:17px;font-weight:600}.sh-head small{display:block;font-size:12px;opacity:.8;font-weight:400}
+.lang{margin-left:auto;background:#fff2;color:#fff;border:0;border-radius:8px;padding:5px;font:inherit;font-size:13px}
+.lang option{color:#000}
+.msgs{flex:1;overflow:auto;padding:16px 14px;display:flex;flex-direction:column;gap:10px}
+.m{max-width:85%;padding:10px 13px;border-radius:16px;font-size:14.5px;line-height:1.45;white-space:pre-wrap}
+.m.bot{background:#fff;align-self:flex-start;border-bottom-left-radius:4px;box-shadow:0 2px 8px #00327d10}
+.m.user{background:var(--navy);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+.m.alert{background:#fff0f3;border:1px solid var(--pink)}
+.m.handover{background:#eef4ff;border:1px solid #b8cdf0}
+.src{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.src a{font-size:11.5px;background:#e8eff9;color:var(--navy);padding:3px 8px;border-radius:10px;text-decoration:none}
+.chips{display:flex;gap:8px;overflow:auto;padding:0 14px 8px;flex:none}
+.chips button{white-space:nowrap;border:1px solid #c9d5e8;background:#fff;color:var(--navy);border-radius:16px;padding:6px 11px;font:inherit;font-size:12.5px;cursor:pointer}
+.bar{display:flex;gap:8px;padding:10px 12px 26px;background:#fff;border-top:1px solid var(--line);align-items:center;flex:none}
+.bar input{flex:1;border:1px solid #c9d5e8;border-radius:22px;padding:11px 14px;font:inherit;font-size:14px;outline:none}
+.mic{width:48px;height:48px;border-radius:50%;border:0;background:var(--pink);color:#fff;font-size:20px;cursor:pointer;flex:none;transition:transform .15s}
+.mic.rec{animation:pulse 1s infinite;background:#e0245e}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 #ff5a8a80}50%{box-shadow:0 0 0 12px #ff5a8a00}}
+.state{font-size:12px;color:#6b7a92;text-align:center;padding:4px;flex:none;min-height:22px}
+.typing{display:inline-flex;gap:4px}.typing i{width:6px;height:6px;border-radius:50%;background:#9aaccc;animation:b 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}@keyframes b{50%{transform:translateY(-4px)}}
+</style></head><body>
+<div class="phone">
+  <div class="status"><span>21:04</span><span>▂▄▆ 🔋</span></div>
+  <div class="hero">
+    <div class="top"><div class="brand">my<b>Kasse</b> <small style="font-size:11px;opacity:.7">Konzept</small></div><div class="avatar">L</div></div>
+    <h1>Hallo Lea</h1><p>Schön, dass du da bist.</p>
+  </div>
+  <div class="scroll">
+    <div class="label">Aktuell für dich <span class="badge">2</span></div>
+    <div class="card">
+      <div class="bill"><div class="ic">🧾</div><div><h3>Neue Leistungsabrechnung</h3><small>Hausarztpraxis · 28.11.2026</small></div></div>
+      <div class="rows"><div>Rechnungsbetrag<b>CHF 480.00</b></div><div>Davon Franchise<b>CHF 300.00</b></div><div>Selbstbehalt 10 %<b>CHF 18.00</b></div><div>Die Kasse zahlt<b>CHF 162.00</b></div></div>
+      <button class="ask" onclick="openAI('Ich habe eine Rechnung über 480 Franken, meine Franchise ist 300. Wie viel muss ich selber zahlen und warum?')">🎙️ Fragen zu dieser Abrechnung?</button>
+    </div>
+    <div class="tiles">
+      <button class="tile ai" onclick="openAI()"><span>🎙️</span>Versicherungs-Assistent<br><small style="opacity:.8">Fragen per Stimme</small></button>
+      <button class="tile" onclick="openAI('Wie reiche ich eine Rechnung ein?')"><span>📷</span>Rechnung einreichen</button>
+      <button class="tile" onclick="openAI('Was ist der Unterschied zwischen Franchise und Selbstbehalt?')"><span>📄</span>Franchise &amp; Selbstbehalt</button>
+      <button class="tile" onclick="openAI('Bis wann kann ich meine Grundversicherung kündigen?')"><span>📅</span>Kündigung &amp; Wechsel</button>
+    </div>
+    <p class="note">Demo-Konzept von Team No Idea für Hack Apertus Basel.<br>Keine offizielle App. Antworten von Apertus, mit Quellen.</p>
+  </div>
+  <div class="tabbar"><div class="on"><span>🏠</span>Übersicht</div><div><span>📄</span>Dokumente</div><div onclick="openAI()" style="cursor:pointer"><span>🎙️</span>Assistent</div><div><span>💳</span>Karte</div></div>
+
+  <div class="sheet" id="sheet">
+    <div class="sh-head"><button onclick="closeAI()">‹</button><div><h2>Versicherungs-Assistent</h2><small>KI · allgemeine Infos, keine Beratung</small></div>
+      <select class="lang" id="lang"><option value="de">DE/CH</option><option value="fr">FR</option><option value="it">IT</option><option value="en">EN</option></select></div>
+    <div class="msgs" id="msgs"></div>
+    <div class="chips" id="chips"></div>
+    <div class="state" id="state"></div>
+    <div class="bar"><input id="inp" placeholder="Frage eingeben oder Mikrofon drücken" onkeydown="if(event.key==='Enter')send()"><button class="mic" id="mic" title="Sprechen">🎙️</button></div>
+  </div>
+</div>
+<script>
+const $=id=>document.getElementById(id), esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
+let SID=sessionStorage.getItem("appSid")||null, lastLang="de", busy=false, greeted=false;
+const CHIPS=["Was ist die Franchise?","Wie viel zahle ich bei 800 Franken?","Ist Zahnarzt gedeckt?","Mit einer Person sprechen"];
+$("chips").innerHTML=CHIPS.map(c=>`<button>${esc(c)}</button>`).join(""); $("chips").onclick=e=>{if(e.target.tagName==="BUTTON")send(e.target.textContent)};
+function add(role,text,o={}){const d=document.createElement("div");
+  d.className="m "+(role==="user"?"user":"bot")+(o.outcome==="emergency"?" alert":o.outcome==="handover"?" handover":"");
+  let h=esc(text); if(o.sources&&o.sources.length) h+='<div class="src">'+o.sources.slice(0,3).map(s=>`<a target="_blank" href="${esc(s.url)}">${s.kind==="verified_fact"?"✓ ":"🔗 "}${esc((s.url.split("/").pop()||s.url).split("#")[0].replace(/\.html?$/,"").slice(0,30))}</a>`).join("")+"</div>";
+  d.innerHTML=h; $("msgs").appendChild(d); $("msgs").scrollTop=1e9; return d}
+function openAI(q){$("sheet").classList.add("open"); if(!greeted){greeted=true;add("bot","Hoi Lea! Ich beantworte Fragen zur Grundversicherung, mit Quellen. Frag einfach, gern auch auf Schweizerdeutsch.")} if(q) send(q)}
+function closeAI(){$("sheet").classList.remove("open");speechSynthesis.cancel()}
+async function send(text){text=(text??$("inp").value).trim(); if(!text||busy) return; $("inp").value=""; add("user",text); busy=true;
+  const t=add("bot",""); t.innerHTML='<span class="typing"><i></i><i></i><i></i></span>';
+  fetch("/api/precheck",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text,session:SID})}).then(r=>r.json()).then(p=>{if(busy&&p&&p.filler)$("state").textContent=p.filler}).catch(()=>{});
+  try{const r=await (await fetch("/api/turn",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text,session:SID,channel:"app"})})).json();
+    SID=r.session; sessionStorage.setItem("appSid",SID); lastLang=r.lang||lastLang; t.remove();
+    add("bot",r.text||(r.outcome==="human_active"?"Eine Beraterin übernimmt gleich.":"…"),r); speak(r.text);
+  }catch(_){t.textContent="Verbindung fehlgeschlagen, bitte nochmals versuchen."} busy=false; $("state").textContent=""}
+function speak(text){if(!text) return; const u=new SpeechSynthesisUtterance(text.replace(/\[\d+\]/g,""));u.lang={de:"de-CH",fr:"fr-CH",en:"en-GB",it:"it-CH"}[lastLang]||"de-CH";u.rate=1.03;speechSynthesis.cancel();speechSynthesis.speak(u)}
+// push-to-talk: server STT first (Swiss German model), browser recognition as fallback
+let rec=null, stream, actx, proc, chunks=[];
+async function startRec(){speechSynthesis.cancel();
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch(_){$("state").textContent="Mikrofon blockiert";return}
+  actx=new (window.AudioContext||window.webkitAudioContext)(); const src=actx.createMediaStreamSource(stream); proc=actx.createScriptProcessor(4096,1,1); chunks=[];
+  src.connect(proc); proc.connect(actx.destination); proc.onaudioprocess=e=>{e.outputBuffer.getChannelData(0).fill(0);chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)))};
+  rec=true; $("mic").classList.add("rec"); $("state").textContent="Ich höre zu… (nochmals tippen zum Senden)";
+  if(window.webkitSpeechRecognition||window.SpeechRecognition){try{const R=new (window.SpeechRecognition||window.webkitSpeechRecognition)();R.lang={de:"de-CH",fr:"fr-CH",it:"it-CH",en:"en-GB"}[$("lang").value];R.interimResults=false;R.onresult=e=>{window._browserText=e.results[0][0].transcript};window._browserText="";R.start();window._R=R}catch(_){}}}
+async function stopRec(){rec=null;$("mic").classList.remove("rec");const rate=actx.sampleRate;try{proc.disconnect();actx.close()}catch(_){};stream.getTracks().forEach(t=>t.stop());try{window._R&&window._R.stop()}catch(_){}
+  $("state").textContent="Transkribiere…"; let text="";
+  try{const r=await fetch(`/api/stt?lang=${$("lang").value}`,{method:"POST",body:wav(chunks,rate)}); if(r.ok) text=(await r.json()).text||""}catch(_){}
+  if(!text){await new Promise(r=>setTimeout(r,600)); text=window._browserText||""}
+  $("state").textContent=""; if(text) send(text); else $("state").textContent="Nicht verstanden, bitte nochmals"}
+$("mic").onclick=()=>rec?stopRec():startRec();
+function wav(chs,rate){const n=chs.reduce((a,c)=>a+c.length,0),b=new ArrayBuffer(44+n*2),v=new DataView(b);const w=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+  w(0,"RIFF");v.setUint32(4,36+n*2,true);w(8,"WAVE");w(12,"fmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,n*2,true);
+  let o=44;for(const c of chs)for(let i=0;i<c.length;i++,o+=2){const x=Math.max(-1,Math.min(1,c[i]));v.setInt16(o,x<0?x*0x8000:x*0x7fff,true)}return new Blob([b],{type:"audio/wav"})}
+</script></body></html>

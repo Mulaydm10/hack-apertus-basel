@@ -102,6 +102,11 @@ def ops():
     return FileResponse(STATIC / "ops.html")
 
 
+@app.get("/app")
+def app_page():
+    return FileResponse(STATIC / "app.html")
+
+
 @app.post("/api/turn")
 def api_turn(t: TurnIn):
     text = t.text.strip()
