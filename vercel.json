@@ -6,5 +6,5 @@
       "includeFiles": "{src/voicebot/**,kb/index.sqlite,kb/graph.json}"
     }
   },
-  "rewrites": [{ "source": "/(.*)", "destination": "/api/index" }]
+  "rewrites": [{ "source": "/(.*)", "destination": "/api/index?__p=$1" }]
 }
