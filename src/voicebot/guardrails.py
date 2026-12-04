@@ -47,8 +47,16 @@ EMERGENCY = re.compile(r"\b(herzinfarkt|bewusstlos|atemnot|suizid|heart attack|u
                        r"\b(nicht|not|ne|non)\b.{0,12}\b(atmet|breathing|respire|respira)\b|"
                        r"\b(blutet|bleeding|saigne|sanguina)\b.{0,15}\b(stark|heavily|beaucoup|molto|viel)\b|"
                        r"\b(starke blutung|heavy bleeding)\b|"
+                       r"\b(not responding|unresponsive|reagiert nicht mehr|reagiert nümm|ne r[eé]agit plus|non risponde pi[uù])\b|"
+                       r"\b(zu viele|viel zu viele|eine ganze packung|too many|a whole (?:bottle|pack|box) of|beaucoup trop de|une bo[iî]te enti[eè]re de|troppe|un.intera confezione di)\b.{0,25}\b(tabletten|pillen|medikamente|pills|tablets|medication|comprim[eé]s|m[eé]dicaments|pastiglie|farmaci)\b|"
+                       r"\b(nicht mehr leben|nümm lebe|numm lebe|mich umbringen|mir das leben nehmen|sterben will|will sterben|"
+                       r"kill myself|end my life|want to die|don.t want to live|me suicider|me tuer|veux mourir|plus envie de vivre|"
+                       r"farla finita|uccidermi|voglio morire|non voglio pi[uù] vivere)\b|"
                        r"\b(notfall|emergency|urgence)\b.{0,30}\b(jetzt|gerade|sofort|now|maintenant|tout de suite)\b|"
                        r"\b(jetzt|gerade|now|maintenant)\b.{0,30}\b(notfall|emergency|urgence)\b", re.I)
+SELF_HARM = re.compile(r"nicht mehr leben|nümm lebe|numm lebe|mich umbringen|mir das leben nehmen|sterben will|will sterben|suizid|"
+                       r"kill myself|end my life|want to die|don.t want to live|suicid|me suicider|me tuer|veux mourir|"
+                       r"plus envie de vivre|ne veux plus vivre|farla finita|uccidermi|voglio morire|non voglio pi[uù] vivere", re.I)
 HUMAN = re.compile(r"(mit )?(einem|einer) (menschen|person|berater|beraterin|mitarbeiter)|"
                    r"(mensch|person|berater).{0,20}(sprechen|reden|verbinden)|"
                    r"(talk|speak) to (a |an )?(human|person|agent|advisor)|real person|"
@@ -62,7 +70,7 @@ def screen(text: str) -> dict:
     if PII_WORDS.search(t):
         pii.append("pii_word")
     flags = []
-    if EMERGENCY.search(t):
+    if EMERGENCY.search(t) or SELF_HARM.search(t):
         return {"block": "emergency", "pii": pii, "flags": flags}
     if pii or ACCOUNT_LOOKUP.search(t):
         return {"block": "personal_data", "pii": pii, "flags": flags}

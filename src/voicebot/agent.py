@@ -84,6 +84,12 @@ def guardrail_reply(kind: str, lang: str, sid: str, text: str) -> Reply:
                "fr": "Cela ressemble à une urgence. Appelez immédiatement le 144.",
                "en": "This sounds like an emergency. Please call 144 right now.",
                "it": "Sembra un'emergenza. Chiami subito il 144."}[lang]
+        from .guardrails import SELF_HARM
+        if SELF_HARM.search(text):
+            msg += {"de": " Wenn Sie an Suizid denken: Die Dargebotene Hand ist rund um die Uhr unter 143 für Sie da.",
+                    "fr": " Si vous pensez au suicide : La Main Tendue est joignable 24h/24 au 143.",
+                    "en": " If you are thinking about suicide: Die Dargebotene Hand is there for you around the clock on 143.",
+                    "it": " Se pensa al suicidio: Telefono Amico è raggiungibile 24 ore su 24 al 143."}[lang]
         return Reply(msg, "refuse", lang, follow_up=None, trace={"guardrail": kind})
     if kind == "personal_data":
         h = open_handover(sid, "personal_data", lang, text,
