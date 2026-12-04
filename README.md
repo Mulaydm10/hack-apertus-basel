@@ -1,6 +1,6 @@
 # Hack Apertus Basel — Challenge Partner: CSS
 
-`team name`
+**Team No Idea**
 
 Template repository for [Hack Apertus](https://hackapertus.ch/) submissions.
 Every project keeps the same layout, so organizers and judges find the same
@@ -8,6 +8,44 @@ things in the same place.
 
 Submissions must use the v1.5 Apertus model family.
 The submission must comply with the [HackApertus T&C](https://hackapertus.ch/terms-and-conditions) and the [model and challenge requirements](https://hackapertus.notion.site/basel-challenges-model-requirements)
+
+## Team No Idea: our submission
+
+A voice-input assistant that explains Franchise, Selbstbehalt and the annual cap in answer to spoken
+Swiss German or French questions, with sources, clarifying questions and handover.
+
+**Current state:** early build. See [STATE.md](STATE.md) for what works and what does not.
+
+### Setup
+Requires [uv](https://docs.astral.sh/uv/).
+
+```sh
+uv sync
+uv run pytest -q
+uv run python evals/run_eval.py   # reports NOT_RUN until the pipeline exists
+cp .env.example .env              # add your Apertus endpoint and key, then: set -a; source .env; set +a
+```
+
+TODO(Dhruv): command to launch the voice app.
+
+### AI tools and templates used
+- Template: [HackApertus/basel-css](https://github.com/HackApertus/basel-css).
+- Claude Code (Anthropic), development time only: generated the repository scaffold, documentation,
+  initial calculator, tests and eval harness on 2026-12-04.
+- Product runtime LLM: Apertus v1.5 (planned). Other components: [notes/sources.md](notes/sources.md).
+- TODO(Dhruv): any further tools used.
+
+### Working in this repo
+Cold-agent read order: `CLAUDE.md` (or `AGENTS.md`) → `STATE.md` → `VISION.md` → `COMPETITION.md` →
+`GOVERNANCE.md` → `AGENTS.md` → tail of `worklog.md` → `experiments/experiment_log.md`.
+
+End of session: overwrite `STATE.md` · append a dated+timestamped `worklog.md` entry · append new
+`EXP-####` rows · log LOCKED-file edits in `GOVERNANCE.md` · release work claims.
+If a doc still says `TODO(Dhruv)`, say so rather than invent. Deadline and rules: [COMPETITION.md](COMPETITION.md).
+
+---
+
+*Organizer template text follows.*
 
 ## 🎯 The Challenge
 

@@ -25,3 +25,10 @@ build/
 .DS_Store
 .idea/
 .vscode/
+
+# Scaffold
+.pytest_cache/
+evals/results/
+submissions/*
+!submissions/README.md
+*.zip

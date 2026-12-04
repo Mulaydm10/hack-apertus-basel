@@ -1,4 +1,4 @@
-# Technical report — `project name`, `team name`
+# Technical report — `project name`, Team No Idea
 
 A deeper write-up than the README: what you built, how it works, and what the
 numbers say.
@@ -6,7 +6,7 @@ numbers say.
 - **Challenge partner:** CSS
 - **Challenge:** Voicebot for Swiss Health Insurance Customers
 - **Event:** On-site Basel
-- **Team:** `team name` — `member`, `member`, `member`
+- **Team:** Team No Idea — Dhruv (Mulaydm10), TODO(Dhruv): second member
 - **Demo:** `link to video`
 
 ## 1. Summary
