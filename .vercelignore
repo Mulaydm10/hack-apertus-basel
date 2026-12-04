@@ -16,3 +16,5 @@ kb/raw/
 **/__pycache__/
 *.wav
 *.mp3
+pyproject.toml
+uv.lock
