@@ -1,5 +1,5 @@
 # runtime only (Vercel); dev/eval/speech dependencies stay in pyproject.toml
-fastapi>=0.115
+fastapi==0.118.0  # newer FastAPI telemetry clashes with the Vercel Python runtime
 pydantic>=2
 httpx>=0.27
 beautifulsoup4>=4.12
