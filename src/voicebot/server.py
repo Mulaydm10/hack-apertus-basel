@@ -85,6 +85,11 @@ def api_turn(t: TurnIn):
     return out
 
 
+@app.post("/api/precheck")
+def api_precheck(t: TurnIn):
+    return agent.precheck(t.text.strip(), t.session or None)
+
+
 @app.get("/api/session/{sid}")
 def api_session(sid: str, since: int = 0):
     msgs = MESSAGES.get(sid, [])

@@ -81,7 +81,9 @@ function add(role,text,o={}){
 async function post(u,b){const r=await fetch(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)});return r.json()}
 async function sendText(text,channel){
   busy=true; add("user",text); setState("Denke nach…");
-  try{const r=await post("/api/turn",{text,session:SID,channel:channel||"chat"});
+  try{const pending=post("/api/turn",{text,session:SID,channel:channel||"chat"});
+    if(mode){const pc=await post("/api/precheck",{text,session:SID}); if(pc.filler){lastLang=pc.lang||lastLang; setState("Suche in den Quellen…"); speakBrowser(pc.filler)}}
+    const r=await pending;
     if(!SID){SID=r.session;sessionStorage.setItem("sid",SID)}
     seen+=r.outcome==="human_active"?1:2; lastLang=r.lang||lastLang;
     if(r.outcome==="human_active"){setState("Eine Beraterin ist im Gespräch");return}

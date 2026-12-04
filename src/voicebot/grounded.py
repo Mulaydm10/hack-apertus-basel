@@ -187,6 +187,18 @@ def evidence_gate(a: str, hits: list[dict]) -> dict:
             claims[int(c.get("n"))] = c
         except (TypeError, ValueError):
             continue
+    # one retry, only for sentences the checker gave no evidence for (a single sloppy checker call is common)
+    missing = [i for i in range(1, len(sents) + 1) if not str((claims.get(i) or {}).get("evidence") or "").strip()]
+    if missing and isinstance(obj, dict):
+        obj2, _ = llm.chat_json(EVIDENCE.format(src=src, sents="\n".join(f"{i}. {sents[i - 1]}" for i in missing)),
+                                max_tokens=600)
+        for c in (obj2 or {}).get("claims", []) if isinstance(obj2, dict) else []:
+            try:
+                n = int(c.get("n"))
+            except (TypeError, ValueError):
+                continue
+            if n in missing and str(c.get("evidence") or "").strip():
+                claims[n] = c
     keep, dropped = [], []
     for i, x in enumerate(sents, 1):
         c = claims.get(i) or {}
@@ -216,7 +228,7 @@ def cited_answer(q: str, hits: list[dict], lang: str) -> dict:
     prompt = PROMPT.format(src=src, q=q, lang_name=LANG_NAME.get(lang, "German"))
     rounds, extra = [], ""
     for rnd in range(1 + FEEDBACK_ROUNDS):
-        a, meta = llm.chat_text(prompt + extra, max_tokens=400, logprobs=True)
+        a, meta = llm.chat_text(prompt + extra, max_tokens=260, logprobs=True)
         if not a:
             rounds.append({"error": meta.get("errors")}); break
         cited = _refs(a, len(hits))
@@ -244,8 +256,15 @@ def cited_answer(q: str, hits: list[dict], lang: str) -> dict:
             extra = FEEDBACK.format(why="it presents a proposal (Botschaft/draft) as decided law. Say it is a proposal "
                                         "that Parliament still has to decide, and what applies today.")
             continue
+        gate = None
         if specific and not refuses and not fails and rnd < FEEDBACK_ROUNDS:
-            crit, _ = llm.chat_json(CRITIC.format(src=src, q=q, a=a), max_tokens=300)
+            # critic and evidence gate judge the same answer: run them at the same time (same checks, less waiting)
+            from concurrent.futures import ThreadPoolExecutor
+            with ThreadPoolExecutor(2) as ex:
+                fc = ex.submit(llm.chat_json, CRITIC.format(src=src, q=q, a=a), max_tokens=300)
+                fg = ex.submit(evidence_gate, a, hits)
+                crit, _ = fc.result()
+                gate = fg.result()
             rounds[-1]["critic"] = crit
             probs = [str(x) for x in ((crit or {}).get("problems") or []) + ((crit or {}).get("missing") or [])
                      if str(x).strip() and str(x).strip().lower() not in ("nothing", "none", "-")]
@@ -253,7 +272,7 @@ def cited_answer(q: str, hits: list[dict], lang: str) -> dict:
                 extra = FEEDBACK.format(why="a fact checker found: " + "; ".join(probs)[:700])
                 continue
         if specific and not refuses and not fails:
-            gate = evidence_gate(a, hits)
+            gate = gate or evidence_gate(a, hits)
             rounds[-1]["evidence"] = {k: gate.get(k) for k in ("kept", "total", "dropped", "checker_ok")}
             if not gate.get("checker_ok"):
                 return {"answer_source": "rejected", "rounds": rounds, "why": "evidence checker failed"}

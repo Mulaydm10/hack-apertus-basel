@@ -10,6 +10,7 @@ deterministic answer is used instead (Arch AI pattern). Without a model key the 
 """
 from __future__ import annotations
 
+import os
 import re
 import time
 import uuid
@@ -334,7 +335,7 @@ def catalogue_route(text: str) -> dict | None:
                       for i, (u, t, l) in enumerate(cat))
     fb = ""
     for _ in range(2):
-        obj, meta = llm.chat_json(CATALOG_ROUTE.format(catalogue=lines, q=text, feedback=fb), max_tokens=200)
+        obj, meta = llm.chat_json(CATALOG_ROUTE.format(catalogue=lines, q=text, feedback=fb), max_tokens=200, model=os.environ.get("LLM_ROUTE_NAME", llm.FAST_MODEL))
         if not isinstance(obj, dict):
             return None
         ids = []
@@ -430,7 +431,16 @@ def explain_reply(text: str, r: dict, lang: str, sid: str, force_facts: list[str
             and re.search(r"grenz|max|massim|plafon|cap|limit|höchst|hochst", text, re.I):
         fact_ids.append("copay_cap")
     rtrace = {}
-    chunks = retrieve(text, lang, trace=rtrace)
+    # retrieval (with its Apertus routing call) and the live page read are independent: run them at the same time
+    from concurrent.futures import ThreadPoolExecutor
+    _ex = ThreadPoolExecutor(2)
+    _fut_chunks = _ex.submit(retrieve, text, lang, 6, rtrace)
+
+    def _live():
+        look = where_to_look(text, k=1)
+        return (look[0]["url"], live.read_live(look[0]["url"])) if look else None
+    _fut_live = _ex.submit(_live) if use_live else None
+    chunks = _fut_chunks.result()
     SPECIFIC = {"maternity", "medicines", "accident", "insurance_models", "abroad", "overdue", "supervision",
                 "children", "supplementary", "premium_subsidy", "daily_allowance", "insurance_card", "switching"}
     specific = [c for c in cons if c in SPECIFIC]
@@ -441,12 +451,13 @@ def explain_reply(text: str, r: dict, lang: str, sid: str, force_facts: list[str
     trace = {"concepts": cons, "facts": fact_ids, "chunks": [c["cite"] for c in chunks], "route": rtrace.get("route")}
 
     live_info = None
-    if use_live:
-        look = where_to_look(text, k=1)
-        if look:
-            live_info = live.read_live(look[0]["url"])
-            trace["live"] = {"url": look[0]["url"], "ok": live_info.get("ok"),
+    if _fut_live is not None:
+        got = _fut_live.result()
+        if got:
+            url, live_info = got
+            trace["live"] = {"url": url, "ok": live_info.get("ok"),
                              "changed": live_info.get("changed_since_index"), "fetched_at": live_info.get("fetched_at")}
+    _ex.shutdown(wait=False)
 
     sources = [_src(f) for f in fact_ids] + [
         {"title": f"{c['page_title']} — {c['heading']}", "url": c["cite"], "quote": c["text"][:300], "kind": "bag"}
@@ -480,6 +491,14 @@ def explain_reply(text: str, r: dict, lang: str, sid: str, force_facts: list[str
         trace["llm"] = {"model": g.get("model") or llm.MODEL}
         if g["answer_source"] == "apertus":
             text_out, model_used, answerable = g["spoken"], True, True
+            # the evidence gate removed sentences: a verified fact the answer no longer covers is added back
+            # (verified facts are BAG quotes, checked at start-up, so this adds no unverified text)
+            ev = ((g.get("rounds") or [{}])[-1].get("evidence") or {})
+            if ev.get("dropped"):
+                for f in fact_ids:
+                    if not grounded._found(say(f, lang), text_out):
+                        text_out = text_out.rstrip() + " " + say(f, lang)
+                        trace.setdefault("facts_added_after_gate", []).append(f)
             # verified facts the answer was built on are always shown, then what the model cited
             sources = [_src(f) for f in fact_ids] + [
                 {"title": hits[i - 1]["title"], "url": hits[i - 1]["cite"], "quote": hits[i - 1]["text"][:300],
@@ -526,6 +545,24 @@ def _classify_with_model(text: str, lang: str) -> str | None:
         "smalltalk, out_of_scope (unrelated to health insurance). Message: " + text +
         '\nReply JSON: {"intent": "..."}', max_tokens=40, model=llm.FAST_MODEL)
     return (obj or {}).get("intent")
+
+
+FILLER = {"de": "Einen Moment bitte, ich schaue das in den offiziellen Quellen nach.",
+          "fr": "Un instant s'il vous plaît, je vérifie dans les sources officielles.",
+          "en": "One moment please, I'm checking the official sources.",
+          "it": "Un momento per favore, controllo nelle fonti ufficiali."}
+
+
+def precheck(text: str, sid: str | None = None) -> dict:
+    """Deterministic and instant (no model call, no state change): will this turn need a researched answer?
+    If yes, the voice layer says a short filler while turn() works, so the caller is never left in silence."""
+    st = SESSIONS.get(sid or "", {})
+    r = route(text, {"slots": dict(st.get("slots", {})), "lang": st.get("lang") or "de",
+                     "last_outcome": st.get("last_outcome")})
+    lang = r["lang"] if (not st.get("lang") or len(text.split()) > 3) else st["lang"]
+    slow = not screen(text)["block"] and r["intent"] not in ("calculate", "recommend", "handover", "smalltalk") \
+        and st.get("pending") != "calculate"
+    return {"filler": FILLER[lang] if slow else None, "lang": lang}
 
 
 def turn(text: str, sid: str | None = None) -> dict:
