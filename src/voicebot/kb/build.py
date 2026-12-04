@@ -54,7 +54,15 @@ def chunks_of(page: dict) -> list[dict]:
 
 
 def build() -> dict:
-    pages = [json.loads(l) for l in (KB / "raw" / "pages.jsonl").read_text().splitlines() if l.strip()]
+    pages = []
+    for raw in ("pages.jsonl", "css_pages.jsonl"):  # BAG (federal authority) + CSS (the insurer)
+        f = KB / "raw" / raw
+        if f.exists():
+            pages += [json.loads(l) for l in f.read_text().splitlines() if l.strip()]
+    for p in pages:
+        p["source"] = "css" if "css.ch" in urlparse(p["url"]).netloc else "bag"
+        p.setdefault("in_scope", True)
+        p.setdefault("links", []); p.setdefault("files", [])
     # de-duplicate by URL (sitemap and links can both reach a page)
     pages = list({p["url"]: p for p in pages}.values())
     in_scope = [p for p in pages if p.get("in_scope")]
@@ -84,7 +92,12 @@ def build() -> dict:
     n_chunks = 0
     for p in in_scope:
         pid = f"page:{p['url']}"
-        nodes[pid] = {"id": pid, "type": "page", "label": p["title"], "url": p["url"], "lang": p["lang"]}
+        nodes[pid] = {"id": pid, "type": "page", "label": p["title"], "url": p["url"], "lang": p["lang"],
+                      "source": p["source"]}
+        sid = f"source:{p['source']}"
+        nodes.setdefault(sid, {"id": sid, "type": "publisher", "label": {"bag": "Federal Office of Public Health (BAG)",
+                                                                          "css": "CSS Versicherung"}[p["source"]]})
+        edges.append({"src": pid, "dst": sid, "type": "PUBLISHED_BY"})
         page_concepts: Counter = Counter()
         cks = chunks_of(p)
         for i, c in enumerate(cks):
@@ -111,7 +124,7 @@ def build() -> dict:
             u = ln["url"]
             if u in urls:
                 edges.append({"src": pid, "dst": f"page:{u}", "type": "LINKS_TO", "label": ln["label"]})
-            elif urlparse(u).netloc and "bag.admin.ch" not in urlparse(u).netloc:
+            elif urlparse(u).netloc and not any(h in urlparse(u).netloc for h in ("bag.admin.ch", "css.ch")):
                 xid = f"ext:{u}"
                 nodes.setdefault(xid, {"id": xid, "type": "external", "label": ln["label"] or u, "url": u,
                                        "host": urlparse(u).netloc})
@@ -127,6 +140,7 @@ def build() -> dict:
 
     graph = {"nodes": list(nodes.values()), "edges": edges,
              "stats": {"pages": len(in_scope), "chunks": n_chunks,
+                       "by_source": Counter(p["source"] for p in in_scope),
                        "by_type": Counter(n["type"] for n in nodes.values()),
                        "edges_by_type": Counter(e["type"] for e in edges)}}
     (KB / "graph.json").write_text(json.dumps(graph, ensure_ascii=False, indent=1))

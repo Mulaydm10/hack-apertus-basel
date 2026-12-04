@@ -21,7 +21,8 @@ CONCEPTS: dict[str, dict] = {
         "700", "maximum", "hochstbetrag", "obergrenze", "grenze", "plafond", "cap", "max"]},
     "hospital_contribution": {"label": "Hospital contribution (CHF 15/day)", "terms": [
         "hospital contribution", "spitalbeitrag", "beitrag an die kosten des spitalaufenthalts",
-        "contribution aux frais de sejour hospitalier", "spital", "hospital", "hopital"]},
+        "contribution aux frais de sejour hospitalier", "spital", "hospital", "hopital", "spitaltag", "spitaltage",
+        "spitalaufenthalt", "jour d'hopital", "giorno di ospedale", "ospedale"]},
     "calendar_year": {"label": "Calendar-year accounting", "terms": [
         "calendar year", "kalenderjahr", "annee civile", "januar", "dezember", "january", "december",
         "janvier", "decembre", "neues jahr", "letztes jahr", "jahreswechsel"]},
@@ -63,7 +64,8 @@ CONCEPTS: dict[str, dict] = {
     "overdue": {"label": "Overdue premiums", "terms": [
         "overdue", "unpaid", "betreibung", "mahnung", "zahlungsverzug", "primes impayees"]},
     "abroad": {"label": "Treatment / residence abroad", "terms": [
-        "abroad", "ausland", "etranger", "eu", "efta", "cross-border", "grenzganger", "tourist", "student"]},
+        "abroad", "ausland", "etranger", "eu", "efta", "cross-border", "grenzganger", "tourist", "student",
+        "ferien", "urlaub", "reise", "vacances", "voyage", "holiday", "vacation", "travel", "vacanze", "viaggio", "estero"]},
     "insurance_card": {"label": "Health insurance card", "terms": [
         "insurance card", "versichertenkarte", "carte d'assure", "carte d assure"]},
     "daily_allowance": {"label": "Daily allowance insurance", "terms": [

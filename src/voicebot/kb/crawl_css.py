@@ -42,7 +42,7 @@ def crawl(delay: float = 0.6) -> int:
                 continue
             if not p.get("sections"):
                 continue
-            p.update(lang="de", source="css", fetched_at=time.strftime("%Y-%m-%dT%H:%M:%S"))
+            p.update(url=u, in_scope=True, depth=0, lang="de", source="css", fetched_at=time.strftime("%Y-%m-%dT%H:%M:%S"))
             f.write(json.dumps(p, ensure_ascii=False) + "\n")
             n += 1
             time.sleep(delay)

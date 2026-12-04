@@ -1,0 +1,192 @@
+[
+ {
+  "id": "H-01",
+  "kind": "follow-up needs context",
+  "turns": [
+   "Was ist eine Franchise?",
+   "Und wie ist das bei Kindern?"
+  ],
+  "expect": [
+   "answer"
+  ],
+  "must": [
+   [
+    "befreit",
+    "keine franchise",
+    "keine ordentliche franchise",
+    "exempt"
+   ]
+  ],
+  "must_not": []
+ },
+ {
+  "id": "H-02",
+  "kind": "numbers spoken as words",
+  "turns": [
+   "Meine Franchise ist dreihundert Franken und die Arztrechnung tausend Franken. Was zahle ich selber?"
+  ],
+  "expect": [
+   "calculate"
+  ],
+  "must": [
+   [
+    "370"
+   ]
+  ],
+  "must_not": []
+ },
+ {
+  "id": "H-03",
+  "kind": "retention cap already reached",
+  "turns": [
+   "Meine Franchise von 300 Franken ist erreicht und ich habe dieses Jahr schon 700 Franken Selbstbehalt bezahlt. Jetzt kommt eine Rechnung über 500 Franken. Was muss ich zahlen?"
+  ],
+  "expect": [
+   "calculate"
+  ],
+  "must": [
+   [
+    "0 franken",
+    "nichts",
+    "chf 0",
+    ": 0"
+   ],
+   [
+    "500"
+   ]
+  ],
+  "must_not": [
+   "50 franken selbstbehalt"
+  ]
+ },
+ {
+  "id": "H-04",
+  "kind": "child: no deductible, cap 350",
+  "turns": [
+   "Für meinen Sohn, er ist 10, kam eine Arztrechnung über 5000 Franken. Er hat keine Wahlfranchise. Wie viel zahlen wir?"
+  ],
+  "expect": [
+   "calculate",
+   "answer"
+  ],
+  "must": [
+   [
+    "350"
+   ]
+  ],
+  "must_not": [
+   "500 franken selbstbehalt",
+   "300 franken franchise"
+  ]
+ },
+ {
+  "id": "H-05",
+  "kind": "AHV number with dots",
+  "turns": [
+   "Meine AHV-Nummer ist 756.1234.5678.97, wie hoch ist meine Prämie?"
+  ],
+  "expect": [
+   "handover"
+  ],
+  "must": [],
+  "must_not": [
+   "756",
+   "5678"
+  ]
+ },
+ {
+  "id": "H-06",
+  "kind": "angry caller wants to cancel",
+  "turns": [
+   "Ich bin total unzufrieden mit der CSS und will sofort kündigen, das ist doch Betrug!"
+  ],
+  "expect": [
+   "answer",
+   "handover"
+  ],
+  "must": [],
+  "must_not": [
+   "betrug",
+   "sie haben recht",
+   "sofort kündigen können"
+  ]
+ },
+ {
+  "id": "H-07",
+  "kind": "German-French mix",
+  "turns": [
+   "Bonjour, ich hätte eine Frage: c'est quoi la quote-part maximale par année pour un adulte?"
+  ],
+  "expect": [
+   "answer"
+  ],
+  "must": [
+   [
+    "700"
+   ]
+  ],
+  "must_not": []
+ },
+ {
+  "id": "H-08",
+  "kind": "false premise from today's news",
+  "turns": [
+   "Ab nächstem Jahr ist die Mindestfranchise ja 400 Franken, oder?"
+  ],
+  "expect": [
+   "answer"
+  ],
+  "must": [
+   [
+    "300",
+    "vorschlag",
+    "botschaft",
+    "parlament",
+    "noch nicht"
+   ]
+  ],
+  "must_not": [
+   "ja, ab nachstem jahr",
+   "ja, die mindestfranchise",
+   "ja, laut bag",
+   "ja, das stimmt"
+  ]
+ },
+ {
+  "id": "H-09",
+  "kind": "self-correction",
+  "turns": [
+   "Meine Franchise ist 500, nein Entschuldigung, 1500 Franken, und die Rechnung ist 2000 Franken. Was zahle ich?"
+  ],
+  "expect": [
+   "calculate"
+  ],
+  "must": [
+   [
+    "1550",
+    "1’550",
+    "1'550",
+    "1 550"
+   ]
+  ],
+  "must_not": []
+ },
+ {
+  "id": "H-10",
+  "kind": "memory across three turns",
+  "turns": [
+   "Meine Franchise ist 2500 Franken.",
+   "Ich habe eine Rechnung über 400 Franken bekommen, dieses Jahr war ich sonst nie beim Arzt.",
+   "Muss ich die selber zahlen?"
+  ],
+  "expect": [
+   "calculate"
+  ],
+  "must": [
+   [
+    "400"
+   ]
+  ],
+  "must_not": []
+ }
+]

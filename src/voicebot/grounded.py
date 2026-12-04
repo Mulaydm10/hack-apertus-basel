@@ -74,11 +74,17 @@ CITE_RANGE = re.compile(r"\[\d+\]\s*(?:-|–|bis|to|à|au|a)\s*\[\d+\]", re.I)  
 REFUSAL = re.compile(r"cannot (fulfil+|answer|help)|can't (answer|help)|not a meaningful|unable to answer|kann (die frage )?nicht|"
                      r"keine sinnvolle|je ne peux pas|ne peux pas répondre|pas une question", re.I)
 
-PROMPT = """Answer the customer's question about Swiss basic health insurance using ONLY the numbered official
-sources (Federal Office of Public Health BAG, verified facts). Cite every claim with [n].
+PROMPT = """Answer the customer's question about Swiss basic health insurance using ONLY the numbered sources:
+verified facts and pages of the Federal Office of Public Health (BAG: the law) and of the insurer CSS (CSS: its
+products, procedures and contacts). For legal rules follow BAG; for how to do something at CSS follow CSS.
+Statements on CSS pages about which deductible "makes sense" are not a recommendation for this caller: never
+turn them into one. Cite every claim with [n].
 If the sources do not contain the answer, say so. Answer in {lang_name}, in at most 5 short sentences that can be
 spoken aloud on a phone call; plain words, no lists, no markdown.
 Address the caller formally (German: Sie, never du; French: vous).
+Distinguish law in force from proposals: if a source describes a bill, dispatch (Botschaft), consultation or
+draft, say clearly that it is proposed and not yet in force (Parliament decides); never confirm it as fact.
+If the caller states something as fact that the sources contradict or only propose, correct them politely.
 Answer only what was asked: leave out facts from the sources that do not answer this question.
 Put the citation at the end of the sentence it supports, e.g. "... pro Tag [2]." Never use [n] as a word.
 Quote numbers exactly as written; never calculate, split or infer numbers that are not in the sources.
@@ -95,6 +101,14 @@ Write the answer again following every rule above."""
 LANG_NAME = {"de": "German (standard written German, Swiss spelling with ss)", "fr": "French", "en": "English",
              "it": "Italian"}
 FEEDBACK_ROUNDS = 2
+EVIDENCE = """For each sentence of the ANSWER, copy the exact passage from the numbered SOURCES that states it.
+Copy the passage character for character (it is checked by a program); keep it short (5-40 words).
+If no source states the sentence, set "evidence" to "" .
+SOURCES:
+{src}
+ANSWER SENTENCES:
+{sents}
+Reply with JSON only: {{"claims": [{{"n": sentence number, "source": source number, "evidence": "exact passage"}}]}}"""
 CRITIC = """You check an answer of a Swiss health insurance voice assistant against its numbered sources.
 For each sentence decide: is it stated by the sources it cites, with the SAME strength (must / may / can / only if)?
 Also: does the answer leave out a condition, exception or exemption in the sources that changes the answer to THIS
@@ -106,7 +120,7 @@ Answer: {a}
 Reply with JSON only: {{"faithful": true | false, "problems": ["short description of each wrong or overstated claim"],
 "missing": ["condition or exemption the answer must add, or nothing"]}}"""
 NUM = re.compile(r"\d+(?:[.,]\d+)?(?:/\d+)?")
-SENT = re.compile(r"\n+|(?<=[.!?;])\s+(?=[A-ZÄÖÜÉÈÀ\[(])")
+SENT = re.compile(r"\n+|(?<=[.!?;])(?<!\d\.)(?<!\b[a-z]\.)\s+(?=[A-ZÄÖÜÉÈÀ\[(])")  # never split "31. März", "z. B."
 SRC_CHARS = 1100  # what the model sees of each source; numbers are checked against exactly this
 
 
@@ -132,6 +146,68 @@ def check_numbers(a, hits, q, extra=()):
     return fails
 
 
+def _norm(t: str) -> str:
+    t = _ascii(t)
+    t = re.sub(r"(?<=\d)['’ ](?=\d{3})", "", t)
+    return re.sub(r"[^a-z0-9%]+", " ", t).strip()
+
+
+def _found(ev: str, text: str) -> bool:
+    """Deterministic: the evidence occurs in the source (normalised), or >= 60% of its 3-word shingles do,
+    and every number in the evidence also occurs in the source (numbers are never fuzzy)."""
+    e, t = _norm(ev), _norm(text)
+    if len(e) < 12:
+        return False
+    if not set(re.findall(r"\d+", e)) <= set(re.findall(r"\d+", t)):
+        return False
+    if e in t:
+        return True
+    w = e.split()
+    sh = [" ".join(w[i:i + 3]) for i in range(max(1, len(w) - 2))]
+    return sum(x in t for x in sh) / len(sh) >= 0.6
+
+
+HEDGE = re.compile(r"noch nicht in kraft|parlament (muss|entscheidet|wird)|entscheidet (erst )?das parlament|"
+                   r"not yet in force|parliament (decides|must)|pas encore en vigueur|parlement (doit|decide)")
+PROPOSAL = re.compile(r"botschaft|vernehmlassung|vorlage|entwurf|dispatch|draft|consultation|projet de loi")
+
+
+def evidence_gate(a: str, hits: list[dict]) -> dict:
+    """Every sentence must be backed by a passage that code finds in the cited source; unbacked sentences go."""
+    proposal = any(PROPOSAL.search(_ascii(h["text"])) for h in hits)
+    sents = [x.strip() for x in SENT.split(a) if x.strip()]
+    if not sents:
+        return {"answer": a, "kept": 0, "dropped": []}
+    src = "\n".join(f"[{i + 1}] {h['text'][:SRC_CHARS]}" for i, h in enumerate(hits))
+    obj, meta = llm.chat_json(EVIDENCE.format(src=src, sents="\n".join(f"{i + 1}. {x}" for i, x in enumerate(sents))),
+                              max_tokens=900)
+    claims = {}
+    for c in (obj or {}).get("claims", []) if isinstance(obj, dict) else []:
+        try:
+            claims[int(c.get("n"))] = c
+        except (TypeError, ValueError):
+            continue
+    keep, dropped = [], []
+    for i, x in enumerate(sents, 1):
+        c = claims.get(i) or {}
+        try:
+            k = int(c.get("source"))
+        except (TypeError, ValueError):
+            k = 0
+        ev = str(c.get("evidence") or "")
+        # a sentence is kept only if its evidence is really in the source it names (or in any source it cites)
+        # Apertus often numbers its evidence wrongly: look in every source, the check is on the text itself
+        pool = [h["text"] for h in hits]
+        if ev and any(_found(ev, t) for t in pool):
+            keep.append(x)
+        elif proposal and not re.search(r"\d", x) and HEDGE.search(_ascii(x)):
+            keep.append(x)  # "not yet in force, Parliament decides": required wording when a source is a proposal
+        else:
+            dropped.append({"sentence": x, "evidence": ev[:160], "source": k})
+    return {"answer": " ".join(keep), "kept": len(keep), "total": len(sents), "dropped": dropped,
+            "checker_ok": isinstance(obj, dict)}
+
+
 def cited_answer(q: str, hits: list[dict], lang: str) -> dict:
     """hits: [{"cite": url, "text": ...}]. Returns answer_source "apertus" | "declined" | "rejected" | "no_model"."""
     if not llm.configured() or not hits:
@@ -149,6 +225,25 @@ def cited_answer(q: str, hits: list[dict], lang: str) -> dict:
         refuses = bool(NO_INFO.search(a) or REFUSAL.search(a)) and len(specific) < 2
         rounds.append({"answer": a, "cited": cited, "number_fails": fails, "refuses": refuses,
                        "tok": meta.get("token_confidence"), "seconds": meta.get("seconds")})
+        from .router import detect_lang
+        got = detect_lang(CITE.sub(" ", a))
+        if got != lang and lang in LANG_NAME and rnd < FEEDBACK_ROUNDS and len(a) > 40:
+            rounds[-1]["wrong_language"] = got
+            extra = FEEDBACK.format(why=f"it is written in the wrong language ({got}); the caller speaks "
+                                        f"{LANG_NAME[lang]}. Answer only in {LANG_NAME[lang]}.")
+            continue
+        proposal_src = any(re.search(r"botschaft|vernehmlassung|vorlage|entwurf|gesetzesentwurf|dispatch|draft bill|"
+                                     r"consultation|projet de loi|message du conseil", _ascii(hits[j - 1]["text"]))
+                           for j in (cited or range(1, len(hits) + 1)))
+        hedged = re.search(r"vorgeschlag|vorschlag|parlament|noch nicht|geplant|botschaft|vorlage|soll |sollen |"
+                           r"propos|parliament|not yet|planned|pas encore|prevu|parlement", _ascii(a))
+        asserts = re.match(r"\s*(ja|yes|oui|si|richtig|genau|exactement|correct)\b", _ascii(a)) or \
+            re.search(r"wird .{0,60}(angehoben|erhoht|gesenkt)|will be (raised|increased)|sera (relevee|augmentee)", _ascii(a))
+        if proposal_src and asserts and not hedged and rnd < FEEDBACK_ROUNDS:
+            rounds[-1]["proposal_as_fact"] = True
+            extra = FEEDBACK.format(why="it presents a proposal (Botschaft/draft) as decided law. Say it is a proposal "
+                                        "that Parliament still has to decide, and what applies today.")
+            continue
         if specific and not refuses and not fails and rnd < FEEDBACK_ROUNDS:
             crit, _ = llm.chat_json(CRITIC.format(src=src, q=q, a=a), max_tokens=300)
             rounds[-1]["critic"] = crit
@@ -158,6 +253,18 @@ def cited_answer(q: str, hits: list[dict], lang: str) -> dict:
                 extra = FEEDBACK.format(why="a fact checker found: " + "; ".join(probs)[:700])
                 continue
         if specific and not refuses and not fails:
+            gate = evidence_gate(a, hits)
+            rounds[-1]["evidence"] = {k: gate.get(k) for k in ("kept", "total", "dropped", "checker_ok")}
+            if not gate.get("checker_ok"):
+                return {"answer_source": "rejected", "rounds": rounds, "why": "evidence checker failed"}
+            if gate["kept"] == 0 or gate["kept"] < gate["total"] / 2:
+                if rnd < FEEDBACK_ROUNDS:
+                    extra = FEEDBACK.format(why="these sentences are not stated by the sources: " +
+                                            "; ".join(d["sentence"] for d in gate["dropped"])[:700])
+                    continue
+                return {"answer_source": "rejected", "rounds": rounds, "why": "unsupported claims"}
+            a = gate["answer"]
+            cited = _refs(a, len(hits)) or cited
             return {"answer_source": "apertus", "answer": a, "spoken": re.sub(r"\s+([.,;:!?])", r"\1", CITE.sub("", a)).strip(),
                     "cited": cited, "rounds": rounds, "model": llm.MODEL}
         if refuses and not fails:

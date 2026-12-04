@@ -156,6 +156,9 @@ def calc_reply(r: dict, lang: str, sid: str, text: str) -> Reply:
     s = dict(r["merged"])
     if s.get("franchise_exhausted") and "franchise" in s:
         s["franchise_used"] = s["franchise"]
+    if s.get("child") and s.get("franchise") is None:
+        s["franchise"] = 0.0  # BAG: children have no ordinary deductible (an optional one would have been named)
+        s.setdefault("franchise_used", 0.0)
     amount, franchise = s.get("amount"), s.get("franchise")
 
     if s.get("franchise_exhausted") and amount is None:
@@ -198,7 +201,8 @@ def calc_reply(r: dict, lang: str, sid: str, text: str) -> Reply:
     used = float(s.get("franchise_used") or 0)
     assumed_used = s.get("franchise_used") is None
     try:
-        c = split_bill(amount, franchise, min(used, franchise), float(s.get("copay_paid") or 0))
+        c = split_bill(amount, franchise, min(used, franchise), float(s.get("copay_paid") or 0),
+                       cap=350 if s.get("child") else 700)
     except ValueError:
         return Reply({"de": "Diese Zahlen passen nicht zusammen. Können Sie Rechnungsbetrag und Franchise nochmals nennen?",
                       "fr": "Ces chiffres ne concordent pas. Pouvez-vous répéter le montant et la franchise ?",
@@ -244,7 +248,8 @@ FACT_FOR_CONCEPT = [("calendar_year", "treatment_date"), ("copayment", "cost_sha
                     ("deductible", "cost_sharing_order"), ("copay_cap", "copay_cap"),
                     ("hospital_contribution", "hospital_contribution"), ("switching", "deductible_change"),
                     ("premium_comparison", "priminfo"), ("children", "children_cost_sharing"),
-                    ("medicines", "medicines_retention"), ("maternity", "maternity_exempt")]
+                    ("medicines", "medicines_retention"), ("maternity", "maternity_exempt"),
+                    ("abroad", "abroad_emergency"), ("accident", "accident_suspension")]
 COMPOSE = """You explain Swiss basic health insurance to a customer who called a voice assistant.
 Customer language: {lang_name}. Answer ONLY in {lang_name}. Plain, warm, short (max 5 sentences, spoken aloud).
 Use ONLY the FACTS and SOURCES below. Do not add numbers that are not in them. Never recommend a deductible,
@@ -297,11 +302,12 @@ Reply with JSON: {{"unsupported_claims": ["..."], "missing_key_fact": "... or em
 "final_answer": "the corrected answer (identical to DRAFT if ok)"}}"""
 
 
-CATALOG_ROUTE = """You route a customer's Swiss health insurance question to the official Federal Office of Public
-Health (BAG) web pages that answer it. Pick from the numbered page catalogue only.
+CATALOG_ROUTE = """You route a customer's Swiss health insurance question to the web pages that answer it: [BAG] pages of
+the Federal Office of Public Health (the law, the same for every insurer) and [CSS] pages of the insurer CSS (its
+products, models, supplementary insurance, bills, self-service and contacts). Pick from the numbered page catalogue only.
 Reply with JSON only:
 {{"pages": [up to 3 catalogue numbers, most relevant first],
- "keywords": ["3-6 search words as the BAG page would phrase them, English official terms"],
+ "keywords": ["3-6 search words as the page would phrase them: English official terms for BAG, German for CSS"],
  "in_scope": true | false (false ONLY if the question has nothing to do with health insurance)}}
 Page catalogue:
 {catalogue}{feedback}
@@ -314,7 +320,8 @@ def _catalogue():
     if "c" not in _CAT:
         from .kb.search import _con
         con = _con()
-        rows = con.execute("SELECT url, title, lead FROM pages WHERE lang='en' ORDER BY url").fetchall()
+        rows = con.execute("SELECT url, title, lead FROM pages WHERE (lang='en' AND url LIKE '%bag.admin.ch%') "
+                           "OR url LIKE '%css.ch%' ORDER BY url").fetchall()
         _CAT["c"] = [(u, t, (l or "")[:90]) for u, t, l in rows]
     return _CAT["c"]
 
@@ -323,7 +330,8 @@ def catalogue_route(text: str) -> dict | None:
     """Arch AI dynamic_route pattern: Apertus picks pages from the real catalogue, code validates every pick,
     one feedback round when nothing valid comes back."""
     cat = _catalogue()
-    lines = "\n".join(f"{i + 1}. {t.replace('Health insurance: ', '')} | {l}" for i, (u, t, l) in enumerate(cat))
+    lines = "\n".join(f"{i + 1}. [{'CSS' if 'css.ch' in u else 'BAG'}] {t.replace('Health insurance: ', '')} | {l}"
+                      for i, (u, t, l) in enumerate(cat))
     fb = ""
     for _ in range(2):
         obj, meta = llm.chat_json(CATALOG_ROUTE.format(catalogue=lines, q=text, feedback=fb), max_tokens=200)
@@ -415,7 +423,11 @@ def explain_reply(text: str, r: dict, lang: str, sid: str, force_facts: list[str
     fact_ids = list(dict.fromkeys(force_facts or [f for c, f in FACT_FOR_CONCEPT if c in cons]))
     if "treatment_date" in fact_ids and not force_facts:
         fact_ids = ["treatment_date"]  # the calendar-year question needs only that rule
-    if "copayment" in cons and "copay_cap" not in fact_ids and re.search(r"grenz|max|plafon|cap|limit|höchst|hochst", text, re.I):
+    if "deductible" in cons and "standard_deductible" not in fact_ids and \
+            re.search(r"ordin|standard|ordentlich|minim|mindest|pflicht|wie hoch|how much is the|quanto", text, re.I):
+        fact_ids.append("standard_deductible")
+    if "copay_cap" not in fact_ids and ("copayment" in cons or re.search(r"aliquota|quote-part|selbstbehalt|retention", text, re.I)) \
+            and re.search(r"grenz|max|massim|plafon|cap|limit|höchst|hochst", text, re.I):
         fact_ids.append("copay_cap")
     rtrace = {}
     chunks = retrieve(text, lang, trace=rtrace)
@@ -425,7 +437,7 @@ def explain_reply(text: str, r: dict, lang: str, sid: str, force_facts: list[str
     if specific and not force_facts:
         # a narrow topic: generic cost-sharing rules would answer a different question
         fact_ids = [f for f in fact_ids if f in ("hospital_contribution", "deductible_change", "children_cost_sharing",
-                                                "medicines_retention", "maternity_exempt")]
+                                                "medicines_retention", "maternity_exempt", "abroad_emergency", "accident_suspension")]
     trace = {"concepts": cons, "facts": fact_ids, "chunks": [c["cite"] for c in chunks], "route": rtrace.get("route")}
 
     live_info = None
@@ -457,8 +469,9 @@ def explain_reply(text: str, r: dict, lang: str, sid: str, force_facts: list[str
         # Arch AI grounded-QA protocol (grounded.py): numbered sources, [n] citations, number check, decline
         hits = [{"cite": _src(f)["url"], "text": say(f, lang) + " " + (_src(f).get("quote") or ""),
                  "title": _src(f)["title"], "kind": "fact"} for f in fact_ids]
-        hits += [{"cite": c["cite"], "text": f"{c['page_title']} — {c['heading']}: {c['text']}",
-                  "title": f"{c['page_title']} — {c['heading']}", "kind": "bag"} for c in chunks[:6]]
+        pub = lambda c: "CSS" if "css.ch" in c["cite"] else "BAG"
+        hits += [{"cite": c["cite"], "text": f"{pub(c)}: {c['page_title']} — {c['heading']}: {c['text']}",
+                  "title": f"{pub(c)} · {c['page_title']} — {c['heading']}", "kind": pub(c).lower()} for c in chunks[:8]]
         if live_info and live_info.get("ok"):
             hits.append({"cite": live_info["url"], "kind": "live", "title": "BAG (live, just read)",
                          "text": " ".join(s["text"] for s in live_info["sections"][:3])})
@@ -467,8 +480,10 @@ def explain_reply(text: str, r: dict, lang: str, sid: str, force_facts: list[str
         trace["llm"] = {"model": g.get("model") or llm.MODEL}
         if g["answer_source"] == "apertus":
             text_out, model_used, answerable = g["spoken"], True, True
-            sources = [{"title": hits[i - 1]["title"], "url": hits[i - 1]["cite"],
-                        "quote": hits[i - 1]["text"][:300], "kind": hits[i - 1]["kind"]} for i in g["cited"]]
+            # verified facts the answer was built on are always shown, then what the model cited
+            sources = [_src(f) for f in fact_ids] + [
+                {"title": hits[i - 1]["title"], "url": hits[i - 1]["cite"], "quote": hits[i - 1]["text"][:300],
+                 "kind": hits[i - 1]["kind"]} for i in g["cited"] if hits[i - 1]["kind"] != "fact"]
         elif g["answer_source"] == "declined":
             answerable = False  # Apertus says the sources do not answer it: hand over, never guess
     trace["model_used"] = model_used
@@ -523,6 +538,13 @@ def turn(text: str, sid: str | None = None) -> dict:
     g = screen(text)
     st["history"].append({"role": "user", "content": redact(text)})
 
+    # a short follow-up ("Und wie ist das bei Kindern?") is answered in the context of the previous question
+    prev = [h["content"] for h in st["history"][:-1] if h["role"] == "user"]
+    qtext = text
+    if prev and len(text.split()) <= 10 and re.match(r"\s*(und|aber|and|but|what about|et|mais|e)\b", text, re.I):
+        qtext = f"{prev[-1]} — {text}"
+        rc = route(qtext, {"slots": {}, "lang": lang})
+        r["concepts"] = {**rc["concepts"], **r["concepts"]}
     if g["block"]:
         rep = guardrail_reply(g["block"], lang, sid, text)
     else:
@@ -538,7 +560,7 @@ def turn(text: str, sid: str | None = None) -> dict:
         elif intent == "calculate":
             rep = calc_reply(r, lang, sid, text)
         elif intent == "explain":
-            rep = explain_reply(text, r, lang, sid)
+            rep = explain_reply(qtext, r, lang, sid)
         elif intent == "smalltalk":
             rep = Reply(SMALLTALK[lang], "answer", lang)
         elif not r["concepts"] and not re.search(r"versicher|kasse|assuranc|insur|assicur|praemie|prämie|prime|arzt|medecin|doctor|spital|rechnung|facture|bill", text, re.I):
@@ -547,11 +569,11 @@ def turn(text: str, sid: str | None = None) -> dict:
                          "en": "I can't help with that. I answer questions about health insurance, such as the deductible, retention fee or premiums.",
                          "it": "Non posso aiutarla su questo. Rispondo a domande sull'assicurazione malattie."}[lang], "out_of_scope", lang)
         else:
-            rep = explain_reply(text, r, lang, sid)
+            rep = explain_reply(qtext, r, lang, sid)
     # remember numbers across turns, but never personal data
     if not g["pii"]:
         st["slots"].update({k: v for k, v in r["slots"].items() if k in
-                            ("amount", "franchise", "franchise_used", "copay_paid", "franchise_exhausted", "unsure")})
+                            ("amount", "franchise", "franchise_used", "copay_paid", "franchise_exhausted", "unsure", "child")})
     if rep.outcome != "clarify":
         st.pop("pending", None)
     st["last_outcome"] = rep.outcome
