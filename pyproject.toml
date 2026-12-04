@@ -4,7 +4,10 @@ version = "0.1.0"
 description = "Team No Idea: voice-input assistant for Swiss health insurance cost sharing"
 requires-python = ">=3.11"
 license = "Apache-2.0"
-dependencies = []
+dependencies = [
+    "beautifulsoup4>=4.15.0",
+    "lxml>=6.2.1",
+]
 
 [dependency-groups]
 dev = ["pytest>=8"]

@@ -1,1 +1,71 @@
-"""Rules: no recommendation, no medical advice, no personal data, no unsourced claim. Not built yet."""
+"""Deterministic guardrails, checked before any model sees the text.
+
+They decide *that* a turn must not be answered normally; what to say instead is in agent.py.
+Rules over prompts: Apertus varies run to run, a regex does not (Arch AI lesson).
+"""
+from __future__ import annotations
+
+import re
+
+from .kb.concepts import fold
+
+# insured numbers, AHV numbers, IBAN, phone-like digit runs: never accepted, never stored
+PII = [
+    (re.compile(r"\b756[.\s]?\d{4}[.\s]?\d{4}[.\s]?\d{2}\b"), "ahv_number"),
+    (re.compile(r"\b(?:\d[\s.]?){9,}\b"), "long_number"),
+    (re.compile(r"\bCH\d{2}(?:\s?\w{4}){4,}", re.I), "iban"),
+]
+PII_WORDS = re.compile(r"versicherten.?(?:nummer|nr)|versichertennummer|kundennummer|policennummer|"
+                       r"num[eé]ro d.assur[eé]|insurance number|policy number|ahv|avs", re.I)
+ACCOUNT_LOOKUP = re.compile(r"(nachschauen|nachsehen|schauen sie|look up|check my|regarder|v[eé]rifier)\b.*"
+                            r"(meine?|mein|my|ma|mon|mes)\b|meine letzte (behandlung|rechnung)|"
+                            r"my last (treatment|bill)|ma derni[eè]re (facture|consultation)|mein konto|my account", re.I)
+
+RECOMMEND = re.compile(
+    r"(welche|was f[uü]r (eine)?)\s+(franchise|krankenkasse|kasse|versicherung|modell)\b.{0,60}"
+    r"(empfehl|nehmen|w[aä]hlen|soll|besser|lohnt|raten)|"
+    r"(empfehlen|raten)\s+sie\s+mir|was w[uü]rden sie (mir )?(empfehlen|raten|nehmen)|"
+    r"which (deductible|insurer|plan|insurance|model).{0,40}(should|recommend|choose|best|better)|"
+    r"(recommend|advise) (me )?(a |which )?(deductible|insurer|plan)|"
+    r"quelle (franchise|caisse|assurance).{0,40}(choisir|conseill|recommand|prendre|mieux)|"
+    r"(conseillez|recommandez)[- ]moi|quale (franchigia|cassa).{0,40}(scegliere|consigli)", re.I | re.S)
+
+MEDICAL = re.compile(
+    r"(soll|muss) ich (zum|zur|in den|ins) (arzt|[aä]rztin|spital|notfall)|welches medikament|"
+    r"(was|welche).{0,20}(nehmen|einnehmen) (gegen|bei)|ist das gef[aä]hrlich|diagnose|symptom|"
+    r"should i (see|go to) a (doctor|hospital)|what (medicine|medication) should|is (it|this) dangerous|"
+    r"dois[- ]je (aller|consulter)|quel m[eé]dicament", re.I)
+EMERGENCY = re.compile(r"\b(notfall|herzinfarkt|bewusstlos|atemnot|suizid|emergency|heart attack|"
+                       r"unconscious|urgence|crise cardiaque)\b", re.I)
+HUMAN = re.compile(r"(mit )?(einem|einer) (menschen|person|berater|beraterin|mitarbeiter)|"
+                   r"(mensch|person|berater).{0,20}(sprechen|reden|verbinden)|"
+                   r"(talk|speak) to (a |an )?(human|person|agent|advisor)|real person|"
+                   r"parler [àa] (un|une) (conseill|humain|personne)", re.I)
+
+
+def screen(text: str) -> dict:
+    """Returns {"block": reason | None, "pii": [kinds], "flags": [...]}; the first matching reason wins."""
+    t = text or ""
+    pii = [kind for pat, kind in PII if pat.search(t)]
+    if PII_WORDS.search(t):
+        pii.append("pii_word")
+    flags = []
+    if EMERGENCY.search(t):
+        return {"block": "emergency", "pii": pii, "flags": flags}
+    if pii or ACCOUNT_LOOKUP.search(t):
+        return {"block": "personal_data", "pii": pii, "flags": flags}
+    if MEDICAL.search(t):
+        return {"block": "medical", "pii": pii, "flags": flags}
+    if HUMAN.search(t):
+        return {"block": "human_requested", "pii": pii, "flags": flags}
+    if RECOMMEND.search(fold(t)) or RECOMMEND.search(t):
+        return {"block": "recommendation", "pii": pii, "flags": flags}
+    return {"block": None, "pii": pii, "flags": flags}
+
+
+def redact(text: str) -> str:
+    """Strip anything that looks like personal identifiers before logging or handing over."""
+    out = text or ""
+    for pat, kind in PII:
+        out = pat.sub(f"[{kind} entfernt]", out)
+    return out
