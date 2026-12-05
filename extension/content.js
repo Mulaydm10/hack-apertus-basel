@@ -7,7 +7,11 @@
   const EXT = typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.id;
   const H = location.hash.match(/cssassist=([\w-]*)/);
   if (H) sessionStorage.setItem("cssaSession", H[1] || "-");
-  const cfg = { api: window.CSSA_API || null, session: sessionStorage.getItem("cssaSession") || "" };
+  // the app link also says which assistant server the conversation lives on; only our own hosts are accepted
+  const A = location.hash.match(/cssapi=([^&]+)/);
+  const OURS = /^(https:\/\/[\w-]+\.vercel\.app|http:\/\/(localhost|127\.0\.0\.1|100\.80\.210\.100)(:\d+)?)$/;
+  if (A) { try { const a = decodeURIComponent(A[1]).replace(/\/$/, ""); if (OURS.test(a)) sessionStorage.setItem("cssaApi", a); } catch (_) {} }
+  const cfg = { api: window.CSSA_API || sessionStorage.getItem("cssaApi") || null, session: sessionStorage.getItem("cssaSession") || "" };
 
   const getCfg = () => new Promise(res => {
     if (!EXT) return res(cfg);
