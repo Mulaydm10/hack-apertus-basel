@@ -1,0 +1,182 @@
+"""Phone line for testing: Vonage only carries the call; hearing, agent and Swiss voice are ours (team Mac).
+
+POST /api/phone/call {"to": "+41...", "dialect": "zh|bern|lu|bs"} -> Vonage outbound call whose NCCO connects the audio
+to our websocket /api/phone/ws (16 kHz, 16-bit mono PCM, 20 ms frames). On the socket: energy VAD -> speech_local.stt
+(Flix + Bern detector) -> agent.turn -> speech_local.shape (dialect text) -> speech_local.tts (SwissDial voice) -> PCM back.
+Half-duplex (the bot does not listen while it speaks: a phone has no echo cancellation for us). No audio is stored.
+Vonage trial accounts can only call numbers verified on that account.
+"""
+from __future__ import annotations
+
+import asyncio
+import base64
+import io
+import json
+import os
+import subprocess
+import time
+import wave
+
+import httpx
+
+from . import agent, speech_local
+
+RATE, FRAME = 16000, 640                     # 20 ms of 16-bit mono at 16 kHz
+PUBLIC_WS = os.environ.get("PHONE_PUBLIC_WS", "wss://dhruvs-mac-mini.tailaf7ebe.ts.net:8443/api/phone/ws")
+LINES: dict[str, dict] = {}                  # call id -> {to (masked), started, turns, state}
+
+
+def configured() -> bool:
+    return bool(os.environ.get("VONAGE_APPLICATION_ID") and os.path.exists(os.environ.get("VONAGE_PRIVATE_KEY_PATH", "")))
+
+
+def _b64(b: bytes) -> str:
+    return base64.urlsafe_b64encode(b).rstrip(b"=").decode()
+
+
+def _jwt() -> str:
+    """Vonage application JWT (RS256), signed with the system openssl (no extra Python packages)."""
+    now = int(time.time())
+    head = _b64(json.dumps({"alg": "RS256", "typ": "JWT"}).encode())
+    body = _b64(json.dumps({"application_id": os.environ["VONAGE_APPLICATION_ID"], "iat": now, "exp": now + 600,
+                            "jti": os.urandom(8).hex()}).encode())
+    msg = f"{head}.{body}".encode()
+    sig = subprocess.run(["openssl", "dgst", "-sha256", "-sign", os.environ["VONAGE_PRIVATE_KEY_PATH"]],
+                         input=msg, capture_output=True, check=True).stdout
+    return f"{head}.{body}.{_b64(sig)}"
+
+
+async def place(to: str, dialect: str = "zh") -> dict:
+    num = "".join(ch for ch in to if ch.isdigit())
+    if len(num) < 8:
+        return {"ok": False, "error": "number?"}
+    start = dialect if dialect in ("zh", "lu", "bs") else "zh"
+    cid = speech_local.new_call(start)["call"]
+    if dialect == "bern":
+        speech_local.force(cid, True)
+        speech_local.call(cid)["announce"] = False
+    ncco = [{"action": "connect", "endpoint": [{"type": "websocket", "content-type": "audio/l16;rate=16000",
+                                                "uri": f"{PUBLIC_WS}?cid={cid}"}]}]
+    body = {"to": [{"type": "phone", "number": num}], "ncco": ncco}
+    frm = "".join(ch for ch in os.environ.get("VONAGE_FROM_NUMBER", "") if ch.isdigit())
+    body["from"] = {"type": "phone", "number": frm} if frm else None
+    if not frm:
+        body.pop("from"); body["random_from_number"] = True
+    async with httpx.AsyncClient(timeout=20) as c:
+        r = await c.post("https://api.nexmo.com/v1/calls", headers={"Authorization": "Bearer " + _jwt()}, json=body)
+    LINES[cid] = {"to": "***" + num[-3:], "started": time.time(), "turns": 0, "state": "ringing", "status": r.status_code}
+    if r.status_code not in (200, 201):
+        LINES[cid]["state"] = "failed"
+        return {"ok": False, "status": r.status_code, "error": r.text[:300], "call": cid}
+    return {"ok": True, "call": cid, "uuid": r.json().get("uuid"), "to": LINES[cid]["to"]}
+
+
+# ---------------------------------------------------------------- audio helpers
+def _wav(pcm: bytes, rate: int = RATE) -> bytes:
+    b = io.BytesIO()
+    with wave.open(b, "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(rate); w.writeframes(pcm)
+    return b.getvalue()
+
+
+def _pcm16k(wav_bytes: bytes) -> bytes:
+    import numpy as np
+    with wave.open(io.BytesIO(wav_bytes)) as w:
+        ch, rate, raw = w.getnchannels(), w.getframerate(), w.readframes(w.getnframes())
+    x = np.frombuffer(raw, dtype="<i2").astype(np.float32)
+    if ch > 1:
+        x = x.reshape(-1, ch).mean(axis=1)
+    if rate != RATE:
+        n = int(len(x) * RATE / rate)
+        x = np.interp(np.linspace(0, len(x) - 1, n), np.arange(len(x)), x)
+    return np.clip(x, -32768, 32767).astype("<i2").tobytes()
+
+
+def _rms(frame: bytes) -> float:
+    import numpy as np
+    x = np.frombuffer(frame, dtype="<i2").astype(np.float32) / 32768
+    return float(np.sqrt((x * x).mean())) if len(x) else 0.0
+
+
+# ---------------------------------------------------------------- the call itself
+async def serve(ws, cid: str) -> None:
+    """One phone call on the Vonage websocket."""
+    from .server import _log  # same calls log as the app (/calls)
+    line = LINES.setdefault(cid, {"to": "?", "started": time.time(), "turns": 0})
+    line["state"] = "live"
+    sid = None
+    speaking = asyncio.Event()
+
+    async def say(text: str, dialect: str | None):
+        if not text:
+            return
+        speaking.set()
+        try:
+            audio = await speech_local.tts(text, "de", dialect or speech_local.voice_of(speech_local.call(cid)) or "zh")
+            if not audio:
+                return
+            pcm = _pcm16k(audio)
+            t0 = time.perf_counter()
+            for i in range(0, len(pcm), FRAME):
+                chunk = pcm[i:i + FRAME]
+                await ws.send_bytes(chunk.ljust(FRAME, b"\x00"))
+                ahead = (i // FRAME + 1) * 0.02 - (time.perf_counter() - t0)
+                if ahead > 0.2:          # stay ~200 ms ahead of real time
+                    await asyncio.sleep(ahead - 0.2)
+            await asyncio.sleep(max(0.0, len(pcm) / (2 * RATE) - (time.perf_counter() - t0)) + 0.3)
+        finally:
+            speaking.clear()
+
+    async def answer(pcm: bytes):
+        nonlocal sid
+        r = await speech_local.stt(_wav(pcm), cid, None)
+        text = (r or {}).get("text", "").strip()
+        if not text or (r or {}).get("junk"):
+            return
+        line["turns"] += 1
+        filler = asyncio.create_task(speech_local.phrase("filler", cid, text))
+        out = await asyncio.to_thread(agent.turn, text, sid)
+        sid = out["session"]
+        out = await speech_local.shape(out, cid)
+        _log(sid, "user", agent.redact(text), channel="phone")
+        _log(sid, "bot", out["text"], outcome=out["outcome"], sources=out["sources"], handover=out.get("handover"),
+             lang=out.get("lang"), intent=out.get("intent"), guardrail=out.get("guardrail"))
+        filler.cancel()
+        await say(out.get("spoken") or out["text"], out.get("dialect"))
+
+    try:
+        g = await speech_local.phrase("greeting", cid)
+        await say(g.get("text") or "Grüezi, Sie sind mit dem Versicherungs-Assistenten verbunden. Wie chan ich hälfe?", g.get("dialect"))
+        buf, voiced, silence, pre, nf = bytearray(), 0.0, 0.0, [], 0.005
+        busy: asyncio.Task | None = None
+        while True:
+            m = await ws.receive()
+            if m.get("type") == "websocket.disconnect":
+                break
+            frame = m.get("bytes")
+            if not frame:
+                continue                                    # first message is JSON metadata
+            if speaking.is_set() or (busy and not busy.done()):
+                buf.clear(); voiced = silence = 0.0; pre.clear()
+                continue
+            e = _rms(frame)
+            if e < nf * 1.5:
+                nf = nf * 0.95 + e * 0.05
+            thr = max(0.012, nf * 3)
+            if e > thr:
+                if voiced == 0 and pre:
+                    buf.extend(b"".join(pre)); pre.clear()
+                buf.extend(frame); voiced += 0.02; silence = 0.0
+            elif voiced > 0:
+                buf.extend(frame); silence += 0.02
+                if silence > 1.2 or voiced + silence > 20:
+                    pcm = bytes(buf); buf.clear(); ok = voiced > 0.4; voiced = silence = 0.0
+                    if ok:
+                        busy = asyncio.create_task(answer(pcm))
+            else:
+                pre.append(frame)
+                if len(pre) > 18:                            # ~0.35 s pre-roll
+                    pre.pop(0)
+    finally:
+        line["state"] = "ended"
+        line["ended"] = time.time()

@@ -18,7 +18,7 @@ from __future__ import annotations
 import time
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request, WebSocket
 from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel
 
@@ -193,7 +193,7 @@ def api_session(sid: str, since: int = 0):
 # speech requests (STT, Bern voice, call state, dialect turns) go there, so Vercel's /call sounds and hears like the Mac.
 import os as _os
 SPEECH_REMOTE = _os.environ.get("SPEECH_REMOTE", "").rstrip("/")
-_FWD = ("/api/stt", "/api/tts", "/api/phrase", "/api/call/")
+_FWD = ("/api/stt", "/api/tts", "/api/phrase", "/api/call/", "/api/phone/")
 
 
 @app.middleware("http")
@@ -343,6 +343,29 @@ def api_live(url: str, anchor: str | None = None):
 
 
 # ---------------------------------------------------------------- voice call with local speech (speech/ workstream)
+# ---------------------------------------------------------------- phone line (testing): Vonage carries the call, our speech + agent
+@app.post("/api/phone/call")
+async def phone_call(request: Request):
+    from . import phone
+    if not (speech_local.ENABLED and phone.configured()):
+        raise HTTPException(503, "phone line runs on the team Mac only")
+    b = await request.json()
+    return await phone.place(str(b.get("to", "")), b.get("dialect", "zh"))
+
+
+@app.get("/api/phone/lines")
+def phone_lines():
+    from . import phone
+    return {"configured": phone.configured(), "lines": phone.LINES}
+
+
+@app.websocket("/api/phone/ws")
+async def phone_ws(ws: WebSocket, cid: str = ""):
+    from . import phone
+    await ws.accept()
+    await phone.serve(ws, cid)
+
+
 @app.get("/call")
 def call_page():
     f = STATIC / "call.html"   # served copy with the recording fixes (speech/demo/call.html stays the speech team's)
