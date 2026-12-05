@@ -1,4 +1,4 @@
-# CSS Begleiter: live form guide (browser extension)
+# Grüezi: live form guide (browser extension)
 
 Spotlights one form field at a time on the real page and explains it in plain words, in the caller's language.
 Apertus plans the steps from whatever fields the page shows (no per-site rules); code enforces the privacy rules:

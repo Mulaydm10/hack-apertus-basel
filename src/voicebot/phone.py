@@ -52,6 +52,8 @@ async def place(to: str, dialect: str = "zh") -> dict:
         return {"ok": False, "error": "number?"}
     start = dialect if dialect in ("zh", "lu", "bs") else "zh"
     cid = speech_local.new_call(start)["call"]
+    if dialect in ("lu", "bs"):
+        speech_local.call(cid)["preset"] = dialect
     if dialect == "bern":
         speech_local.force(cid, True)
         speech_local.call(cid)["announce"] = False
@@ -114,6 +116,11 @@ CONFIRM = {"zh": "Guet, denn red ich Züritüütsch mit Ihne. Wie chan ich Ihne 
            "other": ("Am Telefon kann ich im Moment nur Deutsch und Schweizerdeutsch. Auf Französisch, Italienisch "
                      "oder Englisch hilft Ihnen die App. Ich spreche jetzt Hochdeutsch mit Ihnen. Wie kann ich helfen?")}
 DISCLAIMER = _re.compile(r"^\s*Ich bin ein KI-Assistent und gebe allgemeine Informationen, keine persönliche Beratung\.\s*")
+
+
+PRESET_GREET = {
+    "bs": "Grüezi, Si sin bim Kundedienscht vo Ihrer Chrankekasse. I bi dr digitali Assistänt, kei persönligi Beratig. Wie kaa n i Ihne hälfe?",
+    "lu": "Grüessech, Si sind bim Chundedienscht vo Ihrer Chrankekasse. Ich be de digitali Assistänt, kei persönlechi Beratig. Wie chan ich Ihne hälfe?"}
 
 
 def pick_dialect(text: str, bern_detected: bool) -> str | None:
@@ -231,6 +238,9 @@ async def serve(ws, cid: str) -> None:
             stage = "talk"; voice["d"] = "bern"; line["dialect"] = "bern"
             await say("Grüessech, Dir sit bim Kundedienscht vo Öier Chrankekasse. I bi dr digitau Assistänt, "
                       "kei persönlechi Beratig. Wie cha n i Öich hälfe?", "bern")
+        elif c0.get("preset") in PRESET_GREET:              # called with a Basel / Luzern preset: greet in that dialect
+            d0 = c0["preset"]; stage = "talk"; voice["d"] = d0; line["dialect"] = d0
+            await say(PRESET_GREET[d0], d0)
         else:
             await say(GREETING, "zh")
         buf, voiced, silence, pre, nf = bytearray(), 0.0, 0.0, [], 0.005

@@ -1,4 +1,4 @@
-/* CSS Begleiter: live form guide overlay.
+/* Grüezi: live form guide overlay.
    Reads the form the customer has open (labels, types, options: never the values of identity fields),
    asks the assistant (Apertus) for a step-by-step plan, and spotlights one field at a time.
    It never types identity data, never clicks send, never submits. Works on any form page: nothing is hard-coded per site. */
@@ -202,7 +202,7 @@
                 en: ["Next", "Back", "Fill in", "From our conversation", "Private · stays with you", "Step", "🔊 Guide me by voice", "Say “next”, “back”, “again” – or ask a question."],
                 it: ["Avanti", "Indietro", "Inserisci", "Dalla nostra conversazione", "Privato · resta a lei", "Passo", "🔊 Guida vocale", "Dica «avanti», «indietro», «ripeti» – o faccia una domanda."] }[plan.lang] || [];
     const mic = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
-    bub.innerHTML = `<div class="cssa-top"><span class="cssa-av">A</span><span>CSS Begleiter · Apertus</span>
+    bub.innerHTML = `<div class="cssa-top"><span class="cssa-av">A</span><span>Grüezi · Apertus</span>
       ${mic && speakOn ? `<button class="cssa-x cssa-mic ${listening ? "on" : ""}" data-a="mic" title="Zuhören">🎙</button>` : ""}
       <button class="cssa-x" data-a="speak" title="Vorlesen">${speakOn ? "🔊" : "🔈"}</button><button class="cssa-x" data-a="close">×</button></div>
       ${!speakOn ? `<div class="cssa-voice"><button class="cssa-btn" data-a="voice">${L[6]}</button></div>` : ""}
@@ -249,7 +249,7 @@
     busy = true;
     bub.hidden = false; spot.hidden = true;
     Object.assign(bub.style, { left: "auto", right: "20px", top: "20px" }); bub.style.left = (innerWidth - 350) + "px";
-    bub.innerHTML = `<div class="cssa-top"><span class="cssa-av">A</span><span>CSS Begleiter · Apertus</span></div><div class="cssa-say">Ich lese das Formular …</div>`;
+    bub.innerHTML = `<div class="cssa-top"><span class="cssa-av">A</span><span>Grüezi · Apertus</span></div><div class="cssa-say">Ich lese das Formular …</div>`;
     try {
       const page = { url: location.origin + location.pathname, title: document.title, lang: document.documentElement.lang,
         headings: [...document.querySelectorAll("h1,h2,h3")].filter(visible).map(txt).slice(0, 6), fields, links, session: conf.session };
