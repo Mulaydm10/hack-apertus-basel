@@ -3,7 +3,7 @@ import re
 import markdown
 import theme as t
 
-css = t.BASE + """@page{size:A4;margin:15mm 15mm 16mm;background:#f4f0e8;@bottom-left{content:"CSS VOICE GUIDE · TEAM NO IDEA";font:7pt 'Geist Mono',monospace;letter-spacing:.12em;color:#857d70}@bottom-right{content:counter(page);font:8pt 'Geist Mono',monospace;color:#b5502b}}
+css = t.BASE + """@page{size:A4;margin:15mm 15mm 16mm;background:#f4f0e8;@bottom-left{content:"GRÜEZI · TEAM NO IDEA";font:7pt 'Geist Mono',monospace;letter-spacing:.12em;color:#857d70}@bottom-right{content:counter(page);font:8pt 'Geist Mono',monospace;color:#b5502b}}
 body{font-size:8.9pt;line-height:1.4}.k{font-size:7.4pt}
 h1{font:italic 400 29pt/1.02 'Instrument Serif',serif;margin:8px 0 7px}
 h2{font:italic 400 15.5pt/1.1 'Instrument Serif',serif;margin:12px 0 5px;padding-top:6px;border-top:.8px solid var(--line);break-after:avoid}
