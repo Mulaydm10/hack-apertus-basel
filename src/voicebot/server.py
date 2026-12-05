@@ -300,6 +300,47 @@ async def call_testlog(request: Request):
     return {"ok": True}   # the demo's teleprompter log: not kept here (no caller data stored)
 
 
+# ---------------------------------------------------------------- presentation site (Voice Guide) + extension download
+SITE = STATIC / "site"
+
+
+@app.get("/site")
+@app.get("/site/")
+def site_index():
+    from fastapi.responses import RedirectResponse
+    return RedirectResponse("/site/Voice%20Guide.dc.html")
+
+
+@app.get("/site/{name:path}")
+def site_file(name: str):
+    f = (SITE / name).resolve()
+    if SITE.resolve() not in f.parents or not f.is_file():
+        raise HTTPException(404, "not found")
+    return FileResponse(f)
+
+
+@app.get("/extension.zip")
+def extension_zip():
+    import io
+    import zipfile
+    root = Path(__file__).resolve().parents[2] / "extension"
+    if not root.is_dir():
+        raise HTTPException(404, "extension not bundled here")
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for f in sorted(root.rglob("*")):
+            if f.is_file() and "__pycache__" not in f.parts:
+                z.write(f, "css-voice-guide-extension/" + str(f.relative_to(root)))
+    return Response(buf.getvalue(), media_type="application/zip",
+                    headers={"Content-Disposition": 'attachment; filename="css-voice-guide-extension.zip"'})
+
+
+@app.get("/api/kb/graph")
+def api_kb_graph():
+    from . import kbgraph
+    return kbgraph.graph()
+
+
 @app.get("/api/status")
 def api_status():
     v = {"enabled": True, "provider": speech_local.PROVIDER} if speech_local.ENABLED else {"enabled": voice.enabled(), "provider": voice.PROVIDER}

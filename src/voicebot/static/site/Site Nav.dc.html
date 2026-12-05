@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<header style="position:sticky;top:0;z-index:30;background:rgba(244,240,232,.88);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid #e6dfd1;">
+  <div style="max-width:1280px;margin:0 auto;padding:10px clamp(18px,4vw,40px);display:flex;align-items:center;gap:16px;flex-wrap:wrap;">
+    <a href="Voice%20Guide.dc.html" style="display:flex;align-items:center;gap:10px;color:#1b1915;text-decoration:none;">
+      <svg width="28" height="28" viewBox="0 0 64 64" aria-hidden="true"><path d="M40 15.5A16 16 0 1 0 40 40.5" fill="none" stroke="#1b1915" stroke-width="8" stroke-linecap="round"></path><path d="M45 23.5a6 6 0 0 1 0 9M51 18.5a13 13 0 0 1 0 19" fill="none" stroke="#b5502b" stroke-width="5" stroke-linecap="round"></path><path d="M7 54c4.5-4.6 9-4.6 13.5 0s9 4.6 13.5 0 9-4.6 13.5 0" fill="none" stroke="#b5502b" stroke-width="5" stroke-linecap="round"></path></svg>
+      <span style="font:600 15px 'Geist',sans-serif;letter-spacing:-.01em;">Voice Guide</span>
+    </a>
+    <nav style="display:flex;gap:2px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0;">
+      <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="8">
+        <a href="{{ t.href }}" style="display:flex;align-items:center;gap:7px;padding:8px 11px;border-radius:9px;background:{{ t.bg }};color:{{ t.c }};font:500 12px/1 'Geist Mono',monospace;letter-spacing:.03em;text-decoration:none;white-space:nowrap;flex:none;transition:background .2s;" style-hover="background:#efe7d9;color:#1b1915;">
+          <span style="color:{{ t.nc }};">{{ t.n }}</span>{{ t.label }}</a>
+      </sc-for>
+    </nav>
+    <span style="font:500 12px 'Geist Mono',monospace;color:#857d70;font-variant-numeric:tabular-nums;">{{ counter }}</span>
+  </div>
+</header>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:64},&quot;active&quot;:{&quot;editor&quot;:&quot;int&quot;,&quot;default&quot;:0,&quot;tsType&quot;:&quot;number&quot;,&quot;min&quot;:0,&quot;max&quot;:7}}">
+const PAGES=[['Overview','Voice Guide'],['Problem','VG 01 Problem'],['Phone app','VG 02 Phone App'],['Extension','VG 03 Extension'],['Agents','VG 04 Agents'],['Knowledge','VG 05 Knowledge'],['Console','VG 06 Console'],['Criteria','VG 07 Criteria'],['Sovereignty','VG 08 Sovereignty'],['Go-to-market','VG 09 Business']];
+class Component extends DCLogic {
+  renderVals(){const a=+(this.props.active??0);
+    return {counter:`${String(a).padStart(2,'0')} / 09`,
+      tabs:PAGES.map(([label,f],i)=>({n:String(i).padStart(2,'0'),label,href:encodeURI(f+'.dc.html'),bg:i===a?'#b5502b':'transparent',c:i===a?'#f4f0e8':'#5e574d',nc:i===a?'#f4f0e8':'#b5502b'}))};
+  }
+}
+</script>
+</body>
+</html>

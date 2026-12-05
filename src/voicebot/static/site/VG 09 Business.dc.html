@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f4f0e8;color:#1b1915;font-family:'Geist',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:#b5502b;text-decoration:none}a:hover{color:#9c4322}
+input[type=range]{accent-color:#b5502b}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="min-height:100vh;background:#f4f0e8;">
+<dc-import name="Site Nav" active="9" hint-size="100%,58px"></dc-import>
+<main style="max-width:1280px;margin:0 auto;padding:0 clamp(18px,4vw,40px);">
+
+<section data-screen-label="09 Go-to-market" style="padding:72px 0 8px;">
+  <div style="display:flex;align-items:center;gap:12px;font:500 12px/1 'Geist Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#b5502b;"><span>09 · Go-to-market</span><span style="width:28px;height:1px;background:#b5502b;"></span><span style="color:#857d70;">Voice Guide · 09 / 09</span></div>
+  <h1 style="margin:22px 0 16px;font:400 clamp(44px,6vw,80px)/1 'Instrument Serif',Georgia,serif;letter-spacing:-.012em;max-width:1040px;text-wrap:balance;">A sovereign voice desk for Swiss health insurance. <em style="color:#b5502b;">CSS first.</em></h1>
+</section>
+<dc-import name="Explainer" kind="business" hint-size="100%,520px"></dc-import>
+
+<section style="margin-top:40px;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));border-top:1px solid #d9d1c1;border-bottom:1px solid #d9d1c1;">
+  <sc-for list="{{ facts }}" as="s" hint-placeholder-count="4">
+    <div style="padding:22px 18px 22px 0;"><div style="font:400 clamp(36px,4.4vw,56px)/1 'Instrument Serif',Georgia,serif;font-variant-numeric:tabular-nums;">{{ s.v }}</div><div style="margin-top:8px;font-size:13px;line-height:1.45;color:#5e574d;">{{ s.l }}</div><div style="margin-top:6px;font:500 10.5px 'Geist Mono',monospace;color:#857d70;">{{ s.src }}</div></div>
+  </sc-for>
+</section>
+
+<section style="padding:88px 0 0;">
+  <div style="display:flex;align-items:center;gap:12px;font:500 12px/1 'Geist Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#b5502b;"><span>01</span><span style="width:28px;height:1px;background:#b5502b;"></span><span>Business model</span></div>
+  <h2 style="margin:18px 0 26px;font:400 clamp(34px,4.4vw,56px)/1.05 'Instrument Serif',Georgia,serif;letter-spacing:-.012em;max-width:860px;text-wrap:balance;">Insurers buy fewer repeat calls and better handovers.</h2>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:1px;background:#d9d1c1;border:1px solid #d9d1c1;border-radius:22px;overflow:hidden;">
+    <sc-for list="{{ canvas }}" as="c" hint-placeholder-count="6">
+      <div style="background:#fbf9f4;padding:22px;min-height:170px;">
+        <div style="font:500 11px 'Geist Mono',monospace;letter-spacing:.06em;text-transform:uppercase;color:#b5502b;">{{ c.k }}</div>
+        <div style="margin-top:10px;font:400 24px/1.15 'Instrument Serif',Georgia,serif;">{{ c.t }}</div>
+        <div style="margin-top:8px;font-size:14px;line-height:1.5;color:#5e574d;">{{ c.d }}</div>
+      </div>
+    </sc-for>
+  </div>
+</section>
+
+<section style="padding:88px 0 0;">
+  <div style="display:flex;align-items:center;gap:12px;font:500 12px/1 'Geist Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#b5502b;"><span>02</span><span style="width:28px;height:1px;background:#b5502b;"></span><span>Unit economics</span></div>
+  <h2 style="margin:18px 0 10px;font:400 clamp(34px,4.4vw,56px)/1.05 'Instrument Serif',Georgia,serif;letter-spacing:-.012em;max-width:860px;text-wrap:balance;">What it is worth to CSS, worked out live.</h2>
+  <div style="margin:-12px 0 22px;font:500 12px 'Geist Mono',monospace;color:#857d70;">Customer count: CSS annual report 2025 · all other inputs: illustrative assumptions</div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px;align-items:start;">
+    <div style="background:#fbf9f4;border:1px solid #d9d1c1;border-radius:22px;padding:22px;display:grid;gap:18px;">
+      <sc-for list="{{ inputs }}" as="i" hint-placeholder-count="6">
+        <label style="display:block;">
+          <div style="display:flex;justify-content:space-between;gap:10px;font-size:14px;"><span style="color:#3a362f;">{{ i.label }}</span><b style="font-family:'Geist Mono',monospace;font-weight:500;">{{ i.shown }}</b></div>
+          <input type="range" min="{{ i.min }}" max="{{ i.max }}" step="{{ i.step }}" value="{{ i.v }}" onChange="{{ i.on }}" style="width:100%;margin-top:8px;">
+          <div style="font-size:12px;color:#857d70;">{{ i.note }}</div>
+        </label>
+      </sc-for>
+    </div>
+    <div style="display:grid;gap:12px;">
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;">
+        <sc-for list="{{ kpis }}" as="k" hint-placeholder-count="4">
+          <div style="padding:18px;border-radius:18px;background:{{ k.bg }};border:1px solid {{ k.border }};color:{{ k.c }};">
+            <div style="font-size:13px;opacity:.85;">{{ k.l }}</div>
+            <div style="margin-top:6px;font:400 clamp(30px,3.4vw,42px)/1 'Instrument Serif',Georgia,serif;font-variant-numeric:tabular-nums;">{{ k.v }}</div>
+            <div style="margin-top:6px;font:500 11px 'Geist Mono',monospace;opacity:.75;">{{ k.s }}</div>
+          </div>
+        </sc-for>
+      </div>
+      <div style="background:#fbf9f4;border:1px solid #d9d1c1;border-radius:22px;padding:20px;">
+        <div style="font:500 11px/1 'Geist Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:#857d70;">Contact funnel per year</div>
+        <div style="display:grid;gap:10px;margin-top:16px;">
+          <sc-for list="{{ funnel }}" as="fn" hint-placeholder-count="4">
+            <div>
+              <div style="display:flex;justify-content:space-between;font-size:13px;"><span>{{ fn.l }}</span><span style="font-family:'Geist Mono',monospace;color:#5e574d;">{{ fn.v }}</span></div>
+              <div style="height:14px;margin-top:5px;border-radius:5px;background:#efe9de;overflow:hidden;"><div style="height:100%;width:{{ fn.w }}%;background:{{ fn.c }};border-radius:5px;transition:width .6s cubic-bezier(.2,.8,.2,1);"></div></div>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+      <div style="background:#fbf9f4;border:1px solid #d9d1c1;border-radius:22px;padding:20px;">
+        <div style="display:flex;font:500 11px/1 'Geist Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:#857d70;">Cost per contact<span style="margin-left:auto;color:#b5502b;letter-spacing:0;">{{ ratio }}</span></div>
+        <div style="display:grid;gap:10px;margin-top:16px;">
+          <sc-for list="{{ unit }}" as="u" hint-placeholder-count="2">
+            <div style="display:grid;grid-template-columns:110px 1fr 70px;gap:10px;align-items:center;font-size:13px;"><span>{{ u.l }}</span><div style="height:22px;border-radius:6px;background:#efe9de;overflow:hidden;"><div style="height:100%;width:{{ u.w }}%;min-width:4px;background:{{ u.c }};transition:width .6s;"></div></div><b style="text-align:right;font-family:'Geist Mono',monospace;font-weight:500;">{{ u.v }}</b></div>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div style="margin-top:12px;background:#fbf9f4;border:1px solid #d9d1c1;border-radius:22px;padding:22px;">
+    <div style="display:flex;flex-wrap:wrap;gap:12px;font:500 11px/1 'Geist Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:#857d70;">Cumulative net value, 12 quarters<span style="margin-left:auto;letter-spacing:0;color:#3a362f;">break-even {{ payback }}</span></div>
+    <div style="position:relative;display:flex;align-items:flex-end;gap:8px;height:220px;margin-top:20px;border-bottom:1px solid #c3b9a6;">
+      <div style="position:absolute;left:0;right:0;bottom:{{ zeroPx }}px;border-top:1px dashed #c3b9a6;"></div>
+      <sc-for list="{{ quarters }}" as="q" hint-placeholder-count="12">
+        <div style="flex:1;position:relative;height:100%;">
+          <div style="position:absolute;left:12%;right:12%;bottom:{{ q.bottom }}px;height:{{ q.h }}px;border-radius:5px;background:{{ q.c }};transition:all .7s cubic-bezier(.2,.8,.2,1);"></div>
+        </div>
+      </sc-for>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:8px;">
+      <sc-for list="{{ quarters }}" as="q" hint-placeholder-count="12"><div style="flex:1;text-align:center;font:500 10.5px 'Geist Mono',monospace;color:#857d70;">{{ q.l }}<div style="color:#3a362f;margin-top:3px;">{{ q.v }}</div></div></sc-for>
+    </div>
+  </div>
+</section>
+
+<section style="padding:88px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:24px;align-items:start;">
+  <div>
+    <div style="display:flex;align-items:center;gap:12px;font:500 12px/1 'Geist Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#b5502b;"><span>03</span><span style="width:28px;height:1px;background:#b5502b;"></span><span>Coverage</span></div>
+    <h2 style="margin:18px 0 12px;font:400 clamp(32px,3.8vw,48px)/1.05 'Instrument Serif',Georgia,serif;letter-spacing:-.012em;text-wrap:balance;">The phone line is open 50 hours a week. The assistant is open all 168.</h2>
+    <p style="margin:0;font-size:16px;line-height:1.55;color:#5e574d;">Lea's 9 pm question falls in the {{ afterPct }} of the week when no advisor is reachable. The assistant answers then, and hands anything it can't answer to the morning queue with context.</p>
+    <div style="display:flex;gap:16px;margin-top:16px;font:500 12px 'Geist Mono',monospace;color:#5e574d;"><span style="display:flex;align-items:center;gap:6px;"><span style="width:10px;height:10px;border-radius:3px;background:#1b1915;"></span>phone line</span><span style="display:flex;align-items:center;gap:6px;"><span style="width:10px;height:10px;border-radius:3px;background:#b5502b;"></span>assistant only</span></div>
+  </div>
+  <div style="background:#fbf9f4;border:1px solid #d9d1c1;border-radius:22px;padding:20px;">
+    <div style="display:grid;grid-template-columns:34px repeat(24,1fr);gap:3px;">
+      <sc-for list="{{ week }}" as="d" hint-placeholder-count="7">
+        <span style="font:500 10px/14px 'Geist Mono',monospace;color:#857d70;">{{ d.day }}</span>
+        <sc-for list="{{ d.hours }}" as="hr" hint-placeholder-count="24"><span style="height:14px;border-radius:3px;background:{{ hr.c }};opacity:{{ hr.o }};transition:opacity .3s,background .3s;"></span></sc-for>
+      </sc-for>
+    </div>
+    <div style="display:flex;justify-content:space-between;margin-top:8px;padding-left:37px;font:500 10px 'Geist Mono',monospace;color:#857d70;"><span>0h</span><span>6h</span><span>12h</span><span>18h</span><span>24h</span></div>
+  </div>
+</section>
+
+<section style="padding:88px 0 0;">
+  <div style="display:flex;align-items:center;gap:12px;font:500 12px/1 'Geist Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#b5502b;"><span>04</span><span style="width:28px;height:1px;background:#b5502b;"></span><span>Market</span></div>
+  <h2 style="margin:18px 0 26px;font:400 clamp(34px,4.4vw,56px)/1.05 'Instrument Serif',Georgia,serif;letter-spacing:-.012em;max-width:860px;text-wrap:balance;">Basic insurance is mandatory, so the market is the whole country.</h2>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:28px;align-items:center;">
+    <div style="position:relative;aspect-ratio:1;max-width:440px;width:100%;margin:0 auto;">
+      <div style="position:absolute;inset:0;border-radius:50%;background:#efe7d9;border:1px solid #d9d1c1;transform:scale({{ tam }});transition:transform 1s cubic-bezier(.2,.8,.2,1);"></div>
+      <div style="position:absolute;left:29%;top:42%;width:44%;height:44%;border-radius:50%;background:#e9cdbf;border:1px solid #d9b8a8;transform:scale({{ sam }});transition:transform 1s .2s cubic-bezier(.2,.8,.2,1);"></div>
+      <div style="position:absolute;left:43%;top:66%;width:16%;height:16%;border-radius:50%;background:#b5502b;transform:scale({{ som }});transition:transform 1s .4s cubic-bezier(.2,.8,.2,1);"></div>
+      <span style="position:absolute;left:50%;top:14%;transform:translateX(-50%);font:400 22px 'Instrument Serif',Georgia,serif;">~9 M insured</span>
+      <span style="position:absolute;left:51%;top:50%;transform:translateX(-50%);font:400 20px 'Instrument Serif',Georgia,serif;">1.73 M</span>
+    </div>
+    <div style="display:grid;gap:10px;">
+      <sc-for list="{{ market }}" as="m" hint-placeholder-count="3">
+        <div style="display:grid;grid-template-columns:14px 1fr;gap:14px;padding:18px;border-radius:18px;background:#fbf9f4;border:1px solid #d9d1c1;">
+          <span style="width:14px;height:14px;margin-top:4px;border-radius:50%;background:{{ m.c }};border:1px solid #c3b9a6;"></span>
+          <div><div style="font:500 11px 'Geist Mono',monospace;color:#857d70;">{{ m.k }}</div><div style="margin-top:4px;font:400 24px/1.15 'Instrument Serif',Georgia,serif;">{{ m.t }}</div><div style="margin-top:4px;font-size:14px;line-height:1.5;color:#5e574d;">{{ m.d }}</div></div>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+</section>
+
+<section style="padding:88px 0 0;">
+  <div style="display:flex;align-items:center;gap:12px;font:500 12px/1 'Geist Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#b5502b;"><span>05</span><span style="width:28px;height:1px;background:#b5502b;"></span><span>Roadmap</span></div>
+  <h2 style="margin:18px 0 26px;font:400 clamp(34px,4.4vw,56px)/1.05 'Instrument Serif',Georgia,serif;letter-spacing:-.012em;max-width:860px;text-wrap:balance;">Four steps from pilot to product.</h2>
+  <div style="position:relative;">
+    <div style="position:absolute;left:0;right:0;top:15px;height:2px;background:#d9d1c1;"></div>
+    <div style="position:absolute;left:0;top:15px;height:2px;width:{{ roadPct }}%;background:#b5502b;transition:width .2s linear;"></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;position:relative;">
+      <sc-for list="{{ road }}" as="r" hint-placeholder-count="4">
+        <div>
+          <span style="display:block;width:16px;height:16px;margin:8px 0 18px;border-radius:50%;background:{{ r.dot }};border:3px solid #f4f0e8;box-shadow:0 0 0 1px {{ r.ring }};transition:background .3s;"></span>
+          <div style="padding:20px;border-radius:18px;background:{{ r.bg }};border:1px solid {{ r.border }};transition:all .4s;">
+            <div style="font:500 11px 'Geist Mono',monospace;color:{{ r.nc }};">{{ r.when }}</div>
+            <div style="margin-top:8px;font:400 26px/1.1 'Instrument Serif',Georgia,serif;color:{{ r.c }};">{{ r.t }}</div>
+            <div style="margin-top:8px;font-size:14px;line-height:1.5;color:{{ r.sc }};">{{ r.d }}</div>
+            <div style="margin-top:12px;padding-top:10px;border-top:1px solid {{ r.line }};font:500 12px 'Geist Mono',monospace;color:{{ r.nc }};">Exit: {{ r.exit }}</div>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+</section>
+
+<section style="padding:88px 0 0;">
+  <div style="display:flex;align-items:center;gap:12px;font:500 12px/1 'Geist Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#b5502b;"><span>06</span><span style="width:28px;height:1px;background:#b5502b;"></span><span>Pricing (proposed)</span></div>
+  <h2 style="margin:18px 0 26px;font:400 clamp(34px,4.4vw,56px)/1.05 'Instrument Serif',Georgia,serif;letter-spacing:-.012em;max-width:860px;text-wrap:balance;">Priced on resolved conversations, not seats.</h2>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px;">
+    <sc-for list="{{ tiers }}" as="t" hint-placeholder-count="3">
+      <div style="padding:24px;border-radius:22px;background:{{ t.bg }};border:1px solid {{ t.border }};color:{{ t.c }};display:flex;flex-direction:column;gap:10px;">
+        <div style="font:500 11px 'Geist Mono',monospace;letter-spacing:.06em;text-transform:uppercase;opacity:.8;">{{ t.k }}</div>
+        <div style="font:400 30px/1.05 'Instrument Serif',Georgia,serif;">{{ t.t }}</div>
+        <div style="font:400 44px/1 'Instrument Serif',Georgia,serif;">{{ t.price }}<span style="font:500 13px 'Geist',sans-serif;opacity:.75;"> {{ t.unit }}</span></div>
+        <div style="font-size:14px;line-height:1.5;opacity:.85;">{{ t.d }}</div>
+      </div>
+    </sc-for>
+  </div>
+  <div style="margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px;">
+    <sc-for list="{{ risks }}" as="r" hint-placeholder-count="3">
+      <div style="padding:18px;border-radius:16px;border:1px dashed #c3b9a6;"><div style="font:500 11px 'Geist Mono',monospace;color:#9c4a63;">RISK</div><div style="margin-top:6px;font-weight:600;">{{ r.r }}</div><div style="margin-top:6px;font-size:14px;line-height:1.5;color:#5e574d;"><b style="color:#3f7a4f;font-weight:600;">Mitigation:</b> {{ r.m }}</div></div>
+    </sc-for>
+  </div>
+</section>
+</main>
+<dc-import name="Site Footer" active="9" hint-size="100%,220px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+const fmt=n=>Math.round(n).toLocaleString('de-CH');
+const chf=n=>{const a=Math.abs(n);const s=n<0?'−':'';return a>=1e6?s+'CHF '+(a/1e6).toFixed(2)+' M':a>=1e3?s+'CHF '+Math.round(a/1e3)+' k':s+'CHF '+a.toFixed(2)};
+const IN=[['cust','Customers served',1730000,500000,3000000,10000,v=>fmt(v),'CSS, 1.1.2026 (annual report 2025)'],['cpc','Service contacts per customer / year',0.6,0.1,2,0.05,v=>v.toFixed(2),'assumption'],['topic','Share on covered topics',35,5,80,1,v=>v+' %','Franchise, Selbstbehalt, bills, forms'],['res','Resolved by the assistant',60,10,95,1,v=>v+' %','task agent ≈ 78 % on simulated calls'],['hcost','Advisor cost per contact',9,3,25,0.5,v=>'CHF '+v.toFixed(2),'assumption, fully loaded'],['acost','Assistant cost per contact',0.35,0.05,2,0.05,v=>'CHF '+v.toFixed(2),'Apertus inference + local speech']];
+const SETUP=450000,RUN=240000;
+class Component extends DCLogic {
+  state={f:0,v:Object.fromEntries(IN.map(i=>[i[0],i[2]]))};
+  componentDidMount(){this.iv=setInterval(()=>this.setState(s=>({f:s.f+1})),60)}
+  componentWillUnmount(){clearInterval(this.iv)}
+  renderVals(){const {f,v}=this.state;const e=1-Math.pow(1-Math.min(1,f/30),3);
+    const contacts=v.cust*v.cpc,covered=contacts*v.topic/100,resolved=covered*v.res/100,hand=covered-resolved;
+    const gross=resolved*(v.hcost-v.acost),net=gross-RUN,hours=resolved*6/60;
+    const qNet=net/4;const pay=net>0?SETUP/net*12:null;
+    const inputs=IN.map(([k,label,,min,max,step,show,note])=>({label,min,max,step,v:v[k],shown:show(v[k]),note,on:ev=>{const x=+ev.target.value;this.setState(s=>({v:{...s.v,[k]:x}}))}}));
+    const kpis=[{l:'Net value per year',v:chf(net*e),s:'after CHF 240 k run cost',bg:'#b5502b',border:'#b5502b',c:'#f4f0e8'},{l:'Payback',v:pay!=null?(pay*e).toFixed(1)+' mo':'—',s:'on CHF 450 k setup',bg:'#1b1915',border:'#1b1915',c:'#f4f0e8'},
+      {l:'Contacts resolved',v:fmt(resolved*e),s:'per year, any hour',bg:'#fbf9f4',border:'#d9d1c1',c:'#1b1915'},{l:'Advisor hours freed',v:fmt(hours*e),s:'at 6 min per contact',bg:'#fbf9f4',border:'#d9d1c1',c:'#1b1915'}];
+    const funnel=[['All service contacts',contacts,'#c3b9a6'],['On covered topics',covered,'#a8741a'],['Resolved by the assistant',resolved,'#b5502b'],['Handed over with context',hand,'#5b4e8c']].map(([l,x,c])=>({l,v:fmt(x),w:(100*x/contacts*e).toFixed(1),c}));
+    const unit=[{l:'Advisor',v:'CHF '+v.hcost.toFixed(2),w:100*e,c:'#1b1915'},{l:'Assistant',v:'CHF '+v.acost.toFixed(2),w:(100*v.acost/v.hcost*e).toFixed(1),c:'#b5502b'}];
+    const cum=[];let acc=-SETUP;for(let q=0;q<12;q++){const ramp=q===0?.25:q===1?.6:1;acc+=qNet*ramp;cum.push(acc)}
+    const mx=Math.max(...cum.map(Math.abs),1),H=200,zero=H*Math.max(0,-Math.min(0,...cum))/(Math.max(...cum,0)-Math.min(...cum,0)||1);const span=(Math.max(...cum,0)-Math.min(...cum,0))||1;
+    const quarters=cum.map((x,i)=>{const hgt=Math.abs(x)/span*H*e;return {l:'Q'+(i+1),v:chf(x).replace('CHF ',''),h:hgt.toFixed(1),bottom:(x>=0?zero:zero-hgt).toFixed(1),c:x>=0?'#b5502b':'#c3b9a6'}});
+    const beQ=cum.findIndex(x=>x>=0);
+    const facts=[{v:(1.73*e).toFixed(2)+' M',l:'CSS customers at the start of 2026',src:'CSS annual report 2025'},{v:(1.56*e).toFixed(2)+' M',l:'of them in basic insurance',src:'CSS annual report 2025'},{v:'~'+fmt(3000*e),l:'CSS employees across Switzerland',src:'CSS annual report 2025'},{v:'50 h',l:'phone line opening hours per week (Mon–Fri 8–18)',src:'css.ch'}];
+    const canvas=[{k:'Customer',t:'Insurer service desks',d:'CSS first. Then any Swiss basic insurer that needs dialect support and must run on-premise.'},{k:'Value',t:'Answers at 9 pm, in dialect, with a source',d:'Fewer repeat calls about bills. Advisors pick up handovers with the context already filled in.'},{k:'Channels',t:'myCSS chat · phone line · browser',d:'One brain behind three surfaces: the app, the phone and the form guide.'},{k:'Revenue',t:'Setup + per resolved conversation',d:'An on-premise licence. Handovers are not billed, so we only earn when the assistant actually resolves the question.'},{k:'Costs',t:'Swiss GPU time + upkeep',d:'Apertus inference, local speech hardware, and updating the knowledge graph each year when Franchise rules change.'},{k:'Moat',t:'Dialect, verified facts, rules',d:'Swiss-German speech tuned per region, a fact layer checked in code, and fully sovereign deployment.'}];
+    const week=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map((day,di)=>({day,hours:Array.from({length:24},(_,h)=>{const open=di<5&&h>=8&&h<18;const idx=di*24+h;const on=f>idx*.6;return {c:open?'#1b1915':'#b5502b',o:on?(open?.9:.75):.08}})}));
+    const market=[{k:'TAM',t:'~9 M people in Swiss basic insurance',d:'Basic insurance is mandatory for every resident, and every insurer gets the same Franchise questions.',c:'#efe7d9'},{k:'SAM',t:'CSS · 1.73 M customers',d:'The beachhead. The challenge partner already has the Phönix environment and Apertus access.',c:'#e9cdbf'},{k:'SOM, year 1',t:fmt(resolved)+' resolved contacts',d:'Covered topics only: bills, Franchise, Selbstbehalt and self-service forms.',c:'#b5502b'}];
+    const R=[['Weeks 0–4','Pilot in Phönix','The 10 official calls, then 200 internal staff calls in 5 dialects.','≥ 90 % correct, 0 leaks'],['Months 2–3','myCSS chat, after hours','Text and voice in the app from 18:00 to 08:00, with handovers to the morning queue.','resolution ≥ 50 %, CSAT ≥ 4/5'],['Months 4–6','Phone line overflow','Takes waiting callers on 0844 lines. French and Italian voices added.','wait time −30 %'],['Months 7–12','Sovereign package','The same stack, white-labelled for other Swiss insurers on their own premises.','2 insurers signed']];
+    const rp=(f%240)/240;const ri=Math.min(3,Math.floor(rp*4));
+    const road=R.map(([when,t,d,exit],i)=>{const on=i===ri,done=i<ri;return {when,t,d,exit,bg:on?'#1b1915':'#fbf9f4',border:on?'#1b1915':'#d9d1c1',c:on?'#f4f0e8':'#1b1915',sc:on?'#d9d1c1':'#5e574d',nc:on?'#e9cdbf':'#b5502b',line:on?'#3a362f':'#e6dfd1',dot:on||done?'#b5502b':'#f4f0e8',ring:on||done?'#b5502b':'#c3b9a6'}});
+    const tiers=[{k:'Start',t:'Pilot',price:'CHF 45 k',unit:'fixed',d:'4 weeks in Phönix, the 10-case eval plus a staff test and a report. Credited toward the licence.',bg:'#fbf9f4',border:'#d9d1c1',c:'#1b1915'},{k:'Core',t:'Insurer licence',price:'CHF 0.60',unit:'per resolved conversation',d:'On-premise, with all channels and knowledge graph updates. Handovers are free.',bg:'#b5502b',border:'#b5502b',c:'#f4f0e8'},{k:'Scale',t:'Sovereign package',price:'CHF 180 k',unit:'per year + usage',d:'White-label for other insurers: their brand and sources, the same rules and speech stack.',bg:'#1b1915',border:'#1b1915',c:'#f4f0e8'}];
+    const risks=[{r:'Dialect gaps (Wallis, Graubünden)',m:'measure per region and hand over when recognition confidence is low'},{r:'Rules change yearly',m:'facts live in code with tests, and are updated each autumn'},{r:'Trust in AI answers',m:'every answer is sourced, there is never a recommendation, and a person is one tap away'}];
+    return {facts,canvas,inputs,kpis,funnel,unit,ratio:Math.round(v.hcost/v.acost)+'× cheaper',quarters,zeroPx:zero.toFixed(1),payback:beQ>=0?'Q'+(beQ+1):'beyond Q12',
+      week,afterPct:Math.round(100*(168-50)/168)+' %',tam:e.toFixed(3),sam:Math.min(1,e*1.1).toFixed(3),som:Math.min(1,e*1.2).toFixed(3),market,road,roadPct:(rp*100).toFixed(1),tiers,risks};
+  }
+}
+</script>
+</body>
+</html>

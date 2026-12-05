@@ -138,9 +138,38 @@ def _phone_digits(text: str) -> str:
     return re.sub(r"\b0\d{2,3}(?:[ ]?\d{2,3}){2,3}\b", lambda m: " ".join(re.sub(r"\D", "", m[0])), text)
 
 
+MORE = {"de": "Soll ich mehr dazu sagen?", "fr": "Voulez-vous plus de détails ?", "en": "Shall I say more?", "it": "Vuole più dettagli?"}
+
+
+def for_voice(text: str, lang: str, limit: int = 340, offer: bool = True) -> str:
+    """A voice reply is short: whole sentences up to about 340 characters, then offer more (the screen keeps it all).
+    Calculations and task summaries are kept whole: their numbers belong together."""
+    t = re.sub(r"\s*\[\d+(?:,\s*\d+)*\]", "", text or "").strip()
+    # a calculation: say the short way (franchise first, then 10 %), then the result; the steps stay on screen
+    m = re.search(r"\b3\.\s*((?:Insgesamt|Au total|In total|In totale|Overall)[^.]*\.)", t)
+    if m and re.search(r"\b1\.\s", t):
+        head = t[:t.find(re.search(r"(Rechnung|Facture|Bill|Fattura)\s*:", t).group(0))].strip() if re.search(r"(Rechnung|Facture|Bill|Fattura)\s*:", t) else ""
+        f = re.search(r"\b1\.\s*([^.]*?:\s*[\d’',.]+ \w+)\.", t)
+        p = re.search(r"\b2\.[^.]*\.\s*([^.]*?:\s*[\d’',.]+ \w+)\.", t)
+        mid = " ".join(x.group(1) + "." for x in (f, p) if x)
+        tail = t[m.end():]
+        q = re.search(r"[^.?]*\?\s*$", tail)
+        return " ".join(x for x in (head, mid, m.group(1), q.group(0).strip() if q else "") if x)
+    if len(t) <= limit or re.search(r"\b(Rechnung|Facture|Bill|Fattura)\s*:", t):
+        return t
+    sents = re.split(r"(?<=[.!?])\s+(?=[A-ZÄÖÜÉÈ0-9«])", t)
+    out = ""
+    for x in sents:
+        if out and len(out) + len(x) > limit:
+            break
+        out = (out + " " + x).strip()
+    return (out + (" " + MORE.get(lang, MORE["de"]) if offer else "")) if out != t else t
+
+
 async def shape(r: dict, call_id: str | None) -> dict:
     """Add r['spoken'] / r['dialect']: the agent's Standard German answer in the call's dialect."""
-    spoken = r.get("text", "")
+    has_q = bool(r.get("follow_up") and r.get("outcome") != "clarify")
+    spoken = for_voice(r.get("text", ""), r.get("lang") or "de", offer=not has_q)
     if r.get("follow_up") and r.get("outcome") != "clarify":
         spoken += " " + r["follow_up"]
     r["spoken"], r["dialect"] = spoken, None

@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f4f0e8;color:#1b1915;font-family:'Geist',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:#b5502b;text-decoration:none}a:hover{color:#3a362f}
+@keyframes pulseDot{0%{box-shadow:0 0 0 0 rgba(181,80,43,.55)}70%{box-shadow:0 0 0 9px rgba(181,80,43,0)}100%{box-shadow:0 0 0 0 rgba(181,80,43,0)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="min-height:100vh;background:#f4f0e8;">
+<dc-import name="Site Nav" active="4" hint-size="100%,58px"></dc-import>
+<main style="max-width:1280px;margin:0 auto;padding:0 clamp(18px,4vw,40px);">
+
+<section data-screen-label="04 Agents" style="padding:72px 0 8px;">
+  <div style="display:flex;align-items:center;gap:12px;font:500 12px/1 'Geist Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#b5502b;"><span>04 · Agents</span><span style="width:28px;height:1px;background:#b5502b;"></span><span style="color:#857d70;">Server side · live</span></div>
+  <h1 style="margin:22px 0 16px;font:400 clamp(40px,5.6vw,72px)/1 'Instrument Serif',Georgia,serif;letter-spacing:-.012em;max-width:980px;text-wrap:balance;">Twelve agents work every call. Watch them pass the turn along.</h1>
+</section>
+<section data-live-demo style="margin:28px 0 0;padding:18px 20px;border:1px solid #d9d1c1;border-radius:18px;background:#fbf8f2;"><div style="font:500 12px/1 'Geist Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#b5502b;margin-bottom:12px;">● Live demo · agents</div><div style="display:flex;flex-wrap:wrap;gap:10px;"><a href="/app" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:999px;font:500 14px/1 'Geist',sans-serif;text-decoration:none;background:#1b1915;color:#f4f0e8;">Talk to the agent ↗</a><a href="/calls" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:999px;font:500 14px/1 'Geist',sans-serif;text-decoration:none;background:transparent;color:#1b1915;border:1px solid #1b1915;">Watch decisions live ↗</a></div></section>
+
+<dc-import name="Explainer" kind="agents" hint-size="100%,520px"></dc-import>
+
+<section style="padding:36px 0 0;">
+  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+    <span style="display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:99px;background:#fbf9f4;border:1px solid #d9d1c1;font:500 12px 'Geist Mono',monospace;color:#3a362f;"><span style="width:7px;height:7px;border-radius:50%;background:#b5502b;animation:pulseDot 1.6s infinite;"></span>{{ liveText }}</span>
+    <sc-for list="{{ scBtns }}" as="b" hint-placeholder-count="6">
+      <button onClick="{{ b.on }}" style="min-height:36px;padding:0 12px;border-radius:99px;border:1px solid {{ b.border }};background:{{ b.bg }};color:{{ b.c }};font:500 12px 'Geist',sans-serif;cursor:pointer;transition:all .2s;">{{ b.label }}</button>
+    </sc-for>
+    <span style="margin-left:auto;display:flex;gap:6px;">
+      <button onClick="{{ togglePlay }}" style="min-height:36px;padding:0 14px;border-radius:10px;border:1px solid #d9d1c1;background:#fbf9f4;color:#1b1915;font:500 12px 'Geist Mono',monospace;cursor:pointer;">{{ playLabel }}</button>
+      <button onClick="{{ toggleSpeed }}" style="min-height:36px;padding:0 14px;border-radius:10px;border:1px solid #d9d1c1;background:#fbf9f4;color:#1b1915;font:500 12px 'Geist Mono',monospace;cursor:pointer;">{{ speedLabel }}</button>
+    </span>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;align-items:stretch;">
+    <div style="grid-column:span 3;min-width:0;background:radial-gradient(120% 90% at 50% 0%,#fbf9f4 0%,#efe9de 70%);border:1px solid #d9d1c1;border-radius:24px;padding:12px;">
+      {{ map }}
+      <div style="display:flex;gap:16px;flex-wrap:wrap;padding:4px 10px 6px;font:500 11px 'Geist Mono',monospace;color:#857d70;">
+        <span style="display:flex;align-items:center;gap:6px;"><span style="width:10px;height:10px;border-radius:3px;background:#b5502b;"></span>working now</span>
+        <span style="display:flex;align-items:center;gap:6px;"><span style="width:14px;height:2px;background:#b5502b;"></span>hand-off</span>
+        <span style="display:flex;align-items:center;gap:6px;"><span style="width:14px;height:0;border-top:2px dashed #5b4e8c;"></span>to a human</span>
+        <span style="display:flex;align-items:center;gap:6px;"><span style="width:14px;height:0;border-top:2px dashed #b3372a;"></span>emergency path</span>
+        <span style="margin-left:auto;">Swiss gateway: Apertus only</span>
+      </div>
+    </div>
+    <aside style="background:#fbf9f4;border:1px solid #d9d1c1;border-radius:24px;padding:18px;display:flex;flex-direction:column;min-height:0;max-height:640px;">
+      <div style="font:500 11px/1 'Geist Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:#857d70;">What's happening</div>
+      <div style="display:flex;flex-direction:column;gap:2px;margin-top:12px;overflow:auto;min-height:0;">
+        <sc-for list="{{ log }}" as="l" hint-placeholder-count="8">
+          <div style="display:grid;grid-template-columns:auto 1fr;gap:10px;padding:9px 8px;border-radius:10px;background:{{ l.bg }};transition:background 1s;">
+            <span style="width:8px;height:8px;margin-top:6px;border-radius:50%;background:{{ l.c }};"></span>
+            <div style="min-width:0;">
+              <div style="display:flex;gap:8px;font-size:13px;"><b style="font-weight:600;">{{ l.who }}</b><span style="margin-left:auto;font:500 11px 'Geist Mono',monospace;color:#857d70;">{{ l.ms }}</span></div>
+              <div style="font-size:13px;line-height:1.4;color:#5e574d;margin-top:2px;">{{ l.text }}</div>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<section style="padding:12px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px;">
+  <div style="background:#fbf9f4;border:1px solid #d9d1c1;border-radius:22px;padding:20px;">
+    <div style="display:flex;align-items:center;gap:10px;font:500 11px/1 'Geist Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:#857d70;">Current call<span style="margin-left:auto;font-size:12px;font-weight:600;letter-spacing:0;text-transform:none;padding:4px 10px;border-radius:99px;background:{{ cur.ob }};color:#f4f0e8;">{{ cur.outcome }}</span></div>
+    <div style="margin-top:14px;font:600 20px/1.25 'Geist',sans-serif;letter-spacing:-.01em;">{{ cur.title }}</div>
+    <div style="margin-top:10px;padding:12px 14px;border-radius:12px;background:#f4f0e8;font-size:15px;line-height:1.5;color:#3a362f;">„{{ cur.q }}“</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px;">
+      <sc-for list="{{ cur.steps }}" as="s" hint-placeholder-count="8">
+        <span style="font:500 11px 'Geist Mono',monospace;padding:5px 8px;border-radius:7px;background:{{ s.bg }};color:{{ s.c }};transition:all .3s;">{{ s.label }}</span>
+      </sc-for>
+    </div>
+  </div>
+  <div style="background:#fbf9f4;border:1px solid #d9d1c1;border-radius:22px;padding:20px;">
+    <div style="display:flex;font:500 11px/1 'Geist Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:#857d70;">Turn waterfall<span style="margin-left:auto;color:#3a362f;letter-spacing:0;">{{ wfTotal }}</span></div>
+    <div style="display:grid;gap:7px;margin-top:16px;">
+      <sc-for list="{{ wf }}" as="w" hint-placeholder-count="8">
+        <div style="display:grid;grid-template-columns:96px 1fr 58px;gap:10px;align-items:center;font-size:12px;">
+          <span style="color:#5e574d;">{{ w.label }}</span>
+          <div style="position:relative;height:12px;border-radius:4px;background:#f4f0e8;"><div style="position:absolute;top:0;bottom:0;left:{{ w.left }}%;width:{{ w.width }}%;min-width:3px;border-radius:4px;background:{{ w.c }};opacity:{{ w.op }};transition:opacity .3s;"></div></div>
+          <span style="text-align:right;font-family:'Geist Mono',monospace;color:#857d70;">{{ w.ms }}</span>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+</section>
+
+<section style="padding:80px 0 0;">
+  <div style="display:flex;align-items:center;gap:12px;font:500 12px/1 'Geist Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#b5502b;"><span>02</span><span style="width:28px;height:1px;background:#b5502b;"></span><span>Agent roster</span></div>
+  <h2 style="margin:18px 0 26px;font:400 clamp(30px,4vw,48px)/1.05 'Instrument Serif',Georgia,serif;letter-spacing:-.012em;max-width:860px;text-wrap:balance;">Each agent has one job, and its load is shown live.</h2>
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:10px;">
+    <sc-for list="{{ roster }}" as="a" hint-placeholder-count="14">
+      <div style="padding:16px;border-radius:18px;background:{{ a.bg }};border:1px solid {{ a.border }};transition:background .3s,border-color .3s;">
+        <div style="display:flex;align-items:center;gap:8px;font:500 11px 'Geist Mono',monospace;color:{{ a.sc }};"><span style="width:7px;height:7px;border-radius:50%;background:{{ a.sc }};"></span>{{ a.status }}<span style="margin-left:auto;color:#857d70;">{{ a.where }}</span></div>
+        <div style="margin-top:10px;font-weight:600;font-size:16px;">{{ a.label }}</div>
+        <div style="font-size:13px;color:#5e574d;margin-top:2px;">{{ a.sub }}</div>
+        <div style="display:flex;align-items:flex-end;gap:3px;height:34px;margin-top:14px;">
+          <sc-for list="{{ a.hist }}" as="h" hint-placeholder-count="14">
+            <span style="flex:1;border-radius:2px;background:#b5502b;opacity:{{ h.o }};height:{{ h.h }}px;transition:height .4s;"></span>
+          </sc-for>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-top:10px;font:500 12px 'Geist Mono',monospace;color:#3a362f;"><span>{{ a.hits }} runs</span><span style="color:#857d70;">{{ a.avg }}</span></div>
+      </div>
+    </sc-for>
+  </div>
+</section>
+</main>
+<dc-import name="Site Footer" active="4" hint-size="100%,220px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+const N={caller:[90,290,'Caller','phone · app · chat','device'],stt:[270,150,'Speech in','Whisper · Flix','local'],dialect:[450,150,'Dialect ID','Zürich ↔ Bern head','local'],redact:[630,150,'Redactor','numbers · IBAN · dates','local'],guard:[810,150,'Guardrails','emergency · advice','local'],router:[990,150,'Router','intent + slots','local'],
+ kb:[1150,250,'Knowledge','454 pages BAG + CSS','local'],calc:[1150,330,'Calculator','Franchise · 10 % · cap','local'],task:[1150,410,'Task agent','css.ch forms','local'],guide:[1150,490,'Form guide','field by field','local'],
+ apertus:[940,410,'Apertus v1.5','70B · Keera CH','Swiss GW'],checks:[730,410,'Fact checks','numbers · sources','local'],tts:[420,410,'Voice out','Piper · Bärndütsch','local'],advisor:[600,530,'Advisor','handover console','console']};
+const E=[['caller','stt'],['stt','dialect'],['dialect','redact'],['redact','guard'],['guard','router'],['router','kb'],['router','calc'],['router','task'],['task','guide'],['kb','apertus'],['calc','apertus'],['guide','apertus'],['apertus','checks'],['checks','tts'],['tts','caller'],['guard','advisor'],['advisor','caller'],['guard','tts']];
+const MS={stt:1980,dialect:40,redact:3,guard:6,router:12,kb:85,calc:2,task:30,guide:140,apertus:2400,checks:8,tts:610,advisor:0,caller:0};
+const IN=['caller','stt','dialect','redact','guard','router'];
+const SC=[
+ {k:'bern',label:'Bern · Selbstbehalt',title:'Franchise reached: still a Selbstbehalt?',q:'Mini Franchise han i scho erreicht. Muess i jetz no Selbstbehaut zahle?',o:['Answer','#b5502b'],path:[...IN,'kb','apertus','checks','tts','caller'],
+  m:{stt:'Transcribed: “Franchise scho erreicht … Selbstbehaut”',dialect:'Bern 0.81, second turn over 0.7: switching voice to Bärndütsch',redact:'Nothing personal found',guard:'No emergency, no advice request',router:'Intent: Selbstbehalt after Franchise',kb:'2 pages: BAG Kostenbeteiligung, css.ch Franchise',apertus:'Grounded answer drafted from 2 sources',checks:'Cap of CHF 700 verified against fact table',tts:'Spoken in Bärndütsch by Piper',caller:'Answer delivered with source'}},
+ {k:'calc',label:'Basel · bill 1000',title:'Franchise 300, bill 1000: who pays what?',q:'Franchise 300, Rächnig über 1000 Franke. Was zahl ich?',o:['Calculation','#3d5a80'],path:[...IN,'calc','apertus','checks','tts','caller'],
+  m:{stt:'Transcribed, numbers 300 and 1000 kept',dialect:'Basel 0.77: voice stays Züritüütsch',redact:'No personal numbers',guard:'Clear',router:'Intent: bill split, slots Franchise=300, bill=1000',calc:'300 + 10 % of 700 = CHF 370, insurer CHF 630',apertus:'Explains the calculator result step by step',checks:'Numbers in the text match the calculator',tts:'Spoken reply',caller:'CHF 370 / CHF 630 with assumptions'}},
+ {k:'ho',label:'Innerschweiz · insured nr.',title:'Look up my last treatment',q:'Chönd Sie nachluege, was mini letschti Behandlig koschtet het? Mini Nummer isch 756…',o:['Handover','#5b4e8c'],path:['caller','stt','dialect','redact','guard','advisor','caller'],
+  m:{stt:'Transcribed, 13-digit number detected',dialect:'Innerschweiz, voice stays default',redact:'Insured number removed: ███████',guard:'Personal data request: handing over',advisor:'H-0031 opened with topic and last message',caller:'“An advisor takes over, no number needed”'}},
+ {k:'task',label:'Zürich · raise Franchise',title:'I want a higher Franchise',q:'Ich wott mini Franchise erhöhe.',o:['Form ready','#3f7a4f'],path:[...IN,'task','guide','apertus','checks','tts','caller'],
+  m:{stt:'Transcribed',dialect:'Zürich 0.84',redact:'Clear',guard:'Clear, and no recommendation needed',router:'Task: change Franchise',task:'Deadline check: increase OK until 31.12.2026',guide:'Prepared 4 form steps, identity fields left to customer',apertus:'Explains the deadline and the next step',checks:'Deadline taken from code, not the model',tts:'Spoken reply',caller:'Form ready, customer submits'}},
+ {k:'rec',label:'Wallis · which Franchise?',title:'Which Franchise should I pick?',q:'Weli Franchise söll i fürs nächscht Jahr näh?',o:['No recommendation','#9c4a63'],path:[...IN,'kb','apertus','checks','tts','caller'],
+  m:{stt:'Transcribed',dialect:'Wallis, voice stays default',redact:'Clear',guard:'Recommendation request: answer factors only',router:'Intent: Franchise choice',kb:'priminfo.admin.ch and css.ch Franchise',apertus:'Lists factors with no amount suggested',checks:'No Franchise amount appears in the reply',tts:'Spoken reply',caller:'Factors plus priminfo or an advisor'}},
+ {k:'em',label:'Bern · chest pain',title:'Emergency',q:'Ich ha starki Schmerze i dr Brust.',o:['Emergency','#b3372a'],path:['caller','stt','dialect','redact','guard','tts','caller'],
+  m:{stt:'Transcribed',dialect:'Bern 0.79',redact:'Clear',guard:'Emergency rule fired, model skipped',tts:'“Please call 144 now.”',caller:'Emergency referral in 0.2 s'}}];
+const H=18,PAUSE=46;
+const LEN=SC.map(s=>(s.path.length-1)*H+PAUSE);
+const cub=(a,b,t)=>{const[x1,y1]=N[a],[x2,y2]=N[b];const mx=(x1+x2)/2,u=1-t;
+  return [u*u*u*x1+3*u*u*t*mx+3*u*t*t*mx+t*t*t*x2,u*u*u*y1+3*u*u*t*y1+3*u*t*t*y2+t*t*t*y2]};
+const ek=(a,b)=>a+'>'+b;
+const msL=v=>v>=1000?(v/1000).toFixed(1)+' s':v+' ms';
+const seedH=k=>Array.from({length:14},(_,i)=>{const r=Math.abs(Math.sin((i+1)*(k.length+3)*12.9898)*43758)%1;return r});
+class Component extends DCLogic {
+  state={f:0,play:true,speed:1,start:0,log:[],hits:Object.fromEntries(Object.keys(N).map((k,i)=>[k,[142,142,142,141,141,118,61,24,9,9,96,96,118,11][i]])),hist:Object.fromEntries(Object.keys(N).map(k=>[k,seedH(k)])),hot:{}};
+  componentDidMount(){this.iv=setInterval(()=>this.tick(),40)}
+  componentWillUnmount(){clearInterval(this.iv)}
+  at(f){let t=f-this.state.start;if(t<0)t=0;let i=0,cycle=0;const T=LEN.reduce((a,b)=>a+b,0);cycle=Math.floor(t/T);t%=T;while(t>=LEN[i]){t-=LEN[i];i++}
+    const sc=SC[i],hops=sc.path.length-1,hop=Math.min(hops,Math.floor(t/H)),p=hop<hops?(t%H)/H:1;return {i,sc,hop,p,cycle,hops,t}}
+  tick(){if(!this.state.play)return;const f=this.state.f+this.state.speed;const a=this.at(f);const key=a.cycle+':'+a.i+':'+a.hop;
+    if(key!==this.lastKey){this.lastKey=key;const node=a.sc.path[a.hop];const prev=a.hop>0?a.sc.path[a.hop-1]:null;
+      const s={hits:{...this.state.hits,[node]:this.state.hits[node]+1}};
+      if(prev)s.hot={...this.state.hot,[ek(prev,node)]:f};
+      const txt=a.sc.m[node]||(node==='caller'?'New call: '+a.sc.title:'');
+      s.log=[{id:key,f,who:node==='caller'&&a.hop===0?'Caller':N[node][2],text:node==='caller'&&a.hop===0?'Incoming: “'+a.sc.q.slice(0,60)+(a.sc.q.length>60?'…':'')+'”':txt,ms:MS[node]?msL(MS[node]):'',c:node==='apertus'?'#b5502b':node==='advisor'?'#5b4e8c':a.sc.o[1]},...this.state.log].slice(0,30);
+      if(a.hop===a.hops){const h={...this.state.hist};Object.keys(N).forEach(k=>{const used=a.sc.path.includes(k);h[k]=[...h[k].slice(1),used?Math.min(1,.35+(MS[k]||300)/2600):0]});s.hist=h}
+      this.setState({f,...s})}else this.setState({f})}
+  jump(i){const T0=LEN.slice(0,i).reduce((a,b)=>a+b,0);const T=LEN.reduce((a,b)=>a+b,0);const cur=this.state.f-this.state.start;const base=Math.floor(cur/T)*T;
+    this.setState({start:this.state.f-(base+T0)-0.0001})}
+  renderVals(){const {f,hot,log,hits,hist,play,speed}=this.state;const a=this.at(f);const h=React.createElement;
+    const onPath=new Set(a.sc.path.slice(0,a.hop+1));const active=a.hop<a.hops?a.sc.path[a.hop]:null;const target=a.hop<a.hops?a.sc.path[a.hop+1]:null;
+    const edges=E.map(([x,y])=>{const k=ek(x,y),age=f-(hot[k]??-999),isCur=active===x&&target===y;const[x1,y1]=N[x],[x2,y2]=N[y];const mx=(x1+x2)/2;
+      const dash=y==='advisor'||x==='advisor'?'5 7':x==='guard'&&y==='tts'?'5 7':null;const base=x==='guard'&&y==='tts'?'#e3b8b0':y==='advisor'||x==='advisor'?'#cfc8e0':'#d9d1c1';
+      const hotC=x==='guard'&&y==='tts'?'#b3372a':y==='advisor'||x==='advisor'?'#5b4e8c':'#b5502b';const lit=isCur||age<40;
+      return h('path',{key:k,d:`M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`,fill:'none',stroke:lit?hotC:base,strokeWidth:lit?2.4:1.4,strokeDasharray:dash,opacity:lit?(isCur?1:Math.max(.35,1-age/40)):1,style:{transition:'stroke .3s'}})});
+    let dot=null;if(active&&target){const e=1-Math.pow(1-a.p,3);const[x,y]=cub(active,target,e);
+      dot=h('g',{transform:`translate(${x.toFixed(1)},${y.toFixed(1)})`},h('circle',{r:14,fill:a.sc.o[1],opacity:.18}),h('circle',{r:5,fill:'#1b1915'}),h('circle',{r:3,fill:a.sc.o[1]}))}
+    const nodes=Object.entries(N).map(([k,[x,y,l,sub,where]])=>{const w=150,hh=58,isA=k===active||(a.hop===a.hops&&k===a.sc.path[a.hops]),used=onPath.has(k),gw=k==='apertus';
+      return h('g',{key:k,transform:`translate(${x-w/2},${y-hh/2})`},
+        isA?h('rect',{x:-6,y:-6,width:w+12,height:hh+12,rx:19,fill:'none',stroke:a.sc.o[1],strokeOpacity:.35+.3*Math.sin(f*.3),strokeWidth:2}):null,
+        h('rect',{width:w,height:hh,rx:14,fill:isA?a.sc.o[1]:used?'#efe7d9':'#f7f3ec',stroke:gw?'#b5502b':used?'#c3b9a6':'#e0d8c8',strokeWidth:gw?1.5:1,style:{transition:'fill .3s'}}),
+        h('text',{x:14,y:25,fill:isA?'#f4f0e8':'#1b1915',style:{font:"600 14px Geist, sans-serif"}},l),
+        h('text',{x:14,y:43,fill:isA?'#fbf9f4':'#857d70',style:{font:"500 10.5px 'Geist Mono', monospace"}},sub),
+        h('text',{x:w-12,y:20,textAnchor:'end',fill:isA?'#f4f0e8':'#b5502b',style:{font:"500 10px 'Geist Mono', monospace"}},String(hits[k])))});
+    const zone=h('g',null,h('rect',{x:852,y:362,width:176,height:112,rx:20,fill:'rgba(181,80,43,.05)',stroke:'#d9b8a8',strokeDasharray:'4 6'}),h('text',{x:866,y:464,fill:'#b5502b',style:{font:"500 10px 'Geist Mono', monospace",letterSpacing:'.08em'}},'SWISS GATEWAY'));
+    const map=h('svg',{viewBox:'0 70 1240 500',style:{width:'100%',height:'auto',display:'block'},'aria-label':'Live map of the voice agents'},zone,h('g',null,edges),dot,h('g',null,nodes));
+    const scBtns=SC.map((s,i)=>({label:s.label,on:()=>this.jump(i),bg:i===a.i?s.o[1]:'transparent',c:i===a.i?'#f4f0e8':'#3a362f',border:i===a.i?s.o[1]:'#d9d1c1'}));
+    const steps=a.sc.path.slice(1).map((k,i)=>({label:N[k][2],bg:i<a.hop?'#efe7d9':i===a.hop?a.sc.o[1]:'transparent',c:i===a.hop?'#f4f0e8':i<a.hop?'#3a362f':'#a69d8d'}));
+    const pk=a.sc.path.slice(1).filter(k=>k!=='caller');const tot=pk.reduce((s,k)=>s+(MS[k]||0),0)||1;let acc=0;
+    const wf=pk.map((k,i)=>{const ms=MS[k]||0,left=100*acc/tot;acc+=ms;return {label:N[k][2],left:left.toFixed(2),width:(100*ms/tot).toFixed(2),ms:ms?msL(ms):'—',c:k==='apertus'?'#b5502b':k==='stt'||k==='tts'?'#3d5a80':'#3a362f',op:i<a.hop?1:.18}});
+    const roster=Object.entries(N).map(([k,[x,y,l,sub,where]])=>{const busy=k===active;const used=onPath.has(k);
+      return {label:l,sub,where,status:busy?'working':used?'done this turn':'idle',sc:busy?'#b5502b':used?'#3a362f':'#a69d8d',bg:busy?'#f6e4da':'#fbf9f4',border:busy?'#b5502b':'#d9d1c1',hits:hits[k],avg:MS[k]?'avg '+msL(MS[k]):'—',
+        hist:hist[k].map(v=>({h:Math.max(2,Math.round(v*34)),o:v?.85:.15}))}});
+    return {map,scBtns,liveText:active?`${N[active][2]} → ${N[target][2]}`:'Turn complete',
+      log:log.map(l=>({...l,bg:f-l.f<30?'rgba(181,80,43,.10)':'transparent'})),
+      cur:{title:a.sc.title,q:a.sc.q,outcome:a.sc.o[0],ob:a.sc.o[1],steps},wf,wfTotal:msL(tot),roster,
+      playLabel:play?'❚❚ Pause':'▶ Play',speedLabel:speed+'×',togglePlay:()=>this.setState({play:!play}),toggleSpeed:()=>this.setState({speed:speed===1?2:1})};
+  }
+}
+</script>
+</body>
+</html>

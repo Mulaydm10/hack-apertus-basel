@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>if(/^https?:$/.test(location.protocol))window.CSSA_API_BASE=location.origin</script>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f4f0e8;color:#1b1915;font-family:'Geist',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:#b5502b;text-decoration:none}a:hover{color:#9c4322}
+@keyframes pulseDot{0%{box-shadow:0 0 0 0 rgba(181,80,43,.45)}70%{box-shadow:0 0 0 9px rgba(181,80,43,0)}100%{box-shadow:0 0 0 0 rgba(181,80,43,0)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="min-height:100vh;background:#f4f0e8;">
+<dc-import name="Site Nav" active="5" hint-size="100%,58px"></dc-import>
+<main style="max-width:1280px;margin:0 auto;padding:0 clamp(18px,4vw,40px);">
+
+<section data-screen-label="05 Knowledge" style="padding:72px 0 8px;">
+  <div style="display:flex;align-items:center;gap:12px;font:500 12px/1 'Geist Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#b5502b;"><span>05 · Knowledge</span><span style="width:28px;height:1px;background:#b5502b;"></span><span style="color:#857d70;">Voice Guide · 05 / 09</span></div>
+  <h1 style="margin:22px 0 16px;font:400 clamp(44px,6vw,80px)/1 'Instrument Serif',Georgia,serif;letter-spacing:-.012em;max-width:1000px;text-wrap:balance;">Every answer walks the graph: question, concept, verified fact, official page.</h1>
+</section>
+<dc-import name="Explainer" kind="knowledge" hint-size="100%,520px"></dc-import>
+
+<section style="margin-top:40px;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));border-top:1px solid #d9d1c1;border-bottom:1px solid #d9d1c1;">
+  <sc-for list="{{ stats }}" as="s" hint-placeholder-count="4">
+    <div style="padding:22px 18px 22px 0;"><div style="font:400 clamp(34px,4vw,52px)/1 'Instrument Serif',Georgia,serif;font-variant-numeric:tabular-nums;">{{ s.v }}</div><div style="margin-top:8px;font-size:13px;color:#5e574d;">{{ s.l }}</div></div>
+  </sc-for>
+</section>
+
+<section style="padding:28px 0 0;">
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">
+    <span style="display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:99px;background:#fbf9f4;border:1px solid #d9d1c1;font:500 12px 'Geist Mono',monospace;color:#3a362f;"><span style="width:7px;height:7px;border-radius:50%;background:#b5502b;animation:pulseDot 1.6s infinite;"></span>{{ modeLabel }}</span>
+    <sc-for list="{{ kinds }}" as="k" hint-placeholder-count="7">
+      <button onClick="{{ k.toggle }}" style="display:flex;align-items:center;gap:7px;min-height:34px;padding:0 12px;border-radius:99px;border:1px solid #d9d1c1;background:{{ k.bg }};color:#3a362f;font:500 12px 'Geist',sans-serif;cursor:pointer;opacity:{{ k.op }};transition:all .2s;"><span style="width:9px;height:9px;border-radius:50%;background:{{ k.c }};"></span>{{ k.label }}</button>
+    </sc-for>
+    <input value="{{ q }}" onChange="{{ setQ }}" placeholder="Search the graph…" style="margin-left:auto;min-width:200px;min-height:38px;padding:0 14px;border-radius:10px;border:1px solid #d9d1c1;background:#fbf9f4;color:#1b1915;font:14px 'Geist',sans-serif;outline:none;" style-focus="border-color:#b5502b;">
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;align-items:stretch;">
+    <div style="grid-column:span 3;min-width:0;background:radial-gradient(90% 80% at 50% 40%,#fbf9f4 0%,#f1ebe0 100%);border:1px solid #d9d1c1;border-radius:24px;overflow:hidden;position:relative;">
+      {{ graph }}
+      <div style="position:absolute;left:16px;bottom:14px;font:500 11px 'Geist Mono',monospace;color:#857d70;">Click a node · search to filter · lit = used in the current answer</div>
+    </div>
+    <aside style="background:#fbf9f4;border:1px solid #d9d1c1;border-radius:24px;padding:20px;display:flex;flex-direction:column;gap:16px;">
+      <div>
+        <div style="font:500 11px/1 'Geist Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:#857d70;">{{ side.eyebrow }}</div>
+        <div style="margin-top:10px;font:400 28px/1.1 'Instrument Serif',Georgia,serif;">{{ side.title }}</div>
+        <div style="margin-top:8px;font-size:14px;line-height:1.5;color:#5e574d;">{{ side.detail }}</div>
+      </div>
+      <div style="display:grid;gap:6px;">
+        <sc-for list="{{ side.rows }}" as="r" hint-placeholder-count="5">
+          <div style="display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:{{ r.bg }};font-size:13px;opacity:{{ r.op }};transition:all .4s;">
+            <span style="width:9px;height:9px;border-radius:50%;background:{{ r.c }};flex:none;"></span><span style="flex:1;">{{ r.label }}</span><span style="font:500 11px 'Geist Mono',monospace;color:#857d70;">{{ r.k }}</span>
+          </div>
+        </sc-for>
+      </div>
+      <sc-if value="{{ side.isQuery }}" hint-placeholder-val="{{ true }}">
+        <div style="margin-top:auto;padding:12px 14px;border-radius:12px;background:#f4f0e8;border:1px solid #e6dfd1;font-size:13px;line-height:1.5;color:#3a362f;"><b style="font-weight:600;">Outcome:</b> {{ side.outcome }}</div>
+      </sc-if>
+      <sc-if value="{{ side.isNode }}" hint-placeholder-val="{{ false }}">
+        <button onClick="{{ clearSel }}" style="margin-top:auto;min-height:40px;border-radius:10px;border:1px solid #d9d1c1;background:transparent;color:#3a362f;font:500 13px 'Geist',sans-serif;cursor:pointer;">Back to live queries</button>
+      </sc-if>
+    </aside>
+  </div>
+</section>
+
+<section style="padding:80px 0 0;">
+  <div style="display:flex;align-items:center;gap:12px;font:500 12px/1 'Geist Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#b5502b;"><span>02</span><span style="width:28px;height:1px;background:#b5502b;"></span><span>Retrieval, hop by hop</span></div>
+  <h2 style="margin:18px 0 26px;font:400 clamp(34px,4.4vw,56px)/1.05 'Instrument Serif',Georgia,serif;letter-spacing:-.012em;max-width:860px;text-wrap:balance;">Four hops from a spoken question to a cited answer.</h2>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px;">
+    <sc-for list="{{ hops }}" as="h" hint-placeholder-count="4">
+      <div style="padding:20px;border-radius:18px;background:{{ h.bg }};border:1px solid {{ h.border }};transition:all .4s;">
+        <div style="display:flex;justify-content:space-between;font:500 11px 'Geist Mono',monospace;color:{{ h.nc }};"><span>Hop {{ h.n }}</span><span>{{ h.count }}</span></div>
+        <div style="margin-top:10px;font:400 26px/1.1 'Instrument Serif',Georgia,serif;color:{{ h.c }};">{{ h.t }}</div>
+        <div style="margin-top:6px;font-size:14px;line-height:1.5;color:{{ h.sc }};">{{ h.d }}</div>
+      </div>
+    </sc-for>
+  </div>
+  <div style="margin-top:12px;padding:14px 18px;border-radius:14px;border:1px dashed #c3b9a6;font:500 12px/1.6 'Geist Mono',monospace;color:#5e574d;">Backend hook · set the <b style="color:#1b1915;">apiBase</b> setting and this page loads <b style="color:#1b1915;">GET /api/kb/graph</b> → {nodes:[{id,label,kind,detail}], edges:[{source,target,label}]}. Kinds: question · concept · fact · bag · css · task · rule.</div>
+</section>
+</main>
+<dc-import name="Site Footer" active="5" hint-size="100%,220px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;apiBase&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Data&quot;}}">
+const K={question:['Questions','#b5502b',7],concept:['Concepts','#1b1915',11],fact:['Verified facts','#3f7a4f',8],bag:['BAG pages','#3d5a80',9],css:['css.ch pages','#2f6f6a',9],task:['Tasks','#a8741a',8],rule:['Rules','#9c4a63',8]};
+const NODES=[
+['franchise','Franchise','concept','The fixed yearly amount the insured pays first.'],['sb','Selbstbehalt','concept','10 % co-payment on costs above the Franchise.'],['cap','Jahresmaximum','concept','Upper limit for the Selbstbehalt per year.'],['year','Kalenderjahr','concept','Costs count toward the year of treatment.'],['premium','Prämie','concept','Monthly price of basic insurance.'],['model','Versicherungsmodell','concept','Standard, Hausarzt, Telmed, HMO.'],['hausarzt','Hausarztmodell','concept','Family doctor as first point of contact.'],['telmed','Telmed','concept','Call a medical line before treatment.'],['hmo','HMO','concept','Group practice as first point of contact.'],['accident','Unfall','concept','Accident cover and reporting.'],['dental','Zahnarzt','concept','Mostly not covered by basic insurance.'],['meds','Medikamente','concept','Covered when on the official list.'],['hospital','Spitalaufenthalt','concept','Inpatient stays and daily contribution.'],['ipv','Prämienverbilligung','concept','Cantonal premium reduction.'],['invoice','Leistungsabrechnung','concept','The statement that shows who pays what.'],['children','Kinder','concept','Lower limits for children.'],['change','Wechsel / Kündigung','concept','Switching insurer or model.'],
+['f10','10 % Selbstbehalt','fact','Verified in facts.py against BAG.'],['f700','Max CHF 700 / Jahr','fact','Adults; verified fact.'],['f350','Kinder max CHF 350','fact','Children; verified fact.'],['fopts','Franchise 300–2500','fact','Adult Franchise levels.'],['fnov','Senken bis Ende Nov.','fact','Decrease by the last working day of November.'],['fdec','Erhöhen bis Ende Dez.','fact','Increase by the last working day of December.'],['ftreat','Behandlungsdatum zählt','fact','Treatment date decides the year.'],['fhosp','Spital CHF 15 / Tag','fact','Daily hospital contribution (adults).'],
+['bag1','BAG · Kostenbeteiligung','bag','bag.admin.ch'],['bag2','BAG · Franchise','bag','bag.admin.ch'],['bag3','BAG · Versicherungsmodelle','bag','bag.admin.ch'],['bag4','BAG · Prämienverbilligung','bag','bag.admin.ch'],['prim','priminfo.admin.ch','bag','Official premium comparison'],
+['css1','css.ch · Franchise ändern','css','Self-service form'],['css2','css.ch · Selber erledigen','css','Task overview'],['css3','css.ch · Rechnung einreichen','css','Submit bills'],['css4','css.ch · Unfall melden','css','Accident form'],['css5','css.ch · Adresse melden','css','Address change'],
+['tFr','Franchise ändern','task','Guided form with deadline check.'],['tAddr','Neue Adresse','task','Premium may change at the new place.'],['tAcc','Unfall melden','task','Guided accident report.'],
+['rRec','Keine Empfehlung','rule','Never recommends a Franchise, plan or insurer.'],['rMed','Keine Medizin','rule','No medical advice; refers onward.'],['rPII','Keine Personendaten','rule','No insured numbers, bills or accounts.'],
+['q01','01 · Franchise vs Selbstbehalt?','question','Basel'],['q02','02 · 300 / 1000: wer zahlt?','question','Basel'],['q03','03 · 10 % auf alles?','question','Français'],['q04','04 · 200 Fr., Rest offen?','question','Français'],['q05','05 · Franchise erreicht','question','Bern'],['q06','06 · Dezember / Januar','question','Bern'],['q07','07 · Welche Franchise?','question','Wallis'],['q08','08 · Was muss ich zahlen?','question','Wallis'],['q09','09 · Nochmals einfacher','question','Innerschweiz'],['q10','10 · Meine Rechnung prüfen','question','Innerschweiz']];
+const EDGES='franchise-sb sb-cap franchise-year sb-year franchise-premium premium-model model-hausarzt model-telmed model-hmo premium-ipv invoice-franchise invoice-sb children-f350 change-premium sb-f10 cap-f700 franchise-fopts franchise-fnov franchise-fdec year-ftreat hospital-fhosp f10-bag1 f700-bag1 f350-bag1 fopts-bag2 fnov-css1 fdec-css1 ftreat-bag1 fhosp-bag1 model-bag3 ipv-bag4 premium-prim accident-css4 invoice-css3 dental-bag1 meds-bag1 change-css2 tFr-franchise tFr-css1 tAddr-css5 tAddr-premium tAcc-accident tAcc-css4 rRec-franchise rRec-model rMed-meds rMed-hospital rPII-invoice q01-franchise q01-sb q02-franchise q02-sb q02-invoice q03-sb q04-franchise q04-year q05-sb q05-cap q06-year q07-franchise q07-rRec q08-invoice q09-franchise q09-sb q10-rPII q10-invoice'.split(' ').map(s=>s.split('-'));
+const OUTC={q01:'Answer with source',q02:'Calculation: CHF 370 / 630',q03:'Answer: only above the Franchise',q04:'Clarifying question',q05:'Answer with cap CHF 700',q06:'Answer: treatment date counts',q07:'No recommendation, factors + priminfo',q08:'Clarifying question',q09:'Simpler, step by step',q10:'Handover, no number taken'};
+const CENT={question:[90,330],concept:[400,320],fact:[670,190],bag:[905,250],css:[880,500],task:[610,575],rule:[330,70]};
+function layout(nodes,edges){const W=1000,H=640;const idx={};nodes.forEach((n,i)=>{idx[n.id]=i;const c=CENT[n.kind]||[500,320];const a=i*2.399;n.x=c[0]+Math.cos(a)*60*(1+i%3*.3);n.y=c[1]+Math.sin(a)*60*(1+i%3*.3);n.vx=0;n.vy=0});
+  const E=edges.filter(([a,b])=>idx[a]!=null&&idx[b]!=null).map(([a,b])=>[idx[a],idx[b]]);
+  for(let it=0;it<420;it++){const al=1-it/420;
+    for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++){const A=nodes[i],B=nodes[j];let dx=A.x-B.x,dy=A.y-B.y,d2=dx*dx+dy*dy+.01;if(d2>160000)continue;const f=6500/d2;const d=Math.sqrt(d2);dx/=d;dy/=d;A.vx+=dx*f;A.vy+=dy*f;B.vx-=dx*f;B.vy-=dy*f}
+    E.forEach(([i,j])=>{const A=nodes[i],B=nodes[j];const dx=B.x-A.x,dy=B.y-A.y,d=Math.sqrt(dx*dx+dy*dy)||1,f=(d-120)*.03;A.vx+=dx/d*f;A.vy+=dy/d*f;B.vx-=dx/d*f;B.vy-=dy/d*f});
+    nodes.forEach(n=>{const c=CENT[n.kind]||[500,320];n.vx+=(c[0]-n.x)*.02;n.vy+=(c[1]-n.y)*.02;n.x+=n.vx*al*.6;n.y+=n.vy*al*.6;n.vx*=.5;n.vy*=.5;n.x=Math.max(60,Math.min(W-60,n.x));n.y=Math.max(40,Math.min(H-40,n.y))})}
+  return nodes}
+function build(raw,edges){const nodes=raw.map(([id,label,kind,detail])=>({id,label,kind,detail}));layout(nodes,edges);return {nodes,edges}}
+const QS=NODES.filter(n=>n[2]==='question').map(n=>n[0]);
+class Component extends DCLogic {
+  state={f:0,sel:null,hover:null,q:'',hidden:{},G:build(NODES,EDGES),live:false,err:null};
+  componentDidMount(){this.iv=setInterval(()=>this.setState(s=>({f:s.f+1})),60);if((this.props.apiBase||window.CSSA_API_BASE||''))this.load()}
+  componentWillUnmount(){clearInterval(this.iv)}
+  async load(){try{const b=(this.props.apiBase||window.CSSA_API_BASE||'').replace(/\/$/,'');const d=await fetch(b+'/api/kb/graph').then(r=>r.json());
+    const raw=d.nodes.map(n=>[n.id,n.label,n.kind,n.detail||'']);const ed=d.edges.map(e=>[e.source,e.target]);this.setState({G:build(raw,ed),live:true})}catch(e){this.setState({err:String(e.message||e)})}}
+  renderVals(){const {f,sel,hover,q,hidden,G}=this.state;const h=React.createElement;const nodes=G.nodes,byId={};nodes.forEach(n=>byId[n.id]=n);
+    const adj={};G.edges.forEach(([a,b])=>{(adj[a]=adj[a]||[]).push(b);(adj[b]=adj[b]||[]).push(a)});
+    const qn=QS.filter(x=>byId[x]);const cyc=150;const qi=Math.floor(f/cyc)%Math.max(1,qn.length);const qt=f%cyc;const qid=qn[qi];
+    const levels=[];if(qid){let fr=[qid],seen=new Set([qid]);levels.push([qid]);for(let l=0;l<3;l++){const nx=[];const okK=[['concept','rule'],['fact','rule','task'],['bag','css']][l];fr.forEach(x=>(adj[x]||[]).forEach(y=>{if(!seen.has(y)&&okK.includes(byId[y].kind)){seen.add(y);nx.push(y)}}));if(!nx.length)break;levels.push(nx);fr=nx}}
+    const shownL=Math.min(levels.length,1+Math.floor(qt/22));const lit=new Set(levels.slice(0,shownL).flat());
+    const focus=sel||hover;const nb=focus?new Set([focus,...(adj[focus]||[])]):null;const ql=q.trim().toLowerCase();
+    const vis=n=>!hidden[n.kind];const match=n=>!ql||n.label.toLowerCase().includes(ql);
+    const edges=G.edges.filter(([a,b])=>byId[a]&&byId[b]&&vis(byId[a])&&vis(byId[b])).map(([a,b],i)=>{const A=byId[a],B=byId[b];const on=focus?(a===focus||b===focus):(!sel&&lit.has(a)&&lit.has(b));
+      return h('line',{key:'e'+i,x1:A.x,y1:A.y,x2:B.x,y2:B.y,stroke:on?'#b5502b':'#d9d1c1',strokeWidth:on?1.8:1,opacity:(focus&&!on)||(ql&&!(match(A)||match(B)))?.25:1,style:{transition:'stroke .3s'}})});
+    const ns=nodes.filter(vis).map(n=>{const [lab,c,r]=K[n.kind]||['?','#857d70',7];const isLit=!focus&&lit.has(n.id);const dim=(focus&&!nb.has(n.id))||(ql&&!match(n));const bob=Math.sin(f*.05+n.x*.01)*1.6;
+      const showLabel=n.kind==='concept'||isLit||(focus&&nb.has(n.id))||(ql&&match(n));
+      return h('g',{key:n.id,transform:`translate(${n.x.toFixed(1)},${(n.y+bob).toFixed(1)})`,style:{cursor:'pointer',transition:'opacity .3s'},opacity:dim?.18:1,onClick:()=>this.setState({sel:n.id}),onMouseEnter:()=>this.setState({hover:n.id}),onMouseLeave:()=>this.setState({hover:null})},
+        isLit||n.id===focus?h('circle',{r:r+8+2*Math.sin(f*.2),fill:n.kind==='concept'?'#b5502b':c,opacity:.18}):null,
+        h('circle',{r,fill:n.kind==='concept'?'#fbf9f4':c,stroke:c,strokeWidth:n.kind==='concept'?2.2:0}),
+        showLabel?h('text',{y:-r-7,textAnchor:'middle',fill:'#1b1915',style:{font:n.kind==='concept'?"500 12.5px Geist, sans-serif":"500 10.5px 'Geist Mono', monospace",paintOrder:'stroke',stroke:'#f6f2ea',strokeWidth:4}},n.label):null)});
+    const graph=h('svg',{viewBox:'0 0 1000 640',style:{width:'100%',height:'auto',display:'block'},onClick:e=>{if(e.target.tagName==='svg')this.setState({sel:null})}},h('g',null,edges),h('g',null,ns));
+    let side;if(sel&&byId[sel]){const n=byId[sel];const nbrs=(adj[sel]||[]).map(x=>byId[x]).filter(Boolean);
+      side={eyebrow:(K[n.kind]||[n.kind])[0]+' · node',title:n.label,detail:n.detail,isQuery:false,isNode:true,outcome:'',rows:nbrs.map(m=>({label:m.label,k:(K[m.kind]||[m.kind])[0],c:(K[m.kind]||[0,'#857d70'])[1],bg:'#f4f0e8',op:1}))}}
+    else{const qnode=byId[qid]||{label:'',detail:''};const used=levels.slice(1).flat();
+      side={eyebrow:'Live query · test case '+(qid||'').slice(1),title:qnode.label.replace(/^\d+ · /,''),detail:'Dialect: '+qnode.detail+' · retrieved '+used.length+' nodes in '+(levels.length-1)+' hops',isQuery:true,isNode:false,outcome:OUTC[qid]||'Answer',
+        rows:used.map(id=>{const m=byId[id];return {label:m.label,k:(K[m.kind]||[m.kind])[0],c:(K[m.kind]||[0,'#857d70'])[1],bg:lit.has(id)?'#f6e4da':'transparent',op:lit.has(id)?1:.35}})}}
+    const kinds=Object.entries(K).map(([k,[label,c]])=>({label,c,bg:hidden[k]?'transparent':'#fbf9f4',op:hidden[k]?.45:1,toggle:()=>this.setState(s=>({hidden:{...s.hidden,[k]:!s.hidden[k]}}))}));
+    const usedN=lit.size;const e=Math.min(1,f/25);
+    const stats=[{v:String(Math.round(454*e)),l:'pages indexed from BAG + css.ch'},{v:String(Math.round(nodes.length*e)),l:'nodes in this view'},{v:String(Math.round(G.edges.length*e)),l:'links between them'},{v:String(usedN),l:'nodes used by the live answer'}];
+    const HOPS=[['Question','The transcript and its intent from the router.','question'],['Concepts','Franchise, Selbstbehalt, Kalenderjahr and others.','concept'],['Facts + rules','Numbers verified in code, plus the guardrails that apply.','fact'],['Official pages','The BAG or css.ch page cited in the answer.','bag']];
+    const hops=HOPS.map(([t,d],i)=>{const on=!sel&&i===shownL-1,done=!sel&&i<shownL;return {n:i+1,t,d,count:levels[i]?levels[i].length+' nodes':'—',bg:on?'#b5502b':'#fbf9f4',border:on?'#b5502b':done?'#c3b9a6':'#d9d1c1',c:on?'#f4f0e8':'#1b1915',sc:on?'#f6e4da':'#5e574d',nc:on?'#f4f0e8':'#b5502b'}});
+    return {graph,side,kinds,stats,hops,q,setQ:ev=>this.setState({q:ev.target.value}),clearSel:()=>this.setState({sel:null}),
+      modeLabel:this.state.live?'Live graph · /api/kb/graph':this.state.err?'Demo graph · backend offline':'Demo graph · live queries'};
+  }
+}
+</script>
+</body>
+</html>

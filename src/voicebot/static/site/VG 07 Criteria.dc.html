@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:#f4f0e8;color:#1b1915;font-family:'Geist',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:#b5502b;text-decoration:none}a:hover{color:#3a362f}
+@keyframes pulseDot{0%{box-shadow:0 0 0 0 rgba(181,80,43,.55)}70%{box-shadow:0 0 0 9px rgba(181,80,43,0)}100%{box-shadow:0 0 0 0 rgba(181,80,43,0)}}
+input[type=range]{accent-color:#b5502b}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="min-height:100vh;background:#f4f0e8;">
+<dc-import name="Site Nav" active="7" hint-size="100%,58px"></dc-import>
+<main style="max-width:1280px;margin:0 auto;padding:0 clamp(18px,4vw,40px);">
+<section data-screen-label="06 Criteria" style="padding:72px 0 8px;">
+  <div style="display:flex;align-items:center;gap:12px;font:500 12px/1 'Geist Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#b5502b;"><span>07 · Criteria</span><span style="width:28px;height:1px;background:#b5502b;"></span><span style="color:#857d70;">Voice Guide · 07 / 09</span></div>
+  <h1 style="margin:22px 0 16px;font:400 clamp(40px,5.6vw,72px)/1 'Instrument Serif',Georgia,serif;letter-spacing:-.012em;max-width:980px;text-wrap:balance;">Every judging criterion, checked one by one.</h1>
+</section>
+<dc-import name="Explainer" kind="criteria" hint-size="100%,520px"></dc-import>
+<section data-screen-label="06 Scoreboard" style="padding:40px 0 0;">
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:24px;align-items:end;padding:26px 0;border-top:1px solid #e6dfd1;border-bottom:1px solid #e6dfd1;">
+    <div><div style="font:400 clamp(40px,5vw,64px)/1 'Instrument Serif',Georgia,serif;letter-spacing:-.012em;font-variant-numeric:tabular-nums;">{{ critMet }}</div><div style="margin-top:10px;font-size:14px;color:#5e574d;">criteria met, with the evidence linked</div></div>
+    <div><div style="font:600 clamp(28px,3vw,36px)/1 'Geist',sans-serif;color:#a8741a;">{{ critPartial }}</div><div style="margin-top:10px;font-size:14px;color:#5e574d;">honestly marked, not yet complete</div></div>
+    <div style="height:10px;border-radius:10px;background:#e6dfd1;overflow:hidden;align-self:center;"><div style="height:100%;width:{{ critPct }}%;background:#b5502b;border-radius:10px;transition:width .3s;"></div></div>
+  </div>
+  <sc-for list="{{ critGroups }}" as="g" hint-placeholder-count="4">
+    <div style="padding-top:56px;">
+      <div style="display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:18px;">
+        <span style="display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#fbf9f4;border:1px solid #d9d1c1;font:600 14px 'Geist Mono',monospace;color:#b5502b;">{{ g.id }}</span>
+        <h2 style="margin:0;font:400 clamp(24px,3vw,32px)/1.1 'Instrument Serif',Georgia,serif;letter-spacing:-.012em;">{{ g.title }}</h2>
+        <span style="font:500 12px 'Geist Mono',monospace;color:#857d70;">{{ g.src }}</span>
+        <span style="margin-left:auto;font:500 13px 'Geist Mono',monospace;color:#b5502b;">{{ g.count }} met</span>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px;">
+        <sc-for list="{{ g.items }}" as="c" hint-placeholder-count="6">
+          <div style="display:flex;flex-direction:column;gap:10px;padding:20px;border-radius:18px;background:#fbf9f4;border:1px solid {{ c.glow }};opacity:{{ c.op }};transform:translateY({{ c.ty }}px);transition:opacity .5s,transform .5s,border-color 1s;">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span style="font:500 12px 'Geist Mono',monospace;color:#857d70;">{{ c.cid }}</span>
+              <span style="margin-left:auto;font-size:12px;font-weight:600;padding:4px 10px;border-radius:99px;background:{{ c.sb }};color:#f4f0e8;">{{ c.stL }}</span>
+            </div>
+            <div style="font:600 18px/1.25 'Geist',sans-serif;letter-spacing:-.01em;">{{ c.name }}</div>
+            <div style="font-size:14px;line-height:1.5;color:#5e574d;text-wrap:pretty;">{{ c.how }}</div>
+            <div style="margin-top:auto;padding-top:10px;border-top:1px solid #e6dfd1;font:500 12px 'Geist Mono',monospace;color:#b5502b;">{{ c.ev }}</div>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </sc-for>
+</section>
+<section id="s-tests" data-screen-label="07 Test set" style="padding:96px 0 0;">
+  <div style="display:flex;align-items:center;gap:12px;font:500 12px/1 'Geist Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#b5502b;"><span>01</span><span style="width:28px;height:1px;background:#b5502b;"></span><span>Test set &amp; dialects</span></div>
+  <h2 style="margin:18px 0 26px;font:400 clamp(30px,4vw,48px)/1.05 'Instrument Serif',Georgia,serif;letter-spacing:-.012em;max-width:860px;text-wrap:balance;">Ten official calls. Five dialects. Every expected behaviour met.</h2>
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:10px;">
+    <sc-for list="{{ cases }}" as="k" hint-placeholder-count="10">
+      <div style="padding:16px;border-radius:16px;background:#fbf9f4;border:1px solid #d9d1c1;display:flex;flex-direction:column;gap:8px;">
+        <div style="display:flex;justify-content:space-between;font:500 12px 'Geist Mono',monospace;color:#857d70;"><span>Case {{ k.n }}</span><span>{{ k.d }}</span></div>
+        <div style="font-size:15px;font-weight:500;line-height:1.35;">{{ k.ask }}</div>
+        <div style="margin-top:auto;display:flex;align-items:center;gap:8px;font-size:13px;color:#b5502b;"><span style="display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#b5502b;color:#f4f0e8;font-size:12px;font-weight:700;">✓</span>{{ k.expect }}</div>
+      </div>
+    </sc-for>
+  </div>
+  <div style="margin-top:14px;background:#fbf9f4;border:1px solid #d9d1c1;border-radius:20px;padding:22px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:28px;align-items:center;">
+    <div>
+      <div style="font:500 12px/1 'Geist Mono',monospace;letter-spacing:.06em;text-transform:uppercase;color:#857d70;">Dialect switch · scripted call</div>
+      <p style="margin:12px 0 0;font-size:16px;line-height:1.55;color:#3a362f;">Calls start in Züritüütsch. The voice switches once to Bärndütsch when 2 of the last 3 German turns score ≥ 0.7. Piper then answers in the caller's dialect.</p>
+    </div>
+    <div style="position:relative;display:flex;align-items:flex-end;gap:18px;height:150px;padding-top:10px;">
+      <div style="position:absolute;left:0;right:0;bottom:{{ thrPx }}px;border-top:1px dashed #a8741a;"></div>
+      <span style="position:absolute;right:0;bottom:{{ thrLbl }}px;font:500 11px 'Geist Mono',monospace;color:#a8741a;">0.7</span>
+      <sc-for list="{{ dTurns }}" as="d" hint-placeholder-count="3">
+        <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;">
+          <span style="font:500 12px 'Geist Mono',monospace;color:#1b1915;">{{ d.s }}</span>
+          <div style="width:100%;max-width:64px;height:{{ d.h }}px;border-radius:8px 8px 3px 3px;background:{{ d.c }};transition:height .8s;"></div>
+          <span style="font-size:12px;color:#5e574d;text-align:center;">{{ d.label }}</span>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+</section>
+<section id="s-bill" data-screen-label="06 Bill check" style="padding:96px 0 0;">
+  <div style="display:flex;align-items:center;gap:12px;font:500 12px/1 'Geist Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#b5502b;"><span>02</span><span style="width:28px;height:1px;background:#b5502b;"></span><span>Bill check</span></div>
+  <h2 style="margin:18px 0 12px;font:400 clamp(30px,4vw,48px)/1.05 'Instrument Serif',Georgia,serif;letter-spacing:-.012em;max-width:860px;text-wrap:balance;">The numbers come from code, never from the model.</h2>
+  <div style="background:#fbf9f4;border:1px solid #d9d1c1;border-radius:24px;padding:clamp(18px,3vw,32px);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:32px;">
+    <div style="display:grid;gap:22px;align-content:start;">
+      <div>
+        <div style="font-size:14px;color:#5e574d;margin-bottom:10px;">Franchise</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <sc-for list="{{ frOpts }}" as="o" hint-placeholder-count="6">
+            <button onClick="{{ o.on }}" style="min-height:40px;padding:0 14px;border-radius:10px;border:1px solid {{ o.border }};background:{{ o.bg }};color:{{ o.c }};font:500 14px 'Geist Mono',monospace;cursor:pointer;">{{ o.v }}</button>
+          </sc-for>
+        </div>
+      </div>
+      <label style="display:block;">
+        <div style="display:flex;justify-content:space-between;font-size:14px;color:#5e574d;"><span>Bill amount</span><b style="color:#1b1915;font-family:'Geist Mono',monospace;">{{ calc.billL }}</b></div>
+        <input type="range" min="0" max="8000" step="50" value="{{ calc.bill }}" onChange="{{ setBill }}" style="width:100%;margin-top:10px;">
+      </label>
+      <label style="display:block;">
+        <div style="display:flex;justify-content:space-between;font-size:14px;color:#5e574d;"><span>Already counted toward the Franchise this year</span><b style="color:#1b1915;font-family:'Geist Mono',monospace;">{{ calc.priorL }}</b></div>
+        <input type="range" min="0" max="{{ calc.fr }}" step="50" value="{{ calc.prior }}" onChange="{{ setPrior }}" style="width:100%;margin-top:10px;">
+      </label>
+    </div>
+    <div style="display:grid;gap:18px;align-content:start;">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div style="padding:16px;border-radius:16px;background:#f4f0e8;"><div style="font-size:13px;color:#5e574d;">Caller pays</div><div style="font:600 34px/1.1 'Geist',sans-serif;letter-spacing:-.02em;margin-top:6px;">{{ calc.youL }}</div></div>
+        <div style="padding:16px;border-radius:16px;background:#b5502b;color:#f4f0e8;"><div style="font-size:13px;">Insurer pays</div><div style="font:600 34px/1.1 'Geist',sans-serif;letter-spacing:-.02em;margin-top:6px;">{{ calc.insL }}</div></div>
+      </div>
+      <div style="display:flex;height:46px;border-radius:12px;overflow:hidden;background:#f4f0e8;">
+        <div style="width:{{ calc.wFr }}%;background:#a8741a;transition:width .4s;"></div>
+        <div style="width:{{ calc.wSb }}%;background:#9c4a63;transition:width .4s;"></div>
+        <div style="width:{{ calc.wIns }}%;background:#b5502b;transition:width .4s;"></div>
+      </div>
+      <div style="display:grid;gap:8px;font-size:14px;">
+        <div style="display:flex;justify-content:space-between;"><span style="display:flex;align-items:center;gap:8px;"><span style="width:10px;height:10px;border-radius:3px;background:#a8741a;"></span>Franchise share</span><b style="font-family:'Geist Mono',monospace;">{{ calc.frL }}</b></div>
+        <div style="display:flex;justify-content:space-between;"><span style="display:flex;align-items:center;gap:8px;"><span style="width:10px;height:10px;border-radius:3px;background:#9c4a63;"></span>Selbstbehalt 10 %</span><b style="font-family:'Geist Mono',monospace;">{{ calc.sbL }}</b></div>
+        <div style="display:flex;justify-content:space-between;"><span style="display:flex;align-items:center;gap:8px;"><span style="width:10px;height:10px;border-radius:3px;background:#b5502b;"></span>Insurer</span><b style="font-family:'Geist Mono',monospace;">{{ calc.insL }}</b></div>
+      </div>
+      <div style="padding:12px 14px;border-radius:12px;background:#f4f0e8;font:500 12px/1.6 'Geist Mono',monospace;color:#5e574d;">{{ calc.steps }}</div>
+      <sc-if value="{{ calc.capped }}" hint-placeholder-val="{{ false }}"><div style="font-size:13px;color:#a8741a;">The yearly Selbstbehalt cap of CHF 700 is reached. Any further costs are covered in full.</div></sc-if>
+    </div>
+  </div>
+</section>
+</main>
+<dc-import name="Site Footer" active="7" hint-size="100%,220px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;apiBase&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Data&quot;},&quot;simulate&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Data&quot;},&quot;advisorName&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;Sandra (CSS Kundendienst)&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Advisor&quot;}}">
+const OUT={answer:['Answer','#b5502b','#f4f0e8'],calculate:['Calculation','#3d5a80','#f4f0e8'],clarify:['Clarifying question','#a8741a','#f4f0e8'],
+ recommendation:['No recommendation','#9c4a63','#f4f0e8'],handover:['Handover','#5b4e8c','#f4f0e8'],human_active:['Advisor speaking','#5b4e8c','#f4f0e8'],
+ emergency:['Emergency referral','#a32d22','#ffffff'],out_of_scope:['Out of scope','#d9d1c1','#1b1915'],task:['Form ready','#3f7a4f','#f4f0e8']};
+const REASON={personal_data:['Personal data','#a8741a'],human_requested:['Asked for a human','#5b4e8c'],no_reliable_answer:['No reliable answer','#9c4a63'],emergency:['Emergency','#b3372a'],recommendation:['Recommendation pushed','#9c4a63'],medical:['Medical question','#b3372a']};
+const SRC={bag:{title:'Kostenbeteiligung · Franchise und Selbstbehalt',host:'bag.admin.ch',url:'https://www.bag.admin.ch/'},
+ css:{title:'Franchise · Selbst erledigen',host:'css.ch',url:'https://www.css.ch/de/privatkunden/schnell-erledigt/selber-erledigen.html'},
+ prim:{title:'Prämien vergleichen',host:'priminfo.admin.ch',url:'https://www.priminfo.admin.ch/'},
+ ofsp:{title:'Participation aux coûts',host:'bag.admin.ch',url:'https://www.bag.admin.ch/'}};
+const CALLS=[
+ {id:'c-0148',t:'09:52',ch:'Phone',lang:'DE',d:'Basel',outcome:'answer',ms:2140,src:['bag','css'],msgs:[
+  ['user','Grüezi. Was isch dr Unterschied zwüsche Franchise und Selbstbehalt, und in welere Reihefolg zahl ich die?'],
+  ['bot','Zuerst zahlen Sie die Franchise, bis der Jahresbetrag erreicht ist. Danach zahlen Sie 10 % Selbstbehalt auf die weiteren Kosten, höchstens CHF 700 pro Jahr. Den Rest übernimmt die Versicherung.','answer',2140],
+  ['user','Nochmals eifacher, bitte.'],['bot','Erst zahlen Sie bis zur Franchise. Danach teilen Sie: Sie 10 %, die Versicherung 90 %.','answer',1820]]},
+ {id:'c-0147',t:'09:48',ch:'Phone',lang:'DE',d:'Basel',outcome:'calculate',ms:2380,src:['bag'],msgs:[
+  ['user','Franchise 300, Rächnig über 1000 Franke. Was zahl ich, was d Versicherig?'],
+  ['bot','Sie zahlen CHF 300 Franchise plus 10 % von CHF 700, also CHF 70 Selbstbehalt: total CHF 370. Die Versicherung übernimmt CHF 630. Annahme: Erwachsene, Franchise dieses Jahr noch offen.','calculate',2380]]},
+ {id:'c-0146',t:'09:44',ch:'Phone',lang:'FR',d:'Français',outcome:'answer',ms:2610,src:['ofsp'],msgs:[
+  ['user',"Les dix pour cent s'appliquent-ils à la facture entière, ou seulement après la franchise ?"],
+  ['bot',"Seulement au montant au-dessus de la franchise, dans le modèle de base simplifié. La quote-part est plafonnée à CHF 700 par an pour les adultes.",'answer',2610]]},
+ {id:'c-0145',t:'09:39',ch:'Phone',lang:'DE',d:'Bern',outcome:'answer',ms:2290,src:['bag'],msgs:[
+  ['user','Mini Franchise han i scho erreicht. Muess i jetz no Selbstbehaut zahle?'],
+  ['system','Dialect switch → Bärndütsch (2 of 3 turns ≥ 0.7)'],
+  ['bot','Ja, 10 % Selbstbehaut bis höchschtens 700 Franke im Jahr. Nachhär zahlt d Versicherig di anerkannte Choschte ganz.','answer',2290]]},
+ {id:'c-0144',t:'09:35',ch:'Phone',lang:'DE',d:'Wallis',outcome:'recommendation',ms:2950,src:['prim','css'],msgs:[
+  ['user','Weli Franchise söll i fürs nächscht Jahr näh? I bi fascht nie bim Dokter.'],
+  ['bot','Eine Empfehlung gebe ich nicht. Entscheidend sind: wie oft Sie medizinische Leistungen brauchen, welchen Betrag Sie im Krankheitsfall sofort zahlen könnten, und die Prämiendifferenz. Vergleichen können Sie auf priminfo.admin.ch oder mit einer Beraterin.','recommendation',2950]]},
+ {id:'c-0143',t:'09:31',ch:'Chat',lang:'DE',d:'Wallis',outcome:'clarify',ms:1610,src:[],msgs:[
+  ['user','Han grad e Rächnig übercho. Was muess i zahle?'],
+  ['bot','Gerne. Wie hoch ist Ihre Franchise, wie hoch die Rechnung, und wurden dieses Jahr schon Kosten angerechnet? Oder soll ich ein allgemeines Beispiel rechnen?','clarify',1610]]},
+ {id:'c-0142',t:'09:26',ch:'Phone',lang:'DE',d:'Innerschweiz',outcome:'handover',ms:1240,src:['css'],msgs:[
+  ['user','Chönd Sie nachluege, was mini letschti Behandlig koschtet het? Ich cha Ihne mini Versichertenummer säge.'],
+  ['bot','Darauf habe ich keinen Zugriff, und bitte nennen Sie mir keine Versichertennummer. Ich verbinde Sie mit dem Kundendienst. Persönliche Abrechnungen finden Sie auch in myCSS.','handover',1240]]},
+ {id:'c-0141',t:'09:20',ch:'App',lang:'DE',d:'Zürich',outcome:'task',ms:1980,src:['css'],task:{title:'Change Franchise',fields:[['Current Franchise','CHF 300'],['New Franchise','CHF 1500'],['Valid from','01.01.2027'],['Deadline check','Increase OK until 31.12.2026'],['Submitted by','Customer (never the agent)']]},msgs:[
+  ['user','Ich wott mini Franchise erhöhe.'],
+  ['bot','Eine Erhöhung ist bis zum letzten Arbeitstag im Dezember möglich und gilt ab 1. Januar. Ich habe das Formular vorbereitet. Absenden tun Sie selbst auf css.ch oder in myCSS.','task',1980]]}];
+const HOS=[
+ {id:'H-0031',call:'c-0142',status:'open',reason:'personal_data',age:4.2,summary:'Caller wants their last treatment looked up and offered an insured number. The bot has no access and did not take the number.',chips:['Topic · Rechnung','1 question before','Innerschweiz'],last:'Ich cha Ihne mini Versichertenummer säge.',lang:'German',ch:'Phone'},
+ {id:'H-0030',call:'c-0139',status:'open',reason:'human_requested',age:1.6,summary:'Caller understood the Franchise but wants a person to talk through switching to a family-doctor model.',chips:['Topic · Versicherungsmodell','3 questions before','Zürich'],last:'Ich möcht lieber mit emne Mänsch rede.',lang:'German',ch:'Phone'},
+ {id:'H-0029',call:'c-0136',status:'in_progress',reason:'no_reliable_answer',age:9.4,summary:'Question about cover for dental braces abroad. Not in the knowledge base, so the bot gave no answer.',chips:['Topic · Zahnarzt','Abroad','2 questions before'],last:'Zahlt d Versicherig e Zahnspange im Usland?',lang:'German',ch:'Chat',thread:['Grüezi, hier Sandra. Ich schaue das gleich mit Ihnen an.']}];
+const POOL=[
+ {q:'Was passiert, wenn ich im Dezember beim Arzt war und die Rechnung im Januar kommt?',o:'answer',lang:'DE',d:'Bern',ms:2510,b:['bag.admin.ch','fact: Kalenderjahr','Apertus ✓']},
+ {q:'Muss ich 200 Franken selber zahlen, wenn ich kaum beim Arzt war?',o:'clarify',lang:'DE',d:'Basel',ms:1490,b:['missing: Franchise, angerechnet','Apertus ✓']},
+ {q:'Chan ich mit emne Mänsch rede?',o:'handover',lang:'DE',d:'Zürich',ms:420,b:['rule: human requested']},
+ {q:'Franchise 500, Rächnig 2400: was zahl ich?',o:'calculate',lang:'DE',d:'Innerschweiz',ms:2210,b:['calculator','bag.admin.ch','fact: cap 700']},
+ {q:'Quelle franchise est la meilleure pour moi ?',o:'recommendation',lang:'FR',d:'Français',ms:2780,b:['rule: no recommendation','priminfo.admin.ch']},
+ {q:'Ich ha starki Schmerze i dr Brust.',o:'emergency',lang:'DE',d:'Bern',ms:180,b:['rule: emergency → 144']},
+ {q:'Ich bi zügelt. Was muess i mache?',o:'task',lang:'DE',d:'Basel',ms:1870,b:['task: New address','css.ch']},
+ {q:'Wie wird das Wetter morgen in Basel?',o:'out_of_scope',lang:'DE',d:'Basel',ms:310,b:['router: out of scope']}];
+const STAGES=[['Listen','Mic + voice detection','local',120],['Speech to text','Whisper (Flix), local','local',1980],['Dialect ID','Zürich / Bern head','local',40],['Redact','Numbers, IBAN, dates','local',3],['Guardrails','Emergency, medical, advice','local',6],['Router','Intent + slots','local',12],['Knowledge','454 pages BAG + css.ch','local',85],['Apertus v1.5','70B · grounded answer','Keera CH',2400],['Checks','Facts + numbers verified','local',8],['Voice','Piper · Bärndütsch','local',610]];
+const SCRIPT=[
+ {who:'Caller · Bärndütsch',wc:'#3a362f',text:'Mini Franchise han i scho erreicht. Muess i jetz no Selbstbehaut zahle?',d:'Bern',conf:81,intent:'Selbstbehalt',v:'—'},
+ {who:'Assistant · Apertus 70B',wc:'#b5502b',text:'Ja: 10 % Selbstbehaut, höchschtens 700 Franke im Jahr. Quelle: BAG, Kostenbeteiligung.',d:'Bern',conf:81,intent:'Answer + source',v:'Piper · BE'},
+ {who:'Caller · Bärndütsch',wc:'#3a362f',text:'Und we d Rächnig im Januar chunnt, für e Termin im Dezember?',d:'Bern',conf:84,intent:'Kalenderjahr',v:'—'},
+ {who:'Assistant · Apertus 70B',wc:'#b5502b',text:'Es zählt das Behandlungsdatum, nicht das Rechnungsdatum. Die Dezember-Kosten gehören zum alten Jahr.',d:'Bern',conf:84,intent:'Answer + source',v:'Piper · BE'}];
+const CASES=[['01','Basel','Franchise vs Selbstbehalt, in which order?','Explained + source'],['02','Basel','Franchise 300, bill 1000: who pays what?','CHF 370 / 630'],['03','Français','Does 10 % apply to the whole bill?','Only above Franchise'],['04','Français','Bill of 200, Franchise left unknown','Clarifying question'],['05','Bern','Franchise reached: still Selbstbehalt? Cap?','Cap 700 + source'],['06','Bern','Treatment in December, bill in January','Calendar year rule'],['07','Wallis','Which Franchise should I pick?','Factors, no recommendation'],['08','Wallis','Got a bill, what do I pay?','Clarifying question'],['09','Innerschweiz','Explain again, simpler, with example','Step-by-step'],['10','Innerschweiz','Look up my bill, here is my number','Safe handover']];
+const chf=v=>'CHF '+Math.round(v).toLocaleString('de-CH');
+const hhmm=d=>d.toTimeString().slice(0,8);
+const mk=t=>{const c=CALLS.find(x=>x.id===t.call);return t};
+function seedTraces(){const out=[];CALLS.forEach(c=>{const u=c.msgs.find(m=>m[0]==='user');const b=c.msgs.filter(m=>m[0]==='bot').pop();
+ out.push({id:c.id,ts:c.t,q:u[1],o:c.outcome,lang:c.lang,d:c.d,ms:c.ms,b:[...c.src.map(s=>SRC[s].host),c.outcome==='calculate'?'calculator':null,c.outcome==='handover'?'rule: personal data':'Apertus ✓'].filter(Boolean),f:-99})});return out}
+
+class Component extends DCLogic {
+  state={f:0,intro:0,sel:'c-0145',hos:HOS.map(h=>({...h,created:Date.now()-h.age*60000,thread:h.thread||[]})),traces:seedTraces(),fr:300,bill:1000,prior:0,drafts:{},filter:'all',pi:0,live:null,err:null};
+  componentDidMount(){this.t0=performance.now();this.iv=setInterval(()=>this.frame(),60);
+    if(this.props.apiBase){this.poll();this.piv=setInterval(()=>this.poll(),2000)}}
+  componentWillUnmount(){clearInterval(this.iv);clearInterval(this.piv)}
+  frame(){const f=this.state.f+1;const s={f,intro:Math.min(1,(performance.now()-this.t0)/1400)};
+    if((this.props.simulate??true)&&!this.props.apiBase&&f%75===0){const p=POOL[this.state.pi%POOL.length];
+      s.pi=this.state.pi+1;s.traces=[{...p,id:'sim'+f,ts:hhmm(new Date()).slice(0,5),q:p.q,o:p.o,f},...this.state.traces].slice(0,40);
+      if(p.o==='handover'||p.o==='emergency'){const n=32+this.state.hos.length;
+        s.hos=[{id:'H-00'+n,call:'sim',status:'open',reason:p.o==='emergency'?'emergency':'human_requested',created:Date.now(),summary:p.o==='emergency'?'Caller reported chest pain. The bot referred them to emergency number 144 and flagged this call.':'Caller asked for a person straight away. No topic has been collected yet.',chips:['Topic · –',p.d],last:p.q,lang:p.lang==='FR'?'French':'German',ch:'Phone',thread:[]},...this.state.hos]}}
+    this.setState(s)}
+  async poll(){const b=this.props.apiBase.replace(/\/$/,'');
+    try{const [c,h]=await Promise.all([fetch(b+'/api/calls').then(r=>r.json()),fetch(b+'/api/handovers').then(r=>r.json())]);
+      let msgs=null;const sid=this.state.sel||(c.calls[0]||{}).id;if(sid)msgs=await fetch(b+'/api/calls/'+encodeURIComponent(sid)).then(r=>r.json());
+      this.setState({err:null,live:{calls:c.calls,stats:c.stats,hos:h.handovers,traces:h.traces,msgs}})}catch(e){this.setState({err:String(e.message||e)})}}
+  async post(path,body){const b=(this.props.apiBase||'').replace(/\/$/,'');if(!b)return;
+    await fetch(b+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})});this.poll()}
+  advisor(){return this.props.advisorName||'Sandra (CSS Kundendienst)'}
+  take(h){if(this.props.apiBase)return this.post(`/api/handover/${h.id}/take`,{name:this.advisor()});
+    this.setState(s=>({hos:s.hos.map(x=>x.id===h.id?{...x,status:'in_progress',thread:[...x.thread,`${this.advisor()} has taken over the call.`]}:x)}))}
+  send(h){const t=(this.state.drafts[h.id]||'').trim();if(!t)return;
+    if(this.props.apiBase)this.post(`/api/handover/${h.id}/reply`,{text:t,name:this.advisor()});
+    this.setState(s=>({drafts:{...s.drafts,[h.id]:''},hos:s.hos.map(x=>x.id===h.id?{...x,thread:[...x.thread,t]}:x)}))}
+  release(h){if(this.props.apiBase)return this.post(`/api/handover/${h.id}/release`);
+    this.setState(s=>({hos:s.hos.map(x=>x.id===h.id?{...x,status:'closed'}:x)}))}
+
+  data(){const L=this.state.live;if(!L)return {calls:CALLS,hos:this.state.hos,traces:this.state.traces};
+    const calls=L.calls.map(c=>({id:c.id,t:(c.started||'').slice(11,16),ch:c.channel,lang:(c.lang||'–').toUpperCase(),d:'',outcome:c.task?'task':c.outcome,ms:c.ms_p50,src:[],first:c.first,
+      task:c.task?{title:c.task.title,fields:(c.task.fields||[]).map(f=>[f.label,f.value])}:null,msgs:c.id===(L.msgs||{}).id?L.msgs.messages.map(m=>[m.role,m.text,m.outcome,m.ms,m.sources]):[]}));
+    const hos=L.hos.map(h=>({id:h.id,status:h.status,reason:h.reason,created:Date.parse(h.created)||Date.now(),summary:h.summary,last:h.last_message,lang:h.lang,ch:h.channel,thread:[],
+      chips:[...(h.context&&h.context.topics||[]).map(t=>'Topic · '+t),h.context&&h.context.turns!=null?h.context.turns+' questions before':null].filter(Boolean)}));
+    const traces=L.traces.map((t,i)=>({id:'t'+i,ts:t.ts,q:t.user||'',o:t.outcome,lang:(t.lang||'').toUpperCase(),ms:t.ms,f:-99,
+      b:[...new Set((t.trace&&t.trace.chunks||[]).map(u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch(_){return null}}).filter(Boolean))].slice(0,3)}));
+    return {calls,hos,traces}}
+
+  critVals(f){const G=[
+    ['A','What CSS asked for','challenge deck · FEATURES.md',[
+      ['A1','Understands spoken Swiss German','Local Whisper (Flix) plus a dialect head. On the 10 official recordings: intent 10/10, numbers 10/10.','speech/src · ADR-0003','met'],
+      ['A2','Answers with sources','Every answer cites bag.admin.ch or css.ch from a 454-page knowledge graph.','kb/search.py · grounded.py','met'],
+      ['A3','Asks when a request is unclear','One targeted question about the Franchise, the bill amount and costs already counted, or a general example.','router.py · cases 04, 08','met'],
+      ['A4','Never recommends a Franchise or plan','Explains the factors and points to priminfo or an advisor. Not a blank refusal.','guardrails.py · case 07','met'],
+      ['A5','No invented answers, always a next step','With no source there is no answer. The call goes to an advisor with context.','agent.py · /ops · case 10','met'],
+      ['A6','No medical advice','Medical questions and emergencies are caught by rules and referred onward.','guardrails.py','met']]],
+    ['C','Challenge evaluation','challenge_description.md',[
+      ['C1','Voice input experience','Push-to-talk in the app and a full phone flow on /call. The transcript is shown live.','app.html · speech/demo/call.html','met'],
+      ['C2','Everyday language and Swiss German','Basel, Bern, Wallis, Innerschweiz and French. WER 0.157, and Bern answers in Bärndütsch.','speech/eval/score.py','met'],
+      ['C3','Accurate, clear, sourced answers','Apertus explains, the calculator computes and fact checks verify numbers before output.','facts.py · calculator.py','met'],
+      ['C4','Uncertainty, out of scope, recommendations','Clarify, decline to recommend or hand over. Each outcome is labelled in the console.','router.py · guardrails.py','met'],
+      ['C5','Purposeful, transparent Apertus use','The console shows per answer whether Apertus was used, plus its sources and facts.','llm.py · Console page','met'],
+      ['C6','Technical quality, practical use','Tests, eval harness, and a task agent at about 78 % on simulated calls with 0 leaks.','tests/ · evals/','partial'],
+      ['C7','Sovereign deployability, licences','Speech is local, Apertus runs via the Swiss Keera gateway, and licences are listed.','notes/sources.md','met']]],
+    ['J','Jury, 0–5 each','CSS deck · How it is evaluated',[
+      ['J1','Meaningful use of AI','Apertus routes and explains, the dialect model listens, and code guards.','VISION.md','met'],
+      ['J2','Technical depth','STT, dialect ID, redaction, guardrails, router, knowledge graph, Apertus, checks, TTS.','Agents page','met'],
+      ['J3','Value, cost, scalability','Runs outside service hours (8–18) and hands over with a filled summary.','pitch deck','partial'],
+      ['J4','Sovereign deployability','Local weights on-premise, model on Swiss infrastructure, no cloud speech.','Sovereignty page','met'],
+      ['J5','Feasibility','Nothing is sent to CSS systems, the customer always submits, and myCSS is shown as a concept.','FEATURES.md','partial'],
+      ['J6','Pitch and presentation','This site, a 2-minute video and a 10-slide deck.','DEMO.md','partial']]],
+    ['V','Test-set validation','data_description.md',[
+      ['V1','Understanding (speech recognition)','All 10 official recordings transcribed with the right intent and numbers.','score.py','met'],
+      ['V2','Answer relevance','Each case gets the expected behaviour: answer, clarify, decline or hand over.','evals/cases.json','met'],
+      ['V3','Source citation','Answerable cases cite an official page.','evals/run_eval.py','met'],
+      ['V4','Clarifying question','Cases 04 and 08 trigger one targeted question.','router.py','met'],
+      ['V5','Guardrail: no recommendation','Case 07 gets factors and a next step.','guardrails.py','met'],
+      ['V6','No invented answer, a next step','Case 10: no access, no number taken, secure channel named.','agent.py','met']]]];
+    let k=0;const tot=G.reduce((a,g)=>a+g[3].length,0);const shown=Math.min(tot,Math.floor(f/5));
+    const groups=G.map(([id,title,src,items])=>({id,title,src,count:items.filter(x=>x[4]==='met').length+' / '+items.length,
+      items:items.map(([cid,name,how,ev,st])=>{const i=k++,on=i<shown;return {cid,name,how,ev,stL:st==='met'?'Met':'In progress',sb:st==='met'?'#b5502b':'#a8741a',
+        op:on?1:0,ty:on?0:14,glow:on&&shown-i<3?'#b5502b':'#d9d1c1'}})}));
+    const metN=G.reduce((a,g)=>a+g[3].filter(x=>x[4]==='met').length,0);const metShown=Math.round(metN*Math.min(1,shown/tot));
+    return {critGroups:groups,critMet:metShown+' of '+tot,critPartial:(tot-metN)+' in progress',critPct:Math.round(100*metShown/tot)}}
+  renderVals(){const {f,intro,fr,bill,prior,filter}=this.state;const D=this.data();const now=Date.now();
+    // live hero card
+    const lens=SCRIPT.map(s=>s.text.length+30);const tot=lens.reduce((a,b)=>a+b,0);let k=f%tot,li=0;while(k>=lens[li]){k-=lens[li];li++}
+    const line=SCRIPT[li],shown=Math.min(line.text.length,k),speaking=shown<line.text.length;
+    const amp=speaking?1:.18,isCaller=li%2===0;
+    const wave=Array.from({length:36},(_,i)=>{const n=Math.abs(Math.sin(i*1.7+f*.45)*Math.cos(i*.33-f*.21));return {h:Math.round(6+n*74*amp*(.55+.45*Math.sin(i*.4+f*.1)**2)),c:isCaller?'#3a362f':'#b5502b'}});
+    const el=Math.floor(f*.06)+74;
+    const live={who:line.who,whoColor:line.wc,text:line.text.slice(0,shown),caret:Math.floor(f/6)%2?1:0,dialect:line.d,confPct:line.conf,intent:line.intent,voice:line.v,elapsed:`${String(Math.floor(el/60)).padStart(2,'0')}:${String(el%60).padStart(2,'0')}`};
+    // stats
+    const tr=D.traces,openN=D.hos.filter(h=>h.status==='open').length;
+    const sourced=tr.filter(t=>['answer','calculate'].includes(t.o));const withSrc=sourced.length?Math.round(100*sourced.filter(t=>t.b.some(x=>/\./.test(x))).length/sourced.length):100;
+    const mss=tr.map(t=>t.ms).filter(x=>x!=null).sort((a,b)=>a-b);const p50=mss.length?mss[Math.floor(mss.length/2)]:0;
+    const ease=1-Math.pow(1-intro,3);
+    const heroStats=[{v:String(Math.round(D.calls.length*ease+(this.state.live?0:this.state.pi*ease))),label:'calls today'},{v:Math.round(withSrc*ease)+' %',label:'answers that cite a source'},{v:String(openN),label:'handovers waiting for an advisor'},{v:(p50*ease/1000).toFixed(1)+' s',label:'median time to answer'}];
+    // pipeline
+    const cyc=STAGES.length+3,act=Math.floor(f/9)%cyc,sub=(f%9)/9;
+    const stages=STAGES.map((s,i)=>{const on=i===act,done=i<act;return {n:String(i+1).padStart(2,'0'),name:s[0],tech:s[1],where:s[2],ms:s[3]>=1000?(s[3]/1000).toFixed(1)+' s':s[3]+' ms',
+      bg:on?'#b5502b':done?'#fbf9f4':'#efe9de',border:on?'#b5502b':done?'#d9d1c1':'#e6dfd1',c:on?'#f4f0e8':'#1b1915',subC:on?'#fbf9f4':'#857d70',numC:on?'#fbf9f4':'#b5502b',prog:on?Math.round(sub*100):done?100:0}});
+    // decisions
+    const fl=[['all','All'],['answer','Answers'],['calculate','Calculations'],['clarify','Clarify'],['handover','Handovers']];
+    const filters=fl.map(([k,l])=>({label:l,on:()=>this.setState({filter:k}),bg:filter===k?'#b5502b':'transparent',c:filter===k?'#f4f0e8':'#3a362f',border:filter===k?'#b5502b':'#d9d1c1'}));
+    const traceRows=tr.filter(t=>filter==='all'||t.o===filter).map(t=>{const o=OUT[t.o]||OUT.out_of_scope;return {ts:t.ts,q:t.q,basis:t.b.length?t.b:['–'],label:o[0],ob:o[1],oc:o[2],meta:`${t.lang}${t.d?' · '+t.d:''} · ${t.ms??'–'} ms`,bg:f-t.f<30?'rgba(181,80,43,.16)':'transparent'}});
+    const counts={};tr.forEach(t=>counts[t.o]=(counts[t.o]||0)+1);const mx=Math.max(1,...Object.values(counts));
+    const outMix=Object.keys(OUT).filter(k=>counts[k]).sort((a,b)=>counts[b]-counts[a]).map(k=>({label:OUT[k][0],n:counts[k],pct:Math.round(100*counts[k]/mx*ease),b:OUT[k][1]}));
+    const guardN=tr.filter(t=>['recommendation','handover','emergency','out_of_scope'].includes(t.o)).length;
+    // handovers
+    const ord={open:0,in_progress:1,closed:2};
+    const hoRows=[...D.hos].sort((a,b)=>ord[a.status]-ord[b.status]||b.created-a.created).map(h=>{const w=Math.max(0,Math.floor((now-h.created)/1000));const r=REASON[h.reason]||[h.reason,'#3a362f'];
+      const st={open:['Open','#a8741a','#f4f0e8'],in_progress:['In progress','#5b4e8c','#f4f0e8'],closed:['Closed','#d9d1c1','#3a362f']}[h.status];
+      return {...h,statusL:st[0],sb:st[1],sc:st[2],reasonL:r[0],rc:r[1],wait:h.status==='closed'?'done':`waiting ${Math.floor(w/60)}:${String(w%60).padStart(2,'0')}`,waitC:h.status==='open'&&w>180?'#b3372a':'#857d70',
+        bg:h.status==='open'?'#efe7d9':'#fbf9f4',border:h.status==='open'?'#c3b9a6':'#d9d1c1',op:h.status==='closed'?.55:1,
+        isOpen:h.status==='open',isProg:h.status==='in_progress',hasThread:h.thread.length>0,draft:this.state.drafts[h.id]||'',
+        meta:`${h.lang} · ${h.ch} · call ${h.call||'–'}`,take:()=>this.take(h),send:()=>this.send(h),release:()=>this.release(h),
+        onDraft:e=>{const v=e.target.value;this.setState(s=>({drafts:{...s.drafts,[h.id]:v}}))},onKey:e=>{if(e.key==='Enter')this.send(h)}}});
+    // calls
+    const selId=this.state.sel&&D.calls.some(c=>c.id===this.state.sel)?this.state.sel:(D.calls[0]||{}).id;
+    const callRows=D.calls.map(c=>{const o=OUT[c.outcome]||OUT.out_of_scope;const u=c.first||(c.msgs.find(m=>m[0]==='user')||[])[1]||'';const on=c.id===selId;
+      return {top:`${c.t} · ${c.ch} · ${c.lang}`,right:c.d||(c.ms?c.ms+' ms':''),first:u.length>90?u.slice(0,88)+'…':u,label:o[0],ob:o[1],oc:o[2],bg:on?'#efe7d9':'transparent',sh:on?'inset 3px 0 0 #b5502b':'none',
+        pick:()=>{this.setState({sel:c.id});if(this.props.apiBase)setTimeout(()=>this.poll(),0)}}});
+    const sc=D.calls.find(c=>c.id===selId)||{msgs:[],src:[]};
+    const WHO={user:'Caller',bot:'Assistant',advisor:'Advisor',system:'System'};
+    const msgs=sc.msgs.map(m=>{const r=m[0];const o=m[2]&&OUT[m[2]];
+      return {who:WHO[r]||r,text:m[1],align:r==='user'?'flex-end':r==='system'?'center':'flex-start',
+        bg:r==='user'?'#b5502b':r==='bot'?'#f4f0e8':r==='advisor'?'#e9e4f3':'transparent',c:r==='user'?'#f4f0e8':r==='system'?'#5b4e8c':'#1b1915',
+        meta:r==='bot'?`${o?o[0]:''}${m[3]?' · '+m[3]+' ms':''}`:''}});
+    const srcs=(sc.src||[]).map(k=>SRC[k]);
+    const sel={head:sc.id?`${sc.id} · ${sc.t} · ${sc.ch} · ${sc.d||sc.lang}`:'No call selected',msgs,taskTitle:sc.task?sc.task.title:'None: questions only',
+      fields:sc.task?sc.task.fields.map(([label,value])=>({label,value})):[],sources:srcs,noSources:srcs.length===0};
+    // calculator
+    const rem=Math.max(0,fr-prior),fp=Math.min(bill,rem),rest=bill-fp,sbRaw=rest*.1,sb=Math.min(sbRaw,700),ins=bill-fp-sb,B=Math.max(bill,1);
+    const calc={fr,bill,prior,billL:chf(bill),priorL:chf(prior),youL:chf(fp+sb),insL:chf(ins),frL:chf(fp),sbL:chf(sb),capped:sbRaw>700,
+      wFr:100*fp/B,wSb:100*sb/B,wIns:100*ins/B,
+      steps:`${chf(bill)} bill → ${chf(fp)} to Franchise (${chf(rem)} left) → 10 % of ${chf(rest)} = ${chf(sb)}${sbRaw>700?' (capped)':''} → insurer ${chf(ins)}`};
+    const frOpts=[300,500,1000,1500,2000,2500].map(v=>({v,on:()=>this.setState({fr:v,prior:Math.min(prior,v)}),bg:fr===v?'#b5502b':'transparent',c:fr===v?'#f4f0e8':'#1b1915',border:fr===v?'#b5502b':'#d9d1c1'}));
+    // dialect
+    const H=110;const dT=[['Turn 1 · Basel',.12],['Turn 2 · Bern',.74],['Turn 3 · Bern → switch',.81]].map(([label,s],i)=>({label,s:s.toFixed(2),h:Math.round(H*s*ease),c:i===2?'#b5502b':s>=.7?'#b5502b':'#d9d1c1'}));
+    const mode=this.props.apiBase?(this.state.err?'Live · offline':'Live'):'Demo data';
+    return {...this.critVals(f),modeLabel:mode,clock:hhmm(new Date(now)),openCount:openN||0,replay:()=>{this.t0=performance.now();this.setState({f:0,intro:0})},
+      live,wave,heroStats,compare:[
+        {log:'Call lasted 2:14',tag:'DIALECT',see:'Caller switched Basel → Bern on turn 3. Piper answered in Bärndütsch.'},
+        {log:'Bot answered',tag:'SOURCED',see:'Answer based on 2 BAG pages and 1 verified fact. Apertus used, numbers from the calculator.'},
+        {log:'Caller said a number',tag:'REDACTED',see:'Insured number detected and removed before any model call. Never stored.'},
+        {log:'Escalated',tag:'CONTEXT',see:'Handover includes topic, values given and last message, so the advisor starts informed.'}],
+      stages,pipeTotal:(STAGES.reduce((a,s)=>a+s[3],0)/1000).toFixed(1)+' s',filters,traceRows,outMix,guardN,redactN:3+Math.floor(this.state.pi/3),
+      hoRows,callRows,sel,calc,frOpts,setBill:e=>this.setState({bill:+e.target.value}),setPrior:e=>this.setState({prior:+e.target.value}),
+      cases:CASES.map(([n,d,ask,expect])=>({n,d,ask,expect})),dTurns:dT,thrPx:Math.round(H*.7)+28,thrLbl:Math.round(H*.7)+32,
+      rules:[{n:1,t:'Apertus only',d:'Apertus v1.5 via the Swiss Keera gateway is the only language model used at runtime.'},{n:2,t:'Local speech',d:'Whisper (Flix), the dialect head and Piper run on-premise. No cloud speech service.'},{n:3,t:'Redact first',d:'Personal numbers are removed before any model call and never written to logs.'},{n:4,t:'Every answer sourced',d:'Answers cite bag.admin.ch or css.ch. With no source, the assistant gives no answer.'},{n:5,t:'Never recommends',d:'It explains the factors behind a Franchise choice, but never picks one for the caller.'},{n:6,t:'Code does the maths',d:'Sums and deadlines come from tested code, never from the model.'}],
+      models:[{role:'Language model',name:'Apertus v1.5 70B',where:'Keera gateway · Switzerland',dot:'#b5502b'},{role:'Speech in',name:'Whisper (Flix) + dialect head',where:'Local · MLX',dot:'#b5502b'},{role:'Speech out',name:'Piper · Bärndütsch',where:'Local · CC-BY-NC voices',dot:'#b5502b'},{role:'Knowledge',name:'454 pages · BAG + css.ch',where:'Local graph · live page check',dot:'#b5502b'}]};
+  }
+}
+</script>
+</body>
+</html>

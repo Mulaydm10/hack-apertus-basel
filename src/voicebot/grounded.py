@@ -172,6 +172,11 @@ HEDGE = re.compile(r"noch nicht in kraft|parlament (muss|entscheidet|wird)|entsc
 PROPOSAL = re.compile(r"botschaft|vernehmlassung|vorlage|entwurf|dispatch|draft|consultation|projet de loi")
 
 
+# the checker only has to COPY a passage; code then verifies the passage is really in the source (_found), so a
+# smaller model can only drop a sentence, never let an unsupported one through: use the fast 8B for it
+EVIDENCE_MODEL = __import__("os").environ.get("EVIDENCE_MODEL", "apertus-v1-5-8b")
+
+
 def evidence_gate(a: str, hits: list[dict]) -> dict:
     """Every sentence must be backed by a passage that code finds in the cited source; unbacked sentences go."""
     proposal = any(PROPOSAL.search(_ascii(h["text"])) for h in hits)
@@ -179,26 +184,22 @@ def evidence_gate(a: str, hits: list[dict]) -> dict:
     if not sents:
         return {"answer": a, "kept": 0, "dropped": []}
     src = "\n".join(f"[{i + 1}] {h['text'][:SRC_CHARS]}" for i, h in enumerate(hits))
-    obj, meta = llm.chat_json(EVIDENCE.format(src=src, sents="\n".join(f"{i + 1}. {x}" for i, x in enumerate(sents))),
-                              max_tokens=900)
-    claims = {}
-    for c in (obj or {}).get("claims", []) if isinstance(obj, dict) else []:
-        try:
-            claims[int(c.get("n"))] = c
-        except (TypeError, ValueError):
-            continue
-    # one retry, only for sentences the checker gave no evidence for (a single sloppy checker call is common)
-    missing = [i for i in range(1, len(sents) + 1) if not str((claims.get(i) or {}).get("evidence") or "").strip()]
-    if missing and isinstance(obj, dict):
-        obj2, _ = llm.chat_json(EVIDENCE.format(src=src, sents="\n".join(f"{i}. {sents[i - 1]}" for i in missing)),
-                                max_tokens=600)
-        for c in (obj2 or {}).get("claims", []) if isinstance(obj2, dict) else []:
-            try:
-                n = int(c.get("n"))
-            except (TypeError, ValueError):
-                continue
-            if n in missing and str(c.get("evidence") or "").strip():
-                claims[n] = c
+    # one short checker call per sentence, all at once: same check, but no single long "copy every passage" reply
+    from concurrent.futures import ThreadPoolExecutor
+
+    def one(n):
+        for _ in range(2):   # one retry when the checker gives no evidence (a single sloppy call is common)
+            o, _m = llm.chat_json(EVIDENCE.format(src=src, sents=f"{n}. {sents[n - 1]}"), max_tokens=260, model=EVIDENCE_MODEL)
+            for c in (o or {}).get("claims", []) if isinstance(o, dict) else []:
+                if str(c.get("evidence") or "").strip():
+                    return o, {**c, "n": n}
+            if not isinstance(o, dict):
+                return None, None
+        return o, None
+    with ThreadPoolExecutor(min(6, len(sents))) as ex:
+        res = list(ex.map(one, range(1, len(sents) + 1)))
+    obj = next((o for o, _ in res if isinstance(o, dict)), None)
+    claims = {c["n"]: c for _, c in res if c}
     keep, dropped = [], []
     for i, x in enumerate(sents, 1):
         c = claims.get(i) or {}

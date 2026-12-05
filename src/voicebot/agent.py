@@ -172,6 +172,11 @@ def calc_reply(r: dict, lang: str, sid: str, text: str) -> Reply:
     if s.get("child") and s.get("franchise") is None:
         s["franchise"] = 0.0  # BAG: children have no ordinary deductible (an optional one would have been named)
         s.setdefault("franchise_used", 0.0)
+    # a franchise that does not exist (e.g. "3,5 Franken", a misheard 300) is never calculated with: ask again
+    legal = tasks.CHILD_FR if s.get("child") else tasks.ADULT_FR
+    if s.get("franchise") is not None and float(s["franchise"]) not in [float(x) for x in legal] and not s.get("franchise_used"):
+        s["franchise"] = None
+        r["merged"].pop("franchise", None)
     amount, franchise = s.get("amount"), s.get("franchise")
 
     if s.get("franchise_exhausted") and amount is None:
@@ -603,6 +608,9 @@ THANKS_REPLY = {"de": "Gern geschehen. Kann ich sonst noch helfen?", "fr": "Avec
                 "en": "You're welcome. Anything else I can help with?", "it": "Prego. Posso aiutarla in altro?"}
 
 
+OWN_ANSWER = {"pause_insurance", "civil_status", "death"}
+
+
 def turn(text: str, sid: str | None = None) -> dict:
     sid = sid or uuid.uuid4().hex[:10]
     if sid not in SESSIONS:  # another serverless instance may have had the earlier turns
@@ -612,6 +620,8 @@ def turn(text: str, sid: str | None = None) -> dict:
             SESSIONS[sid] = saved
     st = SESSIONS.setdefault(sid, {"slots": {}, "history": [], "topics": set(), "lang": None})
     t0 = time.time()
+    # speech-recognition slips that change the meaning: "mein Fonds (ist) 300 Franken" is the franchise
+    text = re.sub(r"(?i)\b(mein|meine|die|ihre)\s+fonds?\b(?=[^.?!]{0,30}\d)", r"\1 Franchise", text)
     r = route(text, {"slots": st["slots"], "lang": st.get("lang") or "de", "last_outcome": st.get("last_outcome")})
     lang = r["lang"] if (st.get("lang") is None or len(text.split()) > 6) else st["lang"]
     st["lang"] = lang  # short turns ("Et pour un enfant ?") keep the caller's language: detection is unreliable on few words
@@ -743,6 +753,11 @@ def turn(text: str, sid: str | None = None) -> dict:
                          "it": "Non posso aiutarla su questo. Rispondo a domande sull'assicurazione malattie."}[lang], "out_of_scope", lang)
         else:
             rep = explain_reply(qtext, r, lang, sid)
+    # a rules question about a life event we also handle as a task: the task's own verified CSS text answers it
+    # (the knowledge search drifts to neighbouring topics, e.g. "RS" -> stays abroad)
+    if st.get("offer") in OWN_ANSWER and routed and not task_card and not g["block"] and rep.outcome in ("answer", "out_of_scope", "handover"):
+        rep = Reply(tasks.NAV[st["offer"]][lang], "answer", lang)
+        rep.sources = [{"title": tasks.TASKS[st["offer"]]["title"][lang], "url": tasks.TASKS[st["offer"]]["url"], "kind": "css"}]
     if st.get("offer") and routed and not task_card and not g["block"] and (
             rep.outcome == "out_of_scope" or (rep.outcome == "handover" and (rep.handover or {}).get("reason") == "no_reliable_answer")):
         off = st.pop("offer")

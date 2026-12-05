@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<footer style="border-top:1px solid #e6dfd1;margin-top:96px;">
+  <div style="max-width:1280px;margin:0 auto;padding:28px clamp(18px,4vw,40px) 34px;display:grid;gap:26px;">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px;">
+      <sc-if value="{{ hasPrev }}" hint-placeholder-val="{{ true }}">
+        <a href="{{ prev.href }}" style="display:block;padding:20px 22px;border-radius:18px;border:1px solid #d9d1c1;color:#1b1915;text-decoration:none;transition:background .2s,border-color .2s;" style-hover="background:#fbf9f4;border-color:#c3b9a6;">
+          <div style="font:500 11px/1 'Geist Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:#857d70;">← Previous · {{ prev.n }}</div>
+          <div style="margin-top:10px;font:600 22px/1.1 'Geist',sans-serif;letter-spacing:-.02em;">{{ prev.label }}</div>
+        </a>
+      </sc-if>
+      <sc-if value="{{ hasNext }}" hint-placeholder-val="{{ true }}">
+        <a href="{{ next.href }}" style="display:block;padding:20px 22px;border-radius:18px;background:#b5502b;color:#f4f0e8;text-decoration:none;text-align:right;grid-column:-2/-1;transition:background .2s;" style-hover="background:#9c4322;">
+          <div style="font:500 11px/1 'Geist Mono',monospace;letter-spacing:.08em;text-transform:uppercase;">Next · {{ next.n }} →</div>
+          <div style="margin-top:10px;font:600 22px/1.1 'Geist',sans-serif;letter-spacing:-.02em;">{{ next.label }}</div>
+        </a>
+      </sc-if>
+    </div>
+    <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:center;font:500 12px 'Geist Mono',monospace;color:#857d70;">
+      <span style="color:#1b1915;">Voice Guide · Team No Idea</span><span>Apertus v1.5 only · no customer data stored</span>
+      <nav style="margin-left:auto;display:flex;gap:14px;flex-wrap:wrap;">
+        <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="8">
+          <a href="{{ t.href }}" style="color:{{ t.c }};text-decoration:none;" style-hover="color:#1b1915;">{{ t.label }}</a>
+        </sc-for>
+      </nav>
+    </div>
+  </div>
+</footer>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:240},&quot;active&quot;:{&quot;editor&quot;:&quot;int&quot;,&quot;default&quot;:0,&quot;tsType&quot;:&quot;number&quot;,&quot;min&quot;:0,&quot;max&quot;:7}}">
+const PAGES=[['Overview','Voice Guide'],['Problem','VG 01 Problem'],['Phone app','VG 02 Phone App'],['Extension','VG 03 Extension'],['Agents','VG 04 Agents'],['Knowledge','VG 05 Knowledge'],['Console','VG 06 Console'],['Criteria','VG 07 Criteria'],['Sovereignty','VG 08 Sovereignty'],['Go-to-market','VG 09 Business']];
+const P=(i)=>({n:String(i).padStart(2,'0'),label:PAGES[i][0],href:encodeURI(PAGES[i][1]+'.dc.html')});
+class Component extends DCLogic {
+  renderVals(){const a=+(this.props.active??0);
+    return {hasPrev:a>0,hasNext:a<PAGES.length-1,prev:a>0?P(a-1):P(0),next:a<PAGES.length-1?P(a+1):P(0),
+      tabs:PAGES.map((p,i)=>({...P(i),c:i===a?'#b5502b':'#857d70'}))};
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f4f0e8;color:#1b1915;font-family:'Geist',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:#b5502b;text-decoration:none}a:hover{color:#3a362f}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="min-height:100vh;background:#f4f0e8;">
+<dc-import name="Site Nav" active="1" hint-size="100%,58px"></dc-import>
+<main style="max-width:1280px;margin:0 auto;padding:0 clamp(18px,4vw,40px);">
+
+<section data-screen-label="01 Problem" style="padding:72px 0 8px;">
+  <div style="display:flex;align-items:center;gap:12px;font:500 12px/1 'Geist Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#b5502b;"><span>01 · The problem</span><span style="width:28px;height:1px;background:#b5502b;"></span><span style="color:#857d70;">Voice Guide · 01 / 09</span></div>
+  <h1 style="margin:22px 0 16px;font:400 clamp(40px,5.6vw,72px)/1 'Instrument Serif',Georgia,serif;letter-spacing:-.012em;max-width:1000px;text-wrap:balance;">Lea's first bill arrives at 9 pm. The words on it don't help.</h1>
+</section>
+<dc-import name="Explainer" kind="problem" hint-size="100%,520px"></dc-import>
+
+<section style="margin-top:48px;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));border-top:1px solid #e6dfd1;border-bottom:1px solid #e6dfd1;">
+  <sc-for list="{{ stats }}" as="s" hint-placeholder-count="4">
+    <div style="padding:26px 20px 26px 0;">
+      <div style="font:400 clamp(34px,4vw,48px)/1 'Instrument Serif',Georgia,serif;letter-spacing:-.012em;font-variant-numeric:tabular-nums;">{{ s.v }}</div>
+      <div style="margin-top:10px;font-size:14px;line-height:1.45;color:#5e574d;">{{ s.l }}</div>
+    </div>
+  </sc-for>
+</section>
+
+<section style="padding:96px 0 0;">
+  <div style="display:flex;align-items:center;gap:12px;font:500 12px/1 'Geist Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#b5502b;"><span>01</span><span style="width:28px;height:1px;background:#b5502b;"></span><span>Reads vs needs</span></div>
+  <h2 style="margin:18px 0 12px;font:400 clamp(30px,4vw,48px)/1.05 'Instrument Serif',Georgia,serif;letter-spacing:-.012em;max-width:860px;text-wrap:balance;">Same bill. What it says, and what Lea needs to hear.</h2>
+  <div style="display:flex;gap:22px;flex-wrap:wrap;margin:22px 0 18px;font:500 12px/1 'Geist Mono',monospace;letter-spacing:.06em;text-transform:uppercase;"><span style="color:#857d70;">● What Lea reads</span><span style="color:#b5502b;">● What she needs to hear</span></div>
+  <div style="display:grid;gap:10px;">
+    <sc-for list="{{ rows }}" as="r" hint-placeholder-count="5">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px;opacity:{{ r.op }};transform:translateX({{ r.tx }}px);transition:opacity .6s,transform .6s;">
+        <div style="display:flex;align-items:center;gap:14px;padding:18px 20px;border-radius:16px;border:1px solid #e6dfd1;color:#5e574d;"><span style="font:500 11px/1 'Geist Mono',monospace;padding:5px 8px;border-radius:6px;background:#fbf9f4;">TERM</span><span style="font-size:16px;">{{ r.reads }}</span></div>
+        <div style="display:flex;align-items:center;gap:14px;padding:18px 20px;border-radius:16px;background:#fbf9f4;border:1px solid #d9d1c1;"><span style="font:500 11px/1 'Geist Mono',monospace;padding:5px 8px;border-radius:6px;background:#b5502b;color:#f4f0e8;white-space:nowrap;">{{ r.tag }}</span><span style="font-size:16px;">{{ r.needs }}</span></div>
+      </div>
+    </sc-for>
+  </div>
+</section>
+
+<section style="padding:96px 0 0;">
+  <div style="display:flex;align-items:center;gap:12px;font:500 12px/1 'Geist Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#b5502b;"><span>02</span><span style="width:28px;height:1px;background:#b5502b;"></span><span>The bill, step by step</span></div>
+  <h2 style="margin:18px 0 26px;font:400 clamp(30px,4vw,48px)/1.05 'Instrument Serif',Georgia,serif;letter-spacing:-.012em;max-width:860px;text-wrap:balance;">A CHF 1,000 bill with a CHF 300 Franchise. Who pays what?</h2>
+  <div style="background:#fbf9f4;border:1px solid #d9d1c1;border-radius:24px;padding:clamp(18px,3vw,32px);">
+    <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;font:500 12px 'Geist Mono',monospace;color:#857d70;"><span>CHF 0</span><span style="color:#3a362f;">{{ bill.caption }}</span><span>CHF 1,000</span></div>
+    <div style="display:flex;height:64px;margin-top:12px;border-radius:14px;overflow:hidden;background:#f4f0e8;">
+      <div style="width:{{ bill.w1 }}%;background:#a8741a;transition:width .9s cubic-bezier(.2,.8,.2,1);display:flex;align-items:center;justify-content:center;color:#f4f0e8;font-weight:600;overflow:hidden;white-space:nowrap;">{{ bill.l1 }}</div>
+      <div style="width:{{ bill.w2 }}%;background:#9c4a63;transition:width .9s cubic-bezier(.2,.8,.2,1);display:flex;align-items:center;justify-content:center;color:#f4f0e8;font-weight:600;overflow:hidden;white-space:nowrap;">{{ bill.l2 }}</div>
+      <div style="width:{{ bill.w3 }}%;background:#b5502b;transition:width .9s cubic-bezier(.2,.8,.2,1);display:flex;align-items:center;justify-content:center;color:#f4f0e8;font-weight:600;overflow:hidden;white-space:nowrap;">{{ bill.l3 }}</div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;margin-top:20px;">
+      <sc-for list="{{ bill.steps }}" as="s" hint-placeholder-count="3">
+        <div style="padding:16px;border-radius:14px;background:{{ s.bg }};border:1px solid {{ s.border }};transition:all .4s;">
+          <div style="font:500 11px 'Geist Mono',monospace;color:{{ s.nc }};">Step {{ s.n }}</div>
+          <div style="margin-top:8px;font-weight:600;">{{ s.t }}</div>
+          <div style="margin-top:4px;font-size:14px;line-height:1.45;color:#5e574d;">{{ s.d }}</div>
+        </div>
+      </sc-for>
+    </div>
+    <div style="margin-top:16px;font:500 12px 'Geist Mono',monospace;color:#857d70;">Simplified adult model · Franchise not yet used this year · source: BAG, Kostenbeteiligung · test case 02</div>
+  </div>
+</section>
+
+<section style="padding:96px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:40px;align-items:start;">
+  <div>
+    <div style="display:flex;align-items:center;gap:12px;font:500 12px/1 'Geist Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#b5502b;"><span>03</span><span style="width:28px;height:1px;background:#b5502b;"></span><span>Why it matters</span></div>
+    <h2 style="margin:18px 0 16px;font:400 clamp(28px,3.4vw,40px)/1.1 'Instrument Serif',Georgia,serif;letter-spacing:-.012em;text-wrap:balance;">Five dialects, one question, no time to look it up.</h2>
+    <p style="margin:0 0 14px;font-size:17px;line-height:1.6;color:#5e574d;">CSS's test set has ten real-sounding calls in Basel, Bern, Wallis and Innerschweiz German, plus French. Some are clear, some ambiguous, one asks for a recommendation, and one offers an insured number.</p>
+    <blockquote style="margin:20px 0 0;padding:0 0 0 18px;border-left:2px solid #b5502b;font-size:19px;line-height:1.45;color:#1b1915;">“Customers (especially young customers) may struggle to find and understand relevant insurance information.”<div style="margin-top:8px;font:500 12px 'Geist Mono',monospace;color:#857d70;">CSS challenge brief</div></blockquote>
+  </div>
+  <div style="background:#fbf9f4;border:1px solid #d9d1c1;border-radius:22px;padding:22px;">
+    <div style="font:500 11px/1 'Geist Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:#857d70;">The 10 official calls</div>
+    <div style="display:grid;gap:14px;margin-top:18px;">
+      <sc-for list="{{ dialects }}" as="d" hint-placeholder-count="5">
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:14px;"><span>{{ d.name }}</span><span style="font-family:'Geist Mono',monospace;color:#5e574d;">{{ d.cases }}</span></div>
+          <div style="height:10px;border-radius:10px;background:#f4f0e8;margin-top:6px;overflow:hidden;"><div style="height:100%;width:{{ d.w }}%;border-radius:10px;background:{{ d.c }};transition:width 1s;"></div></div>
+          <div style="margin-top:6px;font-size:12px;color:#857d70;">{{ d.what }}</div>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+</section>
+</main>
+<dc-import name="Site Footer" active="1" hint-size="100%,220px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+const ROWS=[['Franchise CHF 300','PLAIN WORDS','You pay the first CHF 300 of the year\u2019s costs yourself.'],['Selbstbehalt 10 %','ORDER','Only on costs above the Franchise, and at most CHF 700 a year.'],['Leistungsabrechnung','YOUR SUM','On this bill you pay CHF 318 and the insurer pays CHF 162.'],['Kalenderjahr','WHICH YEAR','The treatment date decides the year, not the date on the bill.'],['Rufen Sie uns an','WHEN','It is 21:04. The phone line opens again at 8:00.']];
+const DIA=[['Basel German','01 · 02','Explain, then calculate',100,'#b5502b'],['French','03 · 04','Explain, then clarify',100,'#3d5a80'],['Bern German','05 · 06','Cap and calendar year',100,'#3f7a4f'],['Wallis German','07 · 08','No recommendation, clarify',100,'#9c4a63'],['Innerschweiz German','09 · 10','Simpler, then hand over',100,'#5b4e8c']];
+class Component extends DCLogic {
+  state={f:0,t0:0};
+  componentDidMount(){this.t0=performance.now();this.iv=setInterval(()=>this.setState(s=>({f:s.f+1})),50)}
+  componentWillUnmount(){clearInterval(this.iv)}
+  renderVals(){const f=this.state.f;const ease=Math.min(1,f/28);const e=1-Math.pow(1-ease,3);
+    const stats=[{v:String(Math.round(18*e)),l:'Lea\u2019s age. Her first bill paid on her own'},{v:'CHF '+Math.round(700*e),l:'yearly cap on the Selbstbehalt for adults'},{v:'8–18',l:'phone line hours, Monday to Friday'},{v:'~'+Math.round(3*e)+' min',l:'typical wait on the phone line'}];
+    const rows=ROWS.map(([reads,tag,needs],i)=>{const on=f>i*7+6;return {reads,tag,needs,op:on?1:0,tx:on?0:-16}});
+    const cyc=f%170,ph=cyc<30?0:cyc<70?1:cyc<110?2:3;
+    const w1=ph>=1?30:0,w2=ph>=2?7:0,w3=ph>=3?63:0;
+    const captions=['A CHF 1,000 bill arrives','Step 1: the Franchise, CHF 300 paid by Lea','Step 2: 10 % of the remaining CHF 700 = CHF 70','Step 3: the insurer pays the rest, CHF 630'];
+    const S=[['Franchise first','Lea pays the first CHF 300 herself.'],['Then 10 %','Of the remaining CHF 700, Lea pays CHF 70.'],['Insurer pays the rest','CHF 630. Lea\u2019s total: CHF 370.']];
+    const bill={w1,w2,w3,l1:w1?'Franchise CHF 300':'',l2:w2?'CHF 70':'',l3:w3?'Insurer CHF 630':'',caption:captions[ph],
+      steps:S.map(([t,d],i)=>{const on=ph===i+1,done=ph>i+1;return {n:i+1,t,d,bg:on?'#efe7d9':'transparent',border:on?['#a8741a','#9c4a63','#b5502b'][i]:'#d9d1c1',nc:on||done?['#a8741a','#9c4a63','#b5502b'][i]:'#857d70'}})};
+    const dialects=DIA.map(([name,cases,what,w,c])=>({name,cases:'cases '+cases+' · 2/2 met',what,w:Math.round(w*e),c}));
+    return {stats,rows,bill,dialects};
+  }
+}
+</script>
+</body>
+</html>

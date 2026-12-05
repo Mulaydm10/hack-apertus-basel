@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f4f0e8;color:#1b1915;font-family:'Geist',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:#b5502b;text-decoration:none}a:hover{color:#3a362f}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="min-height:100vh;background:#f4f0e8;">
+<dc-import name="Site Nav" active="3" hint-size="100%,58px"></dc-import>
+<main style="max-width:1280px;margin:0 auto;padding:0 clamp(18px,4vw,40px);">
+
+<section data-screen-label="03 Extension" style="padding:72px 0 8px;">
+  <div style="display:flex;align-items:center;gap:12px;font:500 12px/1 'Geist Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#b5502b;"><span>03 · Extension</span><span style="width:28px;height:1px;background:#b5502b;"></span><span style="color:#857d70;">CSS Begleiter · Chrome</span></div>
+  <h1 style="margin:22px 0 16px;font:400 clamp(40px,5.6vw,72px)/1 'Instrument Serif',Georgia,serif;letter-spacing:-.012em;max-width:1000px;text-wrap:balance;">One field at a time, on the real form. The customer always presses send.</h1>
+</section>
+<section data-live-demo style="margin:28px 0 0;padding:18px 20px;border:1px solid #d9d1c1;border-radius:18px;background:#fbf8f2;"><div style="font:500 12px/1 'Geist Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#b5502b;margin-bottom:12px;">● Live demo · browser extension</div><div style="display:flex;flex-wrap:wrap;gap:10px;"><a href="/extension.zip" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:999px;font:500 14px/1 'Geist',sans-serif;text-decoration:none;background:#1b1915;color:#f4f0e8;">Download extension (.zip) ↗</a><a href="https://www.css.ch/de/privatkunden/schnell-erledigt/selber-erledigen/versicherung-anpassen/franchise-aendern/formular-franchise-aendern.html" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:999px;font:500 14px/1 'Geist',sans-serif;text-decoration:none;background:transparent;color:#1b1915;border:1px solid #1b1915;">Try it on a css.ch form ↗</a><a href="/app" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:999px;font:500 14px/1 'Geist',sans-serif;text-decoration:none;background:transparent;color:#1b1915;border:1px solid #1b1915;">Start from the app ↗</a></div><div style="font:400 13px/1.5 'Geist',sans-serif;color:#5e574d;margin-top:10px;">Chrome → chrome://extensions → Developer mode → Load unpacked (the unzipped folder). Then open a css.ch form, or use «Formular auf css.ch mit Begleitung öffnen» on a task card in the app to carry the conversation over.</div></section>
+
+<dc-import name="Explainer" kind="extension" hint-size="100%,520px"></dc-import>
+
+<section style="padding:40px 0 0;">
+  <div style="overflow-x:auto;border-radius:14px;">
+  <div style="width:1200px;margin:0 auto;">
+  <x-import component-from-global-scope="ChromeWindow" from="./browser-window.jsx" width="{{ 1200 }}" height="{{ 660 }}" tabs="{{ tabs }}" url="www.css.ch/de/privatkunden/schnell-erledigt/franchise-aendern" hint-size="1200px,660px">
+    <div style="position:relative;height:100%;background:#fff;color:#1d2b30;font-family:'Geist',sans-serif;overflow:hidden;">
+      <div style="height:58px;border-bottom:1px solid #e6ecee;display:flex;align-items:center;gap:22px;padding:0 40px;font-size:14px;color:#55696f;"><b style="color:#0b3b45;font-size:18px;">Versicherer</b><span>Privatkunden</span><span>Schnell erledigt</span><span>Kontakt</span></div>
+      <div style="padding:26px 60px 0;">
+        <div style="font-size:13px;color:#55696f;">Versicherung anpassen</div>
+        <div style="font-size:28px;font-weight:600;color:#0b3b45;margin-top:4px;">Franchise ändern</div>
+        <div style="display:flex;gap:8px;margin-top:14px;font-size:12px;">
+          <span style="padding:5px 10px;border-radius:99px;background:#0b3b45;color:#fff;">1 Starten</span><span style="padding:5px 10px;border-radius:99px;background:#eaf2f3;color:#0b3b45;">2 Erfassen</span><span style="padding:5px 10px;border-radius:99px;background:#eaf2f3;color:#55696f;">3 Senden</span><span style="padding:5px 10px;border-radius:99px;background:#eaf2f3;color:#55696f;">4 Erledigt</span>
+        </div>
+      </div>
+      <sc-for list="{{ fields }}" as="fd" hint-placeholder-count="6">
+        <div style="position:absolute;left:60px;top:{{ fd.top }}px;width:420px;height:60px;">
+          <div style="font-size:12.5px;font-weight:600;color:#33474d;">{{ fd.label }}</div>
+          <div style="margin-top:5px;height:36px;border:1px solid {{ fd.border }};border-radius:8px;display:flex;align-items:center;padding:0 12px;font-size:14px;color:{{ fd.vc }};background:{{ fd.bg }};transition:all .4s;">{{ fd.value }}</div>
+        </div>
+      </sc-for>
+      <div style="position:absolute;left:{{ spot.x }}px;top:{{ spot.y }}px;width:{{ spot.w }}px;height:{{ spot.h }}px;border-radius:12px;box-shadow:0 0 0 3px #63c7c3,0 0 0 9999px rgba(8,20,24,.55);transition:all .6s cubic-bezier(.2,.8,.2,1);pointer-events:none;"></div>
+      <div style="position:absolute;left:530px;top:{{ tip.y }}px;width:340px;padding:16px 18px;border-radius:16px;background:#0b3b45;color:#fff;box-shadow:0 20px 50px rgba(0,0,0,.35);transition:top .6s cubic-bezier(.2,.8,.2,1);">
+        <div style="position:absolute;left:-8px;top:24px;width:16px;height:16px;background:#0b3b45;transform:rotate(45deg);"></div>
+        <div style="display:flex;justify-content:space-between;font:500 11px 'Geist Mono',monospace;color:#9fe0dc;"><span>🧭 CSS BEGLEITER</span><span>Schritt {{ tip.n }}/{{ tip.total }}</span></div>
+        <div style="margin-top:10px;font-weight:600;font-size:16px;">{{ tip.label }}</div>
+        <sc-if value="{{ tip.private }}" hint-placeholder-val="{{ false }}"><div style="display:inline-block;margin-top:8px;font-size:12px;padding:3px 9px;border-radius:8px;background:#2a3a7a;color:#e6e3ff;">🔒 Privat · tippen Sie selbst</div></sc-if>
+        <div style="margin-top:8px;font-size:14px;line-height:1.5;color:#d6ecea;">{{ tip.say }}</div>
+        <sc-if value="{{ tip.hasSug }}" hint-placeholder-val="{{ false }}"><div style="margin-top:10px;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:#63c7c3;color:#0b3b45;font-size:13px;"><span style="font-size:11px;">Aus dem Gespräch:</span><b style="flex:1;">{{ tip.sug }}</b><span style="font-size:11px;font-weight:600;padding:3px 8px;border-radius:6px;background:#fff;">Kopieren</span></div></sc-if>
+        <div style="margin-top:12px;height:4px;border-radius:4px;background:#1f5560;overflow:hidden;"><div style="height:100%;width:{{ tip.pct }}%;background:#63c7c3;transition:width .6s;"></div></div>
+      </div>
+      <div style="position:absolute;right:18px;top:10px;width:250px;padding:14px;border-radius:12px;background:#fff;border:1px solid #dfe6e8;box-shadow:0 18px 40px rgba(0,0,0,.18);font-size:13px;opacity:{{ popOp }};transform:translateY({{ popY }}px);transition:all .5s;">
+        <b style="color:#0b3b45;">CSS Begleiter</b>
+        <div style="color:#55696f;font-size:12px;margin-top:4px;line-height:1.4;">Führt Sie Feld für Feld durch Formulare. Liest keine Ausweisdaten, schickt nichts ab.</div>
+        <div style="margin-top:10px;font-size:11px;color:#55696f;">Gesprächs-ID</div><div style="margin-top:3px;padding:6px 8px;border:1px solid #dfe6e8;border-radius:6px;font-family:'Geist Mono',monospace;font-size:12px;">s-7f3a · aus dem Chat</div>
+        <div style="margin-top:10px;text-align:center;padding:8px;border-radius:8px;background:#63c7c3;color:#0b3b45;font-weight:600;">Auf dieser Seite starten</div>
+      </div>
+    </div>
+  </x-import>
+  </div>
+  </div>
+</section>
+
+<section style="padding:20px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px;">
+  <sc-for list="{{ stepList }}" as="s" hint-placeholder-count="6">
+    <div style="padding:16px;border-radius:16px;background:{{ s.bg }};border:1px solid {{ s.border }};transition:all .35s;">
+      <div style="display:flex;justify-content:space-between;font:500 11px 'Geist Mono',monospace;color:{{ s.nc }};"><span>Step {{ s.n }}</span><span>{{ s.kind }}</span></div>
+      <div style="margin-top:8px;font-weight:600;color:{{ s.c }};">{{ s.label }}</div>
+    </div>
+  </sc-for>
+</section>
+
+<section style="padding:80px 0 0;">
+  <div style="display:flex;align-items:center;gap:12px;font:500 12px/1 'Geist Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#b5502b;"><span>02</span><span style="width:28px;height:1px;background:#b5502b;"></span><span>Rules in code</span></div>
+  <h2 style="margin:18px 0 26px;font:400 clamp(30px,4vw,48px)/1.05 'Instrument Serif',Georgia,serif;letter-spacing:-.012em;max-width:860px;text-wrap:balance;">Apertus plans the steps. Code enforces the privacy rules.</h2>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:1px;background:#d9d1c1;border:1px solid #d9d1c1;border-radius:20px;overflow:hidden;">
+    <div style="background:#f4f0e8;padding:22px;"><div style="font:500 12px 'Geist Mono',monospace;color:#b5502b;">§ 1</div><div style="margin-top:12px;font-size:19px;font-weight:600;">No per-site rules</div><div style="margin-top:6px;font-size:14px;line-height:1.5;color:#5e574d;">Apertus reads the labels on any form and plans the steps.</div></div>
+    <div style="background:#f4f0e8;padding:22px;"><div style="font:500 12px 'Geist Mono',monospace;color:#b5502b;">§ 2</div><div style="margin-top:12px;font-size:19px;font-weight:600;">Identity fields stay private</div><div style="margin-top:6px;font-size:14px;line-height:1.5;color:#5e574d;">Customer number and birth date are never read or suggested.</div></div>
+    <div style="background:#f4f0e8;padding:22px;"><div style="font:500 12px 'Geist Mono',monospace;color:#b5502b;">§ 3</div><div style="margin-top:12px;font-size:19px;font-weight:600;">Suggestions only from the chat</div><div style="margin-top:6px;font-size:14px;line-height:1.5;color:#5e574d;">The <code style="font-family:'Geist Mono',monospace;color:#3a362f;">#cssassist</code> link carries what the caller already said.</div></div>
+    <div style="background:#f4f0e8;padding:22px;"><div style="font:500 12px 'Geist Mono',monospace;color:#b5502b;">§ 4</div><div style="margin-top:12px;font-size:19px;font-weight:600;">Never submits</div><div style="margin-top:6px;font-size:14px;line-height:1.5;color:#5e574d;">The customer does the reCAPTCHA and presses send themselves.</div></div>
+  </div>
+</section>
+</main>
+<dc-import name="Site Footer" active="3" hint-size="100%,220px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+const F=[
+ {label:'Kundennummer (8-stellig)',priv:1,val:'••••••••',say:'Sie finden sie auf Ihrer Versichertenkarte. Bitte selbst eintippen. Ich lese dieses Feld nicht.',kind:'private'},
+ {label:'Geburtsdatum',priv:1,val:'••.••.••••',say:'Tippen Sie Ihr Geburtsdatum selbst ein. Es wird nirgends gespeichert.',kind:'private'},
+ {label:'Neue Franchise',val:'CHF 1500',sug:'CHF 1500',say:'Hier wählen Sie die neue Franchise. Eine Erhöhung ist bis zum letzten Arbeitstag im Dezember möglich.',kind:'from chat'},
+ {label:'Gültig ab',val:'01.01.2027',sug:'01.01.2027',say:'Die Änderung gilt ab 1. Januar. Diese Frist kommt aus dem Code, nicht aus dem Modell.',kind:'from chat'},
+ {label:'Sicherheitsprüfung',val:'☐  Ich bin kein Roboter',say:'Diese Prüfung machen Sie selbst. Der Begleiter klickt sie nie an.',kind:'customer'},
+ {label:'Senden',val:'Formular senden →',btn:1,say:'Prüfen Sie alles nochmals. Abschicken tun Sie, nicht der Begleiter.',kind:'customer'}];
+const TOP0=192,GAP=64,HOLD=60;
+class Component extends DCLogic {
+  state={f:0};
+  componentDidMount(){this.iv=setInterval(()=>this.setState(s=>({f:s.f+1})),50)}
+  componentWillUnmount(){clearInterval(this.iv)}
+  renderVals(){const f=this.state.f;const T=(F.length+1)*HOLD;const t=f%T;const intro=t<HOLD;const step=intro?0:Math.min(F.length-1,Math.floor((t-HOLD)/HOLD));const sub=intro?0:((t-HOLD)%HOLD)/HOLD;
+    const fields=F.map((x,i)=>{const filled=!intro&&(i<step||(i===step&&sub>.6&&!x.btn));const cur=!intro&&i===step;
+      return {label:x.label,top:TOP0+i*GAP,value:x.btn?x.val:filled?x.val:'',border:cur?'#63c7c3':'#c9d5d8',vc:x.btn?'#fff':x.priv?'#55696f':'#0b3b45',bg:x.btn?(cur?'#0b3b45':'#7d9aa1'):'#fff'}});
+    const s=F[step];
+    const spot=intro?{x:924,y:2,w:266,h:204}:{x:52,y:TOP0+step*GAP-6,w:436,h:72};
+    const tip={y:Math.max(14,TOP0+step*GAP-20),n:step+1,total:F.length,label:s.label,say:s.say,private:!!s.priv,hasSug:!!s.sug,sug:s.sug||'',pct:Math.round(100*(step+(intro?0:sub))/F.length)};
+    const stepList=F.map((x,i)=>{const on=!intro&&i===step,done=!intro&&i<step;return {n:i+1,label:x.label,kind:x.kind,bg:on?'#b5502b':'#fbf9f4',border:on?'#b5502b':done?'#c3b9a6':'#d9d1c1',c:on?'#f4f0e8':done?'#3a362f':'#5e574d',nc:on?'#f4f0e8':x.priv?'#5b4e8c':'#b5502b'}});
+    return {tabs:[{title:'Franchise ändern'},{title:'Voice Guide · Chat'}],fields,spot,tip,popOp:intro?1:0,popY:intro?0:-10,stepList};
+  }
+}
+</script>
+</body>
+</html>

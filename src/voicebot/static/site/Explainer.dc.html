@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<section style="padding:44px 0 0;">
+  <div style="background:#fbf9f4;border:1px solid #d9d1c1;border-radius:26px;overflow:hidden;">
+    <div style="display:flex;flex-wrap:wrap;align-items:flex-end;gap:18px;padding:22px 24px 0;">
+      <div style="min-width:240px;flex:1;">
+        <div style="display:flex;align-items:center;gap:10px;font:500 11px/1 'Geist Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#b5502b;"><span style="width:7px;height:7px;border-radius:50%;background:#b5502b;"></span>In motion</div>
+        <div style="margin-top:10px;font:400 clamp(26px,2.8vw,34px)/1.1 'Instrument Serif',Georgia,serif;letter-spacing:-.01em;color:#1b1915;">{{ title }}</div>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <sc-for list="{{ steps }}" as="s" hint-placeholder-count="3">
+          <span style="display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:99px;background:{{ s.bg }};color:{{ s.c }};border:1px solid {{ s.border }};font:500 12px 'Geist',sans-serif;transition:all .35s;"><span style="font:500 10.5px 'Geist Mono',monospace;opacity:.75;">{{ s.n }}</span>{{ s.label }}</span>
+        </sc-for>
+      </div>
+    </div>
+    <div style="position:relative;height:{{ h }}px;margin-top:8px;">
+      <canvas ref="{{ cv }}" style="position:absolute;inset:0;width:100%;height:100%;display:block;"></canvas>
+    </div>
+    <div style="padding:0 24px 18px;font-size:14px;line-height:1.5;color:#5e574d;max-width:820px;">{{ caption }}</div>
+  </div>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1200,&quot;height&quot;:560},&quot;kind&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;overview&quot;,&quot;problem&quot;,&quot;phone&quot;,&quot;extension&quot;,&quot;agents&quot;,&quot;knowledge&quot;,&quot;console&quot;,&quot;criteria&quot;,&quot;sovereignty&quot;,&quot;business&quot;],&quot;default&quot;:&quot;overview&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;height&quot;:{&quot;editor&quot;:&quot;int&quot;,&quot;default&quot;:400,&quot;tsType&quot;:&quot;number&quot;}}">
+const C={paper:'#f4f0e8',card:'#fbf9f4',ink:'#1b1915',clay:'#b5502b',amber:'#a8741a',rose:'#9c4a63',blue:'#3d5a80',green:'#3f7a4f',violet:'#5b4e8c',line:'#d9d1c1',mute:'#857d70',soft:'#efe9de'};
+const E=x=>x<0?0:x>1?1:1-Math.pow(1-x,3), cl=x=>x<0?0:x>1?1:x, lerp=(a,b,t)=>a+(b-a)*t;
+const DEF={
+ overview:{title:'Five dialects in, one cited answer out.',L:9,steps:['Listen','Understand','Answer with a source'],ph:[0,3,6],cap:'Swiss-German speech flows in from every region and converges into a single intent. Apertus grounds it in an official page, and the answer leaves with its source attached.'},
+ problem:{title:'A CHF 1,000 bill, split tile by tile.',L:11,steps:['The bill','Franchise · CHF 300','Selbstbehalt · CHF 70','Insurer · CHF 630'],ph:[0,2.4,5.2,7.4],cap:'Each tile is CHF 10. Lea pays the first 30 tiles (her Franchise) and 10 % of the rest (7 tiles). The insurer pays the other 63. Simplified adult model, test case 02.'},
+ phone:{title:'Different sounds, the same meaning, the numbers kept intact.',L:8,steps:['Hear the dialect','Normalise','One intent'],ph:[0,2.7,5.3],cap:'Basel, Bern, Wallis, Innerschweiz and French callers sound different. The speech model straightens them into one question, and numbers like 300 and 1000 pass through untouched.'},
+ extension:{title:'A privacy sieve on every form.',L:9,steps:['Read the page','Filter identity fields','Guide the rest'],ph:[0,2.5,5],cap:'The guide reads each field. Identity fields bounce off the sieve: the customer types those, and they are never read. Everything else passes through and gets a plain-words hint, plus a suggestion drawn from the chat.'},
+ agents:{title:'Three orbits: speech, rules, knowledge.',L:10,steps:['Hear','Guard','Ground','Speak'],ph:[0,2.4,5,7.6],cap:'The call sits at the centre. The inner orbit handles speech, the middle orbit the rules, and the outer orbit tools and Apertus. One packet hops outward through each, then comes back as a spoken answer.'},
+ knowledge:{title:'A sphere of 454 pages. One path lights up per question.',L:10,steps:['Question','Concept','Verified fact','Official page'],ph:[0,2.5,5,7.5],cap:'Every point is a page, a concept or a fact. The answer travels a short, traceable path from the question to the page it cites, and nothing outside that path is used.'},
+ console:{title:'Two lanes, one hand-off, and the context travels with it.',L:9,steps:['AI answers','Hand over','Advisor resumes'],ph:[0,3,6],cap:'Most calls stay in the AI lane and are resolved. When a rule fires, the call drops to the human lane with a context card attached, and the advisor starts informed.'},
+ criteria:{title:'25 criteria in four rings, filled as evidence lands.',L:9,steps:['CSS asks','Challenge','Jury','Test set'],ph:[0,2.2,4.4,6.6],cap:'Each arc is one criterion. Solid arcs are met, and amber arcs are honestly marked in progress.'},
+ sovereignty:{title:'Rings of trust, and what stops at each one.',L:9,steps:['Audio stays local','Only redacted text crosses','Nothing leaves Switzerland'],ph:[0,3,6],cap:'Audio never leaves the on-premise ring. Only redacted text reaches Apertus in Switzerland. Personal numbers hit the shield and dissolve, and nothing reaches the outside world.'},
+ business:{title:'Where a year of service contacts goes.',L:9,steps:['All contacts','Covered topics','Resolved by the assistant'],ph:[0,3,6],cap:'Out of all contacts, those on covered topics flow to the assistant. Most are resolved at any hour, and the rest reach an advisor with context. Default assumptions from the calculator below.'}};
+function rr(x,c,y,w,h,r){x.beginPath();x.moveTo(c+r,y);x.arcTo(c+w,y,c+w,y+h,r);x.arcTo(c+w,y+h,c,y+h,r);x.arcTo(c,y+h,c,y,r);x.arcTo(c,y,c+w,y,r);x.closePath()}
+function T(x,s,X,Y,o){x.font=o&&o.f||"500 12px Geist, sans-serif";x.fillStyle=o&&o.c||C.ink;x.textAlign=o&&o.a||'left';x.textBaseline='middle';x.fillText(s,X,Y)}
+const S={
+overview(x,W,H,t){const L=W*.34,cx=W*.55,cy=H/2;const cols=[C.clay,C.blue,C.green,C.rose,C.violet],names=['Basel','Bern','Wallis','Innerschweiz','Français'];
+  for(let i=0;i<5;i++){const y0=H*(.14+.18*i);x.beginPath();for(let X=0;X<=L;X+=3){const u=X/L;const y=lerp(y0,cy,u*u)+Math.sin(X*.045-t*4+i*1.3)*14*(1-u*.85);X?x.lineTo(X,y):x.moveTo(X,y)}x.lineTo(cx-40,cy);x.strokeStyle=cols[i];x.globalAlpha=.75;x.lineWidth=2;x.stroke();x.globalAlpha=1;T(x,names[i],10,y0-16,{f:"500 11px 'Geist Mono', monospace",c:C.mute})}
+  for(let k=0;k<70;k++){const i=k%5,u=(t*.22+k/70)%1;let px,py;if(u<.45){const v=u/.45,X=v*L,y0=H*(.14+.18*i);px=X;py=lerp(y0,cy,v*v)+Math.sin(X*.045-t*4+i*1.3)*14*(1-v*.85)}else if(u<.7){const v=(u-.45)/.25;const a=v*Math.PI*3+k;px=lerp(L,cx,v)+Math.cos(a)*18*(1-v);py=cy+Math.sin(a)*18*(1-v)}else{const v=(u-.7)/.3;px=lerp(cx,W*.8,E(v));py=cy+Math.sin(k)*30*v}
+    x.beginPath();x.arc(px,py,u>.7?2.2:3,0,7);x.fillStyle=u>.7?C.clay:cols[i];x.fill()}
+  x.save();x.translate(cx,cy);x.rotate(t*.6);x.setLineDash([4,7]);x.beginPath();x.arc(0,0,48,0,7);x.strokeStyle=C.clay;x.lineWidth=1.5;x.stroke();x.restore();x.setLineDash([]);
+  x.beginPath();x.arc(cx,cy,34+2*Math.sin(t*3),0,7);x.fillStyle=C.ink;x.fill();T(x,'Apertus',cx,cy,{a:'center',c:C.paper,f:"600 12px Geist, sans-serif"});
+  const p=(t%9)/9,cw=Math.min(260,W*.24),cX=W-cw-20,cY=cy-80;rr(x,cX,cY,cw,160,16);x.fillStyle='#fff';x.fill();x.strokeStyle=C.line;x.stroke();
+  T(x,'ANSWER',cX+16,cY+20,{f:"500 10px 'Geist Mono', monospace",c:C.clay});const n=Math.floor(cl((p-.62)/.3)*5);for(let i=0;i<5;i++){rr(x,cX+16,cY+38+i*16,(cw-32)*(i===4?.55:.92-i*.06),7,4);x.fillStyle=i<n?C.ink:C.soft;x.fill()}
+  if(p>.9||p<.05){rr(x,cX+16,cY+124,124,22,11);x.fillStyle='#f6e4da';x.fill();T(x,'✓ bag.admin.ch',cX+28,cY+135,{f:"500 11px 'Geist Mono', monospace",c:C.clay})}},
+problem(x,W,H,t){const g=Math.min(16,(W*.4)/22),gx=20,gy=H/2-g*2.6,bx1=W*.56,bx2=W*.78,by=H*.82;
+  const lea=[],ins=[];let leaN=0,insN=0;
+  for(let i=0;i<100;i++){const c=i<30?'fr':i<37?'sb':'in';const st=c==='fr'?2.4+i*.05:c==='sb'?5.2+(i-30)*.14:7.4+(i-37)*.025;const v=E((t-st)/.9);
+    const sx=gx+(i%20)*(g+3),sy=gy+Math.floor(i/20)*(g+3);let k,bx;if(c==='in'){k=insN++;bx=bx2}else{k=leaN++;bx=bx1}
+    const tx=bx+(k%8)*(g+2),ty=by-Math.floor(k/8)*(g+2)-g;const X=lerp(sx,tx,v),Y=lerp(sy,ty,v)-Math.sin(v*Math.PI)*60;
+    const app=cl(t/2-(i%20)*.02);rr(x,X,Y,g,g,3);x.globalAlpha=app;x.fillStyle=v>0?(c==='fr'?C.amber:c==='sb'?C.rose:C.clay):C.ink;x.fill();x.globalAlpha=1;
+    if(v>=1){c==='in'?ins.push(1):lea.push(1)}}
+  T(x,'BILL · CHF 1,000',gx,gy-22,{f:"500 11px 'Geist Mono', monospace",c:C.mute});
+  T(x,'Lea pays',bx1,by+22,{f:"500 12px Geist, sans-serif",c:C.mute});T(x,'CHF '+lea.length*10,bx1,by+46,{f:"400 30px 'Instrument Serif', serif"});
+  T(x,'Insurer pays',bx2,by+22,{f:"500 12px Geist, sans-serif",c:C.mute});T(x,'CHF '+ins.length*10,bx2,by+46,{f:"400 30px 'Instrument Serif', serif",c:C.clay})},
+phone(x,W,H,t){const cy=H*.5,names=['Basel','Bern','Wallis','Innerschweiz','Français'],cols=[C.clay,C.blue,C.green,C.rose,C.violet],fq=[.05,.035,.07,.045,.06];const mid=W*.5,end=W-30;const p=(t%8)/8;
+  for(let i=0;i<5;i++){const y0=H*(.14+.18*i);x.beginPath();for(let X=110;X<=end;X+=3){const u=cl((X-110)/(mid-110));const y=lerp(y0,cy,E(u))+Math.sin(X*fq[i]-t*5+i)*16*(1-E(u));X>110?x.lineTo(X,y):x.moveTo(X,y)}
+    x.strokeStyle=cols[i];x.lineWidth=2.4;x.globalAlpha=.8;x.stroke();x.globalAlpha=1;T(x,names[i],14,y0,{f:"500 12px Geist, sans-serif",c:cols[i]})}
+  ['300','1000'].forEach((s,j)=>{const u=((t*.18)+j*.5)%1;const X=lerp(110,end-60,u);const i=j*2+1;const y0=H*(.14+.18*i);const uu=cl((X-110)/(mid-110));const y=lerp(y0,cy,E(uu))+Math.sin(X*fq[i]-t*5+i)*16*(1-E(uu));
+    rr(x,X-22,y-12,s.length*9+16,24,12);x.fillStyle=C.ink;x.fill();T(x,s,X-14,y,{f:"500 12px 'Geist Mono', monospace",c:C.paper})});
+  const a=cl((p-.62)/.2);rr(x,W*.62,cy-70,W*.34,40,20);x.globalAlpha=a;x.fillStyle=C.clay;x.fill();T(x,'Intent · Selbstbehalt after Franchise?',W*.62+18,cy-50,{c:C.paper,f:"600 13px Geist, sans-serif"});x.globalAlpha=1},
+extension(x,W,H,t){const my=H*.48,F=[['Kundennummer',1],['Neue Franchise',0],['Geburtsdatum',1],['Gültig ab',0],['IBAN',1],['Grund (optional)',0],['Adresse',0],['Sicherheitsprüfung',2]];
+  x.setLineDash([6,6]);x.beginPath();x.moveTo(W*.18,my);x.lineTo(W*.82,my);x.strokeStyle=C.clay;x.lineWidth=2;x.stroke();x.setLineDash([]);T(x,'SIEVE · code rules',W*.82+10,my,{f:"500 11px 'Geist Mono', monospace",c:C.clay});
+  T(x,'Customer types (never read)',W*.04,H-20,{f:"500 11px 'Geist Mono', monospace",c:C.violet});T(x,'Guided with a hint',W*.62,H-20,{f:"500 11px 'Geist Mono', monospace",c:C.green});
+  F.forEach(([lab,priv],i)=>{const st=i*.95,v=((t-st)%9+9)%9/3.2;if(v>1.6)return;const w=lab.length*7.4+30,x0=W*.25+((i*137)%Math.max(1,W*.42));let X=x0,Y;
+    if(v<.5){Y=lerp(-30,my-18,E(v/.5))}else if(priv){const u=E((v-.5)/1.1);X=lerp(x0,W*.05+(i%3)*30,u);Y=my-18-Math.sin(u*Math.PI)*70+u*(H*.38)}else{const u=E((v-.5)/1.1);X=lerp(x0,W*.62+(i%3)*24,u);Y=lerp(my-18,H*.62+(i%4)*22,u)}
+    rr(x,X,Y,w,26,13);x.fillStyle=priv&&v>.5?'#e9e4f3':v>.5?'#e3f0e6':'#fff';x.fill();x.strokeStyle=priv&&v>.5?C.violet:v>.5?C.green:C.line;x.lineWidth=1;x.stroke();
+    T(x,(priv&&v>.5?'🔒 ':v>.5&&!priv?'✓ ':'')+lab,X+12,Y+13,{f:"500 12px Geist, sans-serif",c:C.ink})})},
+agents(x,W,H,t){const cx=W/2,cy=H/2,R=[H*.18,H*.3,H*.42],ring=[['Speech in','Dialect','Voice out'],['Redactor','Guardrails','Router','Checks'],['Knowledge','Calculator','Tasks','Form guide','Apertus']],cols=[C.blue,C.rose,C.clay];
+  const pos={};R.forEach((r,k)=>{x.beginPath();x.ellipse(cx,cy,r*1.9,r,0,0,7);x.strokeStyle=C.line;x.lineWidth=1;x.stroke();
+    ring[k].forEach((n,j)=>{const a=t*(.22-.06*k)*(k%2?-1:1)+j*2*Math.PI/ring[k].length;const X=cx+Math.cos(a)*r*1.9,Y=cy+Math.sin(a)*r;pos[n]=[X,Y];
+      x.beginPath();x.arc(X,Y,n==='Apertus'?13:9,0,7);x.fillStyle=n==='Apertus'?C.ink:cols[k];x.fill();T(x,n,X,Y-20,{a:'center',f:"500 11px Geist, sans-serif",c:C.ink})})});
+  x.beginPath();x.arc(cx,cy,26+2*Math.sin(t*3),0,7);x.fillStyle=C.clay;x.fill();T(x,'Call',cx,cy,{a:'center',c:C.paper,f:"600 12px Geist, sans-serif"});
+  const path=['Speech in','Dialect','Redactor','Guardrails','Router','Knowledge','Apertus','Checks','Voice out'];const p=((t%10)/10)*(path.length);const i=Math.floor(p),u=E(p-i);
+  const A=i===0?[cx,cy]:pos[path[i-1]],B=pos[path[Math.min(i,path.length-1)]];if(A&&B){for(let k=0;k<10;k++){const uu=cl(u-k*.04);const X=lerp(A[0],B[0],uu),Y=lerp(A[1],B[1],uu)-Math.sin(uu*Math.PI)*20;x.beginPath();x.arc(X,Y,5-k*.4,0,7);x.globalAlpha=1-k*.09;x.fillStyle=C.clay;x.fill()}x.globalAlpha=1}},
+knowledge(x,W,H,t){const cx=W/2,cy=H/2,R=Math.min(W*.3,H*.42),N=150;const pts=[];const ry=t*.25,rx=.35;
+  for(let i=0;i<N;i++){const y=1-2*(i+.5)/N,r=Math.sqrt(1-y*y),a=i*2.39996;let X=Math.cos(a)*r,Z=Math.sin(a)*r,Y=y;const c1=Math.cos(ry),s1=Math.sin(ry);[X,Z]=[X*c1-Z*s1,X*s1+Z*c1];const c2=Math.cos(rx),s2=Math.sin(rx);[Y,Z]=[Y*c2-Z*s2,Y*s2+Z*c2];
+    const sc=1/(1.9-Z*.6);pts.push([cx+X*R*sc*1.5,cy+Y*R*sc*1.5,Z,sc])}
+  x.lineWidth=.6;for(let i=0;i<N;i++)for(const j of [i+8,i+13,i+21]){if(j>=N)continue;const a=pts[i],b=pts[j];x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1]);x.strokeStyle=`rgba(133,125,112,${.08+.12*(a[2]+1)/2})`;x.stroke()}
+  pts.forEach(([X,Y,Z,sc])=>{x.beginPath();x.arc(X,Y,1.2+2.4*(Z+1)/2,0,7);x.fillStyle=`rgba(27,25,21,${.25+.55*(Z+1)/2})`;x.fill()});
+  const q=Math.floor(t/10)%5;const route=[[5,40,77,118],[12,55,90,131],[30,66,101,140],[3,47,84,125],[20,60,97,137]][q].map(k=>(k+q*7)%N);const labs=['Question','Selbstbehalt','Max CHF 700','bag.admin.ch'],cols=[C.clay,C.ink,C.green,C.blue];
+  const p=(t%10)/2.5;for(let k=0;k<4;k++){if(p<k)break;const a=pts[route[k]];if(k>0){const b=pts[route[k-1]],u=cl(p-k+1);x.beginPath();x.moveTo(b[0],b[1]);x.lineTo(lerp(b[0],a[0],u),lerp(b[1],a[1],u));x.strokeStyle=C.clay;x.lineWidth=2.5;x.stroke()}
+    if(p>=k+.6||k===0){x.beginPath();x.arc(a[0],a[1],7+2*Math.sin(t*4),0,7);x.fillStyle=cols[k];x.fill();rr(x,a[0]+12,a[1]-12,labs[k].length*7.2+20,24,12);x.fillStyle='#fff';x.fill();x.strokeStyle=C.line;x.lineWidth=1;x.stroke();T(x,labs[k],a[0]+22,a[1],{f:"500 12px Geist, sans-serif",c:cols[k]})}}},
+console(x,W,H,t){const y1=H*.32,y2=H*.72,gx=W*.42;x.lineWidth=28;x.lineCap='round';[[y1,'#f6e4da'],[y2,'#e9e4f3']].forEach(([y,c])=>{x.beginPath();x.moveTo(60,y);x.lineTo(W-60,y);x.strokeStyle=c;x.stroke()});x.lineCap='butt';
+  T(x,'AI LANE',60,y1-30,{f:"500 11px 'Geist Mono', monospace",c:C.clay});T(x,'HUMAN LANE · advisor',60,y2-30,{f:"500 11px 'Geist Mono', monospace",c:C.violet});
+  x.setLineDash([4,5]);x.beginPath();x.moveTo(gx,y1-24);x.lineTo(gx,y2+24);x.strokeStyle=C.mute;x.lineWidth=1;x.stroke();x.setLineDash([]);T(x,'rule fires',gx+8,(y1+y2)/2,{f:"500 11px 'Geist Mono', monospace",c:C.mute});
+  for(let k=0;k<14;k++){const u=((t*.09)+k/14)%1;const hand=k%4===1;let X=lerp(40,W-40,u),Y=y1;if(hand&&X>gx){const v=cl((X-gx)/80);Y=lerp(y1,y2,E(v));if(X>W*.7){const w=cl((X-W*.7)/120);X=W*.7+Math.min(120,(X-W*.7))*.4;
+        x.beginPath();x.arc(X,Y,16,-Math.PI/2,-Math.PI/2+w*2*Math.PI);x.strokeStyle=C.violet;x.lineWidth=2;x.stroke()}
+      rr(x,X+12,Y-30,54,34,6);x.fillStyle='#fff';x.fill();x.strokeStyle=C.violet;x.lineWidth=1;x.stroke();for(let l=0;l<3;l++){rr(x,X+18,Y-24+l*9,40-l*8,4,2);x.fillStyle=C.violet;x.fill()}}
+    x.beginPath();x.arc(X,Y,8,0,7);x.fillStyle=hand&&X>gx?C.violet:C.clay;x.fill();if(!hand&&u>.93){T(x,'✓',X+12,Y,{c:C.green,f:"700 14px Geist"})}}},
+criteria(x,W,H,t){const cx=W/2,cy=H/2,G=[[6,6,C.clay,'A'],[7,6,C.blue,'C'],[6,3,C.violet,'J'],[6,6,C.green,'V']];const p=(t%9)/9*25*1.15;let k=0,met=0;
+  G.forEach(([n,m,c,id],g)=>{const r=H*.16+g*H*.075;T(x,id,cx-r-14,cy,{a:'center',f:"500 11px 'Geist Mono', monospace",c});for(let i=0;i<n;i++){const a0=-Math.PI/2+i*2*Math.PI/n+.06,a1=a0+2*Math.PI/n-.12;const v=cl(p-k);const isMet=i<m;
+    x.beginPath();x.arc(cx,cy,r,a0,a1);x.strokeStyle=C.soft;x.lineWidth=14;x.stroke();x.beginPath();x.arc(cx,cy,r,a0,a0+(a1-a0)*E(v)*(isMet?1:.6));x.strokeStyle=isMet?c:C.amber;x.stroke();if(v>=1&&isMet)met++;k++}});
+  T(x,String(met),cx,cy-6,{a:'center',f:"400 44px 'Instrument Serif', serif"});T(x,'of 25 met',cx,cy+22,{a:'center',f:"500 11px 'Geist Mono', monospace",c:C.mute})},
+sovereignty(x,W,H,t){const cx=W/2,cy=H/2,R=[H*.12,H*.27,H*.42];const lab=['Caller','On-premise','Switzerland'];[[R[2],'#efe7d9'],[R[1],'#f6e4da'],[R[0],'#fff']].forEach(([r,c])=>{x.beginPath();x.ellipse(cx,cy,r*1.8,r,0,0,7);x.fillStyle=c;x.fill();x.strokeStyle=C.line;x.lineWidth=1;x.stroke()});
+  R.forEach((r,i)=>T(x,lab[i],cx+r*1.8-8,cy-r*.55,{a:'right',f:"500 11px 'Geist Mono', monospace",c:C.mute}));T(x,'✕ CSS systems · cloud speech',W-14,22,{a:'right',f:"500 11px 'Geist Mono', monospace",c:C.rose});
+  x.save();x.translate(cx,cy);for(let k=0;k<24;k++){const a=k/24*2*Math.PI+t*.08,typ=k%3;const u=((t*.35)+k*.37)%1;let d;
+    if(typ===0){d=E(cl(u/.6))*R[1]*.92}else if(typ===1){d=u<.5?E(u/.5)*R[2]*.95:(1-E((u-.5)/.5))*R[2]*.95}else{d=Math.min(E(u)*R[2],R[1])}
+    const X=Math.cos(a)*d*1.8,Y=Math.sin(a)*d;const burst=typ===2&&d>=R[1]-1;
+    if(burst){for(let s=0;s<6;s++){const b=s*1.05;x.beginPath();x.arc(X+Math.cos(b)*u*14,Y+Math.sin(b)*u*14,1.6,0,7);x.fillStyle=C.rose;x.globalAlpha=1-u;x.fill()}x.globalAlpha=1}
+    else{x.beginPath();x.arc(X,Y,typ===1?4:3.2,0,7);x.fillStyle=typ===0?C.blue:typ===1?C.clay:C.rose;x.fill()}}
+  x.restore();x.beginPath();x.ellipse(cx,cy,R[1]*1.8,R[1],0,0,7);x.strokeStyle=C.rose;x.setLineDash([3,6]);x.lineWidth=2;x.stroke();x.setLineDash([]);
+  [['● audio',C.blue],['● redacted text',C.clay],['● personal numbers',C.rose]].forEach(([s,c],i)=>T(x,s,16,H-60+i*18,{f:"500 11px 'Geist Mono', monospace",c}))},
+business(x,W,H,t){const L=[['All contacts','1.04 M',1],['Covered topics','363 k',.35],['Resolved by assistant','218 k',.21],['Handover with context','145 k',.14]];const x0=60,x1=W*.42,x2=W*.78,top=40,hh=H-90;
+  const band=(ax,ay,ah,bx,by,bh,c,a)=>{x.beginPath();x.moveTo(ax,ay);x.bezierCurveTo((ax+bx)/2,ay,(ax+bx)/2,by,bx,by);x.lineTo(bx,by+bh);x.bezierCurveTo((ax+bx)/2,by+bh,(ax+bx)/2,ay+ah,ax,ay+ah);x.closePath();x.fillStyle=c;x.globalAlpha=a;x.fill();x.globalAlpha=1};
+  const p=(t%9)/9;const g1=E(cl(p/.35)),g2=E(cl((p-.35)/.35));const Hc=hh*.35,Ho=hh*.65,Hr=Hc*.6,Hh=Hc*.4;
+  rr(x,x0-14,top,14,hh,4);x.fillStyle=C.ink;x.fill();
+  band(x0,top,Hc,lerp(x0,x1,g1),top+10,Hc,C.clay,.28);band(x0,top+Hc,Ho,lerp(x0,x1,g1),top+Hc+40,Ho,C.mute,.14);
+  if(g1>.98){rr(x,x1,top+10,12,Hc,4);x.fillStyle=C.clay;x.fill();band(x1+12,top+10,Hr,lerp(x1+12,x2,g2),top-6,Hr,C.clay,.45);band(x1+12,top+10+Hr,Hh,lerp(x1+12,x2,g2),top+Hr+40,Hh,C.violet,.35);
+    if(g2>.98){rr(x,x2,top-6,12,Hr,4);x.fillStyle=C.clay;x.fill();rr(x,x2,top+Hr+40,12,Hh,4);x.fillStyle=C.violet;x.fill()}}
+  for(let k=0;k<40;k++){const u=((t*.15)+k/40)%1;const lane=k%5;const y=lane<2?top+10+(k*7%Math.max(1,Hc)):top+Hc+40+(k*11%Math.max(1,Ho));const X=lerp(x0,lane<2?x1:x1-40,u);x.beginPath();x.arc(X,y,2,0,7);x.fillStyle=lane<2?C.clay:C.mute;x.globalAlpha=.7;x.fill();x.globalAlpha=1}
+  T(x,L[0][0]+' · '+L[0][1],x0,top+hh+20,{f:"500 12px Geist, sans-serif"});if(g1>.5)T(x,L[1][0]+' · '+L[1][1],x1,top+Hc+30,{f:"500 12px Geist, sans-serif",c:C.clay});T(x,'Other topics → existing channels',x1-40,top+hh+20,{f:"500 11px 'Geist Mono', monospace",c:C.mute});
+  if(g2>.6){T(x,L[2][0]+' · '+L[2][1],x2+20,top-6+Hr/2,{f:"600 13px Geist, sans-serif",c:C.clay});T(x,L[3][0]+' · '+L[3][1],x2+20,top+Hr+40+Hh/2,{f:"600 13px Geist, sans-serif",c:C.violet})}}};
+class Component extends DCLogic {
+  cv=React.createRef();state={phase:0};
+  componentDidMount(){const c=this.cv.current;if(!c)return;this.t0=performance.now();
+    const fit=()=>{const r=c.getBoundingClientRect(),d=window.devicePixelRatio||1;c.width=Math.max(1,r.width*d);c.height=Math.max(1,r.height*d);this.W=r.width;this.H=r.height;this.d=d};fit();
+    this.ro=new ResizeObserver(fit);this.ro.observe(c);
+    const loop=()=>{const k=this.props.kind||'overview',D=DEF[k]||DEF.overview,fn=S[k]||S.overview;const t=(performance.now()-this.t0)/1000;const x=c.getContext('2d');x.setTransform(this.d,0,0,this.d,0,0);x.clearRect(0,0,this.W,this.H);
+      const lt=t%D.L;
+      try{fn(x,this.W,this.H,k==='problem'?lt:t)}catch(e){}let ph=0;D.ph.forEach((s,i)=>{if(lt>=s)ph=i});if(ph!==this.state.phase)this.setState({phase:ph});this.raf=requestAnimationFrame(loop)};
+    this.raf=requestAnimationFrame(loop)}
+  componentWillUnmount(){cancelAnimationFrame(this.raf);this.ro&&this.ro.disconnect()}
+  renderVals(){const D=DEF[this.props.kind]||DEF.overview;const ph=this.state.phase;
+    return {cv:this.cv,title:D.title,caption:D.cap,h:this.props.height??400,steps:D.steps.map((label,i)=>({n:'0'+(i+1),label,bg:i===ph?'#1b1915':'transparent',c:i===ph?'#f4f0e8':i<ph?'#1b1915':'#857d70',border:i===ph?'#1b1915':'#d9d1c1'}))};
+  }
+}
+</script>
+</body>
+</html>

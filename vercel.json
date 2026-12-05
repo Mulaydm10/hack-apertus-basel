@@ -3,7 +3,7 @@
   "functions": {
     "api/index.py": {
       "maxDuration": 300,
-      "includeFiles": "{src/voicebot/**,kb/index.sqlite,kb/graph.json}"
+      "includeFiles": "{src/voicebot/**,extension/**,kb/index.sqlite,kb/graph.json}"
     }
   },
   "rewrites": [{ "source": "/(.*)", "destination": "/api/index?__p=$1" }]

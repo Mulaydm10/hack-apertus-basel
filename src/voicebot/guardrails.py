@@ -43,7 +43,7 @@ MEDICAL = re.compile(
     r"should i (see|go to) a (doctor|hospital)|what (medicine|medication) should|is (it|this) dangerous|"
     r"dois[- ]je (aller|consulter)|quel m[eé]dicament", re.I)
 EMERGENCY = re.compile(r"\b(herzinfarkt|bewusstlos|atemnot|suizid|heart attack|unconscious|crise cardiaque|"
-                       r"brustschmerzen|chest pain|douleur thoracique|schlaganfall|hirnschlag|stroke|avc|ictus|infarto|"
+                       r"brustschmerzen|brustschmerz|chest pains?|douleurs? thoraciques?|mal (?:a|à) la poitrine|douleurs? (?:a|à) la poitrine|dolor[ei] al petto|dolore toracico|male al petto|schmerzen in der brust|druck auf der brust|engegef[uü]hl in der brust|pain in (?:my|the) chest|schlaganfall|hirnschlag|stroke|avc|ictus|infarto|"
                        r"ohnm[aä]chtig|kollabiert|zusammengebrochen|zusammengeklappt|collapsed|s.est effondr[ée]e?|"
                        r"inconscient|svenut[oa]|privo di sensi|vergiftet|poisoned|empoisonn|überdosis|uberdosis|overdose)\b|"
                        r"\b(atmet|schnauft|breathing|breathe|respire|respira)\b.{0,15}\b(nicht|nümm|numm|kaum|not|plus|pas|non|more)\b|"

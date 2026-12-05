@@ -575,7 +575,9 @@ def _extract_rules(task, text, st):
         if isinstance(vals, list) and len(vals) >= 2 and "new_franchise" not in out:
             # several amounts: the one after "auf/uf/to/à" is the new one, the one after "habe/ha/jetzt" the current one
             tt = words_to_digits(fold(text)).replace("'", "")
-            new_m = re.search(r"\b(auf|uf|to|a|à|zu|nach|su)\s+(\d{1,4})\b", tt)
+            # "from a 2500 ... to 300": the English article "a" is not the French "à" when "from/von" comes right before
+            new_m = next((m for m in re.finditer(r"\b(auf|uf|to|a|à|zu|nach|su)\s+(\d{1,4})\b", tt)
+                          if not re.search(r"\b(from|von|vo|de|da)\s*$", tt[:m.start()])), None)
             cur_m = re.search(r"\b(habe|hab|ha|han|jetzt|aktuell|momentan|currently|have|ai|ho|adesso|von|vo|from|de|da)\s+(?:\S+\s+){0,2}?(\d{1,4})\b", tt)
             if new_m and int(new_m[2]) in vals:
                 out["new_franchise"] = int(new_m[2])
@@ -799,6 +801,13 @@ def _next_field(task, f):
     return None
 
 
+DEADLINE_Q = re.compile(r"\b(bis wann|bis wenn|wann (muss|mues)|frist|by when|deadline|until when|jusqu.(a|à) quand|quand dois|delai|entro quando|scadenza|termine)\b")
+T_DEADLINE = L("Zur Frist: Eine tiefere Franchise melden Sie bis 30. November schriftlich, eine höhere bis zum letzten Arbeitstag im Dezember; sie gilt ab 1. Januar.",
+               "Le délai : une franchise plus basse se demande par écrit jusqu'au 30 novembre, une plus haute jusqu'au dernier jour ouvrable de décembre ; elle vaut dès le 1er janvier.",
+               "On the deadline: a lower deductible must be requested in writing by 30 November, a higher one by the last working day of December; it applies from 1 January.",
+               "Per la scadenza: una franchigia più bassa va chiesta per iscritto entro il 30 novembre, una più alta entro l'ultimo giorno lavorativo di dicembre; vale dal 1° gennaio.")
+
+
 def start(task, text, lang, sess, context=""):
     said = fold((context or "") + " " + text)
     kid = re.search(r"\b(kind|kinder|chind|chinder|tochter|tochta|tochterli|toechterli|sohn|suhn|buebe?|meitschi|child|children|daughter|son|kid|baby|"
@@ -821,7 +830,10 @@ def start(task, text, lang, sess, context=""):
     if context and _next_field(task, st["fields"]):
         extra = _extract_model(task, context + " . " + text, st, lang)
         st["fields"].update({k: v for k, v in extra.items() if st["fields"].get(k) is None and k != "what"})
-    return _advance(task, st, lang, head)
+    out = _advance(task, st, lang, head)
+    if task == "franchise_change" and DEADLINE_Q.search(said) and not re.search(r"(?i)novemb|30\.11", out[0]):
+        out = _advance(task, st, lang, head + T_DEADLINE[lang] + " ")   # "bis wann?" is answered, not skipped
+    return out
 
 
 def _advance(task, st, lang, head=""):

@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f4f0e8;color:#1b1915;font-family:'Geist',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:#b5502b;text-decoration:none}a:hover{color:#3a362f}
+@keyframes micPulse{0%,100%{box-shadow:0 0 0 0 rgba(217,96,74,.5)}50%{box-shadow:0 0 0 12px rgba(217,96,74,0)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="min-height:100vh;background:#f4f0e8;">
+<dc-import name="Site Nav" active="2" hint-size="100%,58px"></dc-import>
+<main style="max-width:1280px;margin:0 auto;padding:0 clamp(18px,4vw,40px);">
+
+<section data-screen-label="02 Phone app" style="padding:72px 0 8px;">
+  <div style="display:flex;align-items:center;gap:12px;font:500 12px/1 'Geist Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#b5502b;"><span>02 · Phone app</span><span style="width:28px;height:1px;background:#b5502b;"></span><span style="color:#857d70;">Customer side</span></div>
+  <h1 style="margin:22px 0 16px;font:400 clamp(40px,5.6vw,72px)/1 'Instrument Serif',Georgia,serif;letter-spacing:-.012em;max-width:980px;text-wrap:balance;">Lea asks out loud, in her own dialect, right next to the bill.</h1>
+</section>
+<section data-live-demo style="margin:28px 0 0;padding:18px 20px;border:1px solid #d9d1c1;border-radius:18px;background:#fbf8f2;"><div style="font:500 12px/1 'Geist Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#b5502b;margin-bottom:12px;">● Live demo · phone app</div><div style="display:flex;flex-wrap:wrap;gap:10px;"><a href="/app" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:999px;font:500 14px/1 'Geist',sans-serif;text-decoration:none;background:#1b1915;color:#f4f0e8;">Open the app ↗</a><a href="/call" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:999px;font:500 14px/1 'Geist',sans-serif;text-decoration:none;background:transparent;color:#1b1915;border:1px solid #1b1915;">Swiss German voice call ↗</a></div><div style="font:400 13px/1.5 'Geist',sans-serif;color:#5e574d;margin-top:10px;">The app runs on this server: ask a question, start a task, then tap «Schritt für Schritt hier begleiten». The voice call uses the local Swiss German speech models, so it works when the demo runs on the team Mac.</div></section>
+
+<dc-import name="Explainer" kind="phone" hint-size="100%,520px"></dc-import>
+
+<section style="padding:44px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:36px;align-items:start;">
+  <div style="display:flex;justify-content:center;position:relative;">
+    <div style="position:absolute;inset:8% 6%;background:radial-gradient(closest-side,rgba(181,80,43,.22),transparent);filter:blur(30px);"></div>
+    <div style="position:relative;">
+    <x-import component-from-global-scope="IOSDevice" from="./ios-frame.jsx" width="{{ 402 }}" height="{{ 874 }}" hint-size="402px,874px">
+      <div style="position:absolute;inset:0;background:#f2f7f7;font-family:'Geist',sans-serif;color:#0b3b45;overflow:hidden;">
+        <div style="background:linear-gradient(160deg,#63c7c3 0%,#86d8d4 100%);padding:62px 22px 66px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;"><div style="font-size:21px;font-weight:300;">my<b style="font-weight:700;">Kasse</b> <span style="font-size:11px;opacity:.7;">Konzept</span></div><div style="width:40px;height:40px;border-radius:50%;background:#fff;border:3px solid #0b3b45;display:grid;place-items:center;font-weight:700;">L</div></div>
+          <div style="margin-top:22px;font-size:30px;font-weight:300;">Hallo Lea</div><div style="font-size:14px;margin-top:4px;">Schön, dass du da bist.</div>
+        </div>
+        <div style="margin-top:-44px;padding:0 16px;display:grid;gap:12px;">
+          <div style="background:#fff;border-radius:16px;box-shadow:0 4px 18px rgba(11,59,69,.08);padding:16px;">
+            <div style="display:flex;gap:12px;"><div style="width:40px;height:40px;border-radius:10px;background:#eaf8f7;display:grid;place-items:center;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1f7a77" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"></path><path d="M9 8h6M9 12h6M9 16h3"></path></svg></div><div><div style="font-size:15px;font-weight:600;">Neue Leistungsabrechnung</div><div style="font-size:13px;color:#55696f;">Hausarztpraxis · 28.11.2026</div></div></div>
+            <div style="margin-top:12px;padding-top:10px;border-top:1px solid #dce7e9;font-size:13px;display:grid;gap:4px;">
+              <div style="display:flex;justify-content:space-between;"><span>Rechnungsbetrag</span><b>CHF 480.00</b></div>
+              <div style="display:flex;justify-content:space-between;"><span>Davon Franchise</span><b>CHF 300.00</b></div>
+              <div style="display:flex;justify-content:space-between;"><span>Selbstbehalt 10 %</span><b>CHF 18.00</b></div>
+              <div style="display:flex;justify-content:space-between;"><span>Die Kasse zahlt</span><b>CHF 162.00</b></div>
+            </div>
+            <div style="margin-top:12px;display:flex;justify-content:center;align-items:center;gap:8px;padding:11px;border-radius:10px;background:#63c7c3;font-size:14px;font-weight:600;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0b3b45" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path></svg>Fragen zu dieser Abrechnung?</div>
+          </div>
+          <div style="font-size:15px;font-weight:600;margin:4px 4px 0;">Erledigen mit dem Assistenten</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <div style="background:#fff;border-radius:12px;box-shadow:0 4px 18px rgba(11,59,69,.08);padding:12px;font-size:13.5px;">Franchise ändern</div>
+            <div style="background:#fff;border-radius:12px;box-shadow:0 4px 18px rgba(11,59,69,.08);padding:12px;font-size:13.5px;">Umzug melden</div>
+            <div style="background:#fff;border-radius:12px;box-shadow:0 4px 18px rgba(11,59,69,.08);padding:12px;font-size:13.5px;">Unfall melden</div>
+            <div style="background:#fff;border-radius:12px;box-shadow:0 4px 18px rgba(11,59,69,.08);padding:12px;font-size:13.5px;">Dokument bestellen</div>
+          </div>
+        </div>
+        <div style="position:absolute;left:0;right:0;bottom:0;height:84px;background:#fff;border-top:1px solid #dce7e9;display:flex;justify-content:space-around;align-items:flex-start;padding-top:12px;font-size:11px;color:#55696f;">
+          <span style="font-weight:700;color:#0b3b45;">Übersicht</span><span>Dokumente</span><span style="color:#1f7a77;font-weight:600;">Assistent</span><span>Karte</span>
+        </div>
+
+        <div style="position:absolute;inset:0;background:#f2f7f7;display:flex;flex-direction:column;transform:translateY({{ sheetY }}%);transition:transform .5s cubic-bezier(.2,.8,.2,1);">
+          <div style="background:#63c7c3;padding:58px 16px 14px;display:flex;align-items:center;gap:10px;flex:none;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0b3b45" stroke-width="2.2" stroke-linecap="round"><path d="M15 18l-6-6 6-6"></path></svg>
+            <div style="flex:1;"><div style="font-size:16px;font-weight:600;">Versicherungs-Assistent</div><div style="font-size:12px;">KI · allgemeine Infos, keine Beratung</div></div>
+            <span style="background:#fff;border-radius:8px;padding:5px 8px;font-size:12px;font-weight:600;">DE/CH</span>
+          </div>
+          <div style="flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;gap:10px;padding:14px;">
+            <sc-for list="{{ msgs }}" as="m" hint-placeholder-count="0">
+              <div style="display:flex;flex-direction:column;align-items:{{ m.align }};">
+                <sc-if value="{{ m.isBubble }}" hint-placeholder-val="{{ true }}">
+                  <div style="max-width:86%;padding:10px 13px;border-radius:16px;background:{{ m.bg }};color:{{ m.c }};border:{{ m.border }};box-shadow:0 2px 8px rgba(11,59,69,.06);font-size:14px;line-height:1.45;">
+                    <sc-if value="{{ m.voice }}" hint-placeholder-val="{{ false }}"><div style="font-size:10.5px;font-weight:600;opacity:.7;margin-bottom:3px;">🎙 Gesprochen · {{ m.dialect }}</div></sc-if>
+                    <sc-if value="{{ m.typing }}" hint-placeholder-val="{{ false }}"><span style="display:inline-flex;gap:4px;"><span style="width:6px;height:6px;border-radius:50%;background:#8faab0;opacity:{{ m.d1 }};"></span><span style="width:6px;height:6px;border-radius:50%;background:#8faab0;opacity:{{ m.d2 }};"></span><span style="width:6px;height:6px;border-radius:50%;background:#8faab0;opacity:{{ m.d3 }};"></span></span></sc-if>{{ m.text }}
+                    <sc-if value="{{ m.hasSrc }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;"><sc-for list="{{ m.src }}" as="s" hint-placeholder-count="2"><span style="font-size:11px;background:#eaf8f7;color:#0b3b45;padding:3px 8px;border-radius:10px;">{{ s }}</span></sc-for></div></sc-if>
+                  </div>
+                </sc-if>
+                <sc-if value="{{ m.isTask }}" hint-placeholder-val="{{ false }}">
+                  <div style="align-self:stretch;background:#fff;border:1.5px solid #b9cdd1;border-radius:14px;padding:12px 14px;font-size:13px;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:600;">📝 {{ m.title }}<span style="font-size:11px;padding:2px 8px;border-radius:10px;background:{{ m.stBg }};color:{{ m.stC }};">{{ m.status }}</span></div>
+                    <sc-for list="{{ m.fields }}" as="f" hint-placeholder-count="3">
+                      <div style="display:flex;justify-content:space-between;gap:10px;padding:5px 4px;border-bottom:1px dashed #e3e8f0;background:{{ f.bg }};transition:background .8s;"><span style="color:#55696f;">{{ f.l }}</span><b style="color:{{ f.c }};">{{ f.v }}</b></div>
+                    </sc-for>
+                    <sc-if value="{{ m.ready }}" hint-placeholder-val="{{ false }}"><div style="margin-top:10px;text-align:center;background:#63c7c3;border-radius:10px;padding:9px;font-weight:600;">Formular auf css.ch öffnen ↗</div><div style="font-size:11px;color:#55696f;margin-top:6px;">Kundennummer und Geburtsdatum tippen Sie selbst. Abschicken tun Sie.</div></sc-if>
+                  </div>
+                </sc-if>
+                <sc-if value="{{ m.isSys }}" hint-placeholder-val="{{ false }}"><div style="align-self:center;font-size:12px;color:#3b4fd8;background:#eef0ff;padding:5px 10px;border-radius:99px;">{{ m.text }}</div></sc-if>
+              </div>
+            </sc-for>
+          </div>
+          <div style="display:flex;gap:8px;overflow:hidden;padding:0 14px 8px;flex:none;">
+            <span style="white-space:nowrap;border:1px solid #b9cdd1;background:#fff;border-radius:16px;padding:6px 11px;font-size:12px;">Was ist die Franchise?</span>
+            <span style="white-space:nowrap;border:1px solid #b9cdd1;background:#fff;border-radius:16px;padding:6px 11px;font-size:12px;">Ist Zahnarzt gedeckt?</span>
+            <span style="white-space:nowrap;border:1px solid #b9cdd1;background:#fff;border-radius:16px;padding:6px 11px;font-size:12px;">Mit einer Person sprechen</span>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;padding:10px 12px 34px;background:#fff;border-top:1px solid #dce7e9;flex:none;">
+            <div style="flex:1;height:44px;border:1px solid #b9cdd1;border-radius:22px;padding:0 14px;display:flex;align-items:center;gap:3px;font-size:13.5px;color:#55696f;overflow:hidden;">
+              <sc-if value="{{ listening }}" hint-placeholder-val="{{ false }}">
+                <sc-for list="{{ wave }}" as="w" hint-placeholder-count="24"><span style="width:3px;border-radius:2px;background:#d9604a;height:{{ w }}px;transition:height .1s;"></span></sc-for>
+                <span style="margin-left:8px;white-space:nowrap;">Ich höre zu…</span>
+              </sc-if>
+              <sc-if value="{{ notListening }}" hint-placeholder-val="{{ true }}"><span>Frage eingeben oder Mikrofon drücken</span></sc-if>
+            </div>
+            <div style="width:46px;height:46px;border-radius:50%;background:{{ micBg }};display:grid;place-items:center;flex:none;animation:{{ micAnim }};"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path></svg></div>
+          </div>
+        </div>
+      </div>
+    </x-import>
+    </div>
+  </div>
+
+  <div style="display:grid;gap:12px;">
+    <div style="font:500 11px/1 'Geist Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:#857d70;">Scenarios · auto-play</div>
+    <sc-for list="{{ scList }}" as="s" hint-placeholder-count="4">
+      <button onClick="{{ s.on }}" style="position:relative;overflow:hidden;text-align:left;padding:18px 20px;border-radius:18px;border:1px solid {{ s.border }};background:{{ s.bg }};color:#1b1915;cursor:pointer;font-family:'Geist',sans-serif;transition:all .3s;">
+        <div style="display:flex;gap:12px;align-items:baseline;"><span style="font:500 12px 'Geist Mono',monospace;color:#b5502b;">{{ s.n }}</span><span style="font-size:18px;font-weight:600;letter-spacing:-.01em;">{{ s.label }}</span><span style="margin-left:auto;font-size:12px;font-weight:600;padding:3px 9px;border-radius:99px;background:{{ s.ob }};color:#f4f0e8;">{{ s.outcome }}</span></div>
+        <div style="margin-top:6px;font-size:14px;line-height:1.5;color:#5e574d;">{{ s.desc }}</div>
+        <div style="position:absolute;left:0;bottom:0;height:3px;width:{{ s.prog }}%;background:#b5502b;"></div>
+      </button>
+    </sc-for>
+    <div style="font:500 11px/1 'Geist Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:#857d70;margin-top:18px;">What you are seeing</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+      <sc-for list="{{ feats }}" as="f" hint-placeholder-count="4">
+        <div style="padding:16px;border-radius:16px;background:{{ f.bg }};border:1px solid {{ f.border }};transition:all .35s;">
+          <div style="font:500 11px 'Geist Mono',monospace;color:{{ f.nc }};">{{ f.k }}</div>
+          <div style="margin-top:8px;font-weight:600;color:{{ f.c }};">{{ f.t }}</div>
+          <div style="margin-top:4px;font-size:13px;line-height:1.45;color:{{ f.sc }};">{{ f.d }}</div>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+</section>
+</main>
+<dc-import name="Site Footer" active="2" hint-size="100%,220px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+const SC=[
+ {label:'Question about the bill',desc:'Basel dialect. The calculator splits the CHF 480 bill and cites the BAG page.',o:['Calculation','#3d5a80'],ev:[
+  {w:'user',voice:1,d:'Basel',text:'Ich ha e Rächnig vo 480 Franke, mini Franchise isch 300. Was zahl ich?'},
+  {w:'bot',text:'Sie zahlen zuerst CHF 300 Franchise. Vom Rest (CHF 180) zahlen Sie 10 % Selbstbehalt, also CHF 18. Total: CHF 318. Die Kasse zahlt CHF 162.',src:['🔗 BAG Kostenbeteiligung','✓ Fakt: max. CHF 700/Jahr']}]},
+ {label:'Raise the Franchise',desc:'The task agent checks the deadline in code and fills the form while Lea talks. She submits it herself.',o:['Form ready','#3f7a4f'],ev:[
+  {w:'user',voice:1,d:'Zürich',text:'Ich möcht mini Franchise ändere.'},
+  {w:'bot',text:'Erhöhen oder senken? Senken ging nur bis Ende November. Erhöhen geht noch bis zum letzten Arbeitstag im Dezember, gültig ab 1. Januar.',src:['🔗 css.ch Franchise ändern']},
+  {w:'user',voice:1,d:'Zürich',text:'Erhöhe, uf 1500.'},
+  {w:'task',title:'Franchise ändern',fields:[['Aktuelle Franchise','CHF 300'],['Neue Franchise','CHF 1500'],['Gültig ab','01.01.2027'],['Frist','bis 31.12.2026 ✓']]}]},
+ {label:'Which Franchise is best?',desc:'Wallis dialect. The assistant gives the factors and a next step, never an amount.',o:['No recommendation','#9c4a63'],ev:[
+  {w:'user',voice:1,d:'Wallis',text:'Weli Franchise söll i näh? I bi fascht nie bim Dokter.'},
+  {w:'bot',text:'Eine Empfehlung gebe ich nicht. Wichtig sind: wie oft Sie Leistungen brauchen, welchen Betrag Sie im Krankheitsfall sofort zahlen könnten, und die Prämiendifferenz. Vergleichen: priminfo.admin.ch, oder ich verbinde Sie mit einer Beraterin.',src:['🔗 priminfo.admin.ch','🔗 css.ch Franchise']}]},
+ {label:'A person takes over',desc:'Lea asks for a human. The advisor joins the same chat with the full context.',o:['Handover','#5b4e8c'],ev:[
+  {w:'user',voice:1,d:'Bern',text:'Chan i mit emne Mönsch rede?'},
+  {w:'bot',text:'Natürlich. Ich gebe das Gespräch mit einer Zusammenfassung an den Kundendienst weiter.'},
+  {w:'sys',text:'Sandra (CSS Kundendienst) hat übernommen'},
+  {w:'adv',text:'Grüezi Lea, hier Sandra. Ich habe Ihre Fragen gesehen. Wie kann ich helfen?'}]}];
+function plan(sc){const s=[{k:'home',d:30}];sc.ev.forEach((e,i)=>{if(e.w==='user')s.push({k:'listen',d:40,i});else if(e.w==='bot'||e.w==='adv')s.push({k:'think',d:18,i},{k:'type',d:Math.ceil(e.text.length/3)+4,i});else if(e.w==='task')s.push({k:'fill',d:e.fields.length*10+12,i});else s.push({k:'show',d:20,i})});s.push({k:'hold',d:80});return s}
+const PL=SC.map(plan),LEN=PL.map(p=>p.reduce((a,s)=>a+s.d,0));
+const FEAT=[['voice','Voice in dialect','Local Swiss-German speech recognition. Numbers stay exact.'],['sources','Sources on every answer','Links to BAG and css.ch, plus verified facts.'],['form','Forms fill live','Deadlines come from code. The customer always submits.'],['human','A person can take over','The advisor joins the same chat with the context.']];
+class Component extends DCLogic {
+  state={f:0,start:0};
+  componentDidMount(){this.iv=setInterval(()=>this.setState(s=>({f:s.f+1})),50)}
+  componentWillUnmount(){clearInterval(this.iv)}
+  renderVals(){const {f,start}=this.state;const T=LEN.reduce((a,b)=>a+b,0);let t=((f-start)%T+T)%T,i=0;while(t>=LEN[i]){t-=LEN[i];i++}
+    const sc=SC[i],segs=PL[i];let j=0,lt=t;while(j<segs.length-1&&lt>=segs[j].d){lt-=segs[j].d;j++}const seg=segs[j],p=lt/seg.d;
+    const done=new Set();segs.slice(0,j).forEach(s=>{if(s.i!=null&&s.k!=='think')done.add(s.i)});
+    const msgs=[];const mk=(e,partial)=>{if(e.w==='user')return {align:'flex-end',isBubble:true,bg:'#63c7c3',c:'#0b3b45',border:'0',voice:true,dialect:e.d,text:e.text};
+      if(e.w==='bot'||e.w==='adv'){const txt=partial!=null?e.text.slice(0,partial):e.text;const src=e.src||[];
+        return {align:'flex-start',isBubble:true,bg:e.w==='adv'?'#eef0ff':'#fff',c:'#0b3b45',border:e.w==='adv'?'1px solid #c9cff8':'0',text:(e.w==='adv'?'Sandra: ':'')+txt,hasSrc:partial==null&&src.length>0,src}}
+      if(e.w==='task'){const n=partial!=null?partial:e.fields.length;const ready=n>=e.fields.length;
+        return {align:'stretch',isTask:true,title:e.title,ready,status:ready?'bereit ✓':'wird ausgefüllt',stBg:ready?'#e3f6ea':'#eaf8f7',stC:ready?'#16794a':'#0b3b45',
+          fields:e.fields.map(([l,v],k)=>({l,v:k<n?v:'…',c:k<n?'#0b3b45':'#8faab0',bg:k===n-1&&partial!=null?'#cfefec':'transparent'}))}}
+      return {align:'center',isSys:true,text:e.text}};
+    sc.ev.forEach((e,k)=>{if(done.has(k))msgs.push(mk(e))});
+    if(seg.k==='think'){msgs.push({align:'flex-start',isBubble:true,bg:'#fff',c:'#0b3b45',border:'0',typing:true,text:'',d1:Math.floor(f/3)%3===0?1:.35,d2:Math.floor(f/3)%3===1?1:.35,d3:Math.floor(f/3)%3===2?1:.35})}
+    if(seg.k==='type'){const e=sc.ev[seg.i];msgs.push(mk(e,Math.floor(p*e.text.length*1.08)))}
+    if(seg.k==='fill'){const e=sc.ev[seg.i];msgs.push(mk(e,Math.min(e.fields.length,Math.floor(p*e.fields.length*1.15))))}
+    if(seg.k==='show'){msgs.push(mk(sc.ev[seg.i]))}
+    const listening=seg.k==='listen';
+    const wave=Array.from({length:24},(_,k)=>Math.round(4+Math.abs(Math.sin(k*.9+f*.55)*Math.cos(k*.37-f*.2))*20));
+    const fk=listening?'voice':seg.k==='fill'?'form':(seg.k==='show'||(seg.i!=null&&sc.ev[seg.i].w==='adv'))?'human':(seg.k==='type'||seg.k==='think')?'sources':null;
+    const feats=FEAT.map(([k,t2,d],n)=>{const on=k===fk;return {k:'0'+(n+1),t:t2,d,bg:on?'#b5502b':'#fbf9f4',border:on?'#b5502b':'#d9d1c1',c:on?'#f4f0e8':'#1b1915',sc:on?'#fbf9f4':'#5e574d',nc:on?'#f4f0e8':'#b5502b'}});
+    const T0=k=>LEN.slice(0,k).reduce((a,b)=>a+b,0);
+    const scList=SC.map((s,k)=>({n:'0'+(k+1),label:s.label,desc:s.desc,outcome:s.o[0],ob:s.o[1],bg:k===i?'#fbf9f4':'transparent',border:k===i?'#c3b9a6':'#e6dfd1',prog:k===i?Math.round(100*t/LEN[i]):0,
+      on:()=>{const cur=((this.state.f-this.state.start)%T+T)%T;this.setState({start:this.state.start+(cur-T0(k))})}}));
+    return {msgs,sheetY:seg.k==='home'?100:0,listening,notListening:!listening,wave,micBg:listening?'#b3261e':'#d9604a',micAnim:listening?'micPulse 1s infinite':'none',feats,scList};
+  }
+}
+</script>
+</body>
+</html>
