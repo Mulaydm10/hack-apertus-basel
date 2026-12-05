@@ -188,6 +188,45 @@ def api_session(sid: str, since: int = 0):
     return {"session": sid, "messages": msgs[since:], "count": len(msgs), "advisor": _taken().get(sid)}
 
 
+# ---------------------------------------------------------------- voice call on Vercel: borrow the Mac's local speech
+# SPEECH_REMOTE = the team Mac's public (Tailscale Funnel) address. Where the local models are missing, the call's
+# speech requests (STT, Bern voice, call state, dialect turns) go there, so Vercel's /call sounds and hears like the Mac.
+import os as _os
+SPEECH_REMOTE = _os.environ.get("SPEECH_REMOTE", "").rstrip("/")
+_FWD = ("/api/stt", "/api/tts", "/api/phrase", "/api/call/")
+
+
+@app.middleware("http")
+async def _speech_remote(request: Request, call_next):
+    path = request.url.path
+    if not SPEECH_REMOTE or speech_local.ENABLED:
+        return await call_next(request)
+    body = await request.body() if request.method == "POST" else b""
+    fwd = path.startswith(_FWD) or (path == "/api/turn" and b'"call_id"' in body and b'"call_id":null' not in body.replace(b" ", b""))
+    if not fwd:
+        if path == "/api/status":
+            resp = await call_next(request)
+            import json
+            raw = b"".join([c async for c in resp.body_iterator])
+            d = json.loads(raw)
+            d["voice"] = {"enabled": True, "provider": "team Mac local speech (Flix STT + SwissDial Piper) via " + SPEECH_REMOTE.split("//")[-1]}
+            return JSONResponse(d)
+        if body:
+            async def receive():
+                return {"type": "http.request", "body": body, "more_body": False}
+            request = Request(request.scope, receive)
+        return await call_next(request)
+    import httpx
+    try:
+        async with httpx.AsyncClient(timeout=60) as c:
+            r = await c.request(request.method, SPEECH_REMOTE + path, params=request.query_params, content=body,
+                                headers={"Content-Type": request.headers.get("content-type", "application/json")})
+    except Exception:  # noqa: BLE001  Mac offline: the page falls back to browser speech
+        return JSONResponse({"error": "team Mac speech offline"}, status_code=503)
+    h = {k: v for k, v in r.headers.items() if k.lower() in ("content-type", "x-tts-ms")}
+    return Response(r.content, status_code=r.status_code, headers=h)
+
+
 @app.post("/api/stt")
 async def api_stt(request: Request, lang: str | None = None, call_id: str | None = None):
     if speech_local.ENABLED:
@@ -307,6 +346,8 @@ def api_live(url: str, anchor: str | None = None):
 @app.get("/call")
 def call_page():
     f = speech_local.SPEECH / "demo" / "call.html"
+    if not f.exists():
+        f = STATIC / "call.html"   # bundled copy (Vercel)
     if not f.exists():
         raise HTTPException(404, "voice call page not available here")
     return FileResponse(f)
