@@ -138,9 +138,42 @@ async def stt(wav: bytes, call_id: str | None = None, lang: str | None = None) -
 
 
 # ---------------------------------------------------------------- answer text for the voice
+VOICE_SPEED = 1.3
+
+
 def _phone_digits(text: str) -> str:
-    """Phone numbers are read digit by digit, not as amounts."""
-    return re.sub(r"\b0\d{2,3}(?:[ ]?\d{2,3}){2,3}\b", lambda m: " ".join(re.sub(r"\D", "", m[0])), text)
+    """Phone numbers are read digit by digit, group by group with a pause, so a caller can write them down."""
+    return re.sub(r"\b0\d{2,3}(?:[ ]?\d{2,3}){2,3}\b",
+                  lambda m: ", ".join(" ".join(g) for g in m[0].split()) + ",", text)
+
+
+# dates are said as words ("31.12.2026" was read out as "31 dot 12 dot ..." on the phone)
+MONTHS = {"de": "Januar Februar März April Mai Juni Juli August September Oktober November Dezember",
+          "fr": "janvier février mars avril mai juin juillet août septembre octobre novembre décembre",
+          "en": "January February March April May June July August September October November December",
+          "it": "gennaio febbraio marzo aprile maggio giugno luglio agosto settembre ottobre novembre dicembre"}
+_ORD = ("ersten zweiten dritten vierten fünften sechsten siebten achten neunten zehnten elften zwölften dreizehnten vierzehnten "
+        "fünfzehnten sechzehnten siebzehnten achtzehnten neunzehnten zwanzigsten einundzwanzigsten zweiundzwanzigsten "
+        "dreiundzwanzigsten vierundzwanzigsten fünfundzwanzigsten sechsundzwanzigsten siebenundzwanzigsten achtundzwanzigsten "
+        "neunundzwanzigsten dreissigsten einunddreissigsten").split()
+
+
+def spoken_dates(text: str, lang: str = "de") -> str:
+    mon = MONTHS.get(lang, MONTHS["de"]).split()
+
+    def rep(m):
+        d, mo, y = int(m[2]), int(m[3]), m[4]
+        if not (1 <= d <= 31 and 1 <= mo <= 12):
+            return m[0]
+        yy = f" {y}" if y else ""
+        if lang == "en":
+            return f"{m[1] or ''}{mon[mo - 1]} {d}{yy}"
+        if lang in ("fr", "it"):
+            return f"{m[1] or ''}{'1er' if (d == 1 and lang == 'fr') else d} {mon[mo - 1]}{yy}"
+        pre = (m[1] or "").strip().lower()
+        art = {"bis": "bis zum ", "ab": "ab dem ", "am": "am ", "vom": "vom ", "zum": "zum ", "per": "per "}.get(pre)
+        return f"{art or (m[1] or '')}{_ORD[d - 1]} {mon[mo - 1]}{yy}"
+    return re.sub(r"(\b(?:bis|ab|am|vom|zum|per)\s+)?\b(\d{1,2})\.\s?(\d{1,2})\.(?:\s?(\d{4})\b)?", rep, text)
 
 
 MORE = {"de": "Soll ich mehr dazu sagen?", "fr": "Voulez-vous plus de détails ?", "en": "Shall I say more?", "it": "Vuole più dettagli?"}
@@ -150,6 +183,7 @@ def for_voice(text: str, lang: str, limit: int = 340, offer: bool = True) -> str
     """A voice reply is short: whole sentences up to about 340 characters, then offer more (the screen keeps it all).
     Calculations and task summaries are kept whole: their numbers belong together."""
     t = re.sub(r"\s*\[\d+(?:,\s*\d+)*\]", "", text or "").strip()
+    t = spoken_dates(t, lang)
     # a calculation: say the short way (franchise first, then 10 %), then the result; the steps stay on screen
     m = re.search(r"\b3\.\s*((?:Insgesamt|Au total|In total|In totale|Overall)[^.]*\.)", t)
     if m and re.search(r"\b1\.\s", t):
@@ -215,6 +249,7 @@ async def phrase(kind: str, call_id: str | None, context: str = "") -> dict:
 async def tts(text: str, lang: str = "de", dialect: str | None = None, speed: float | None = None) -> bytes | None:
     try:
         _, _, tts_bern, _ = mods()
-        return await tts_bern.tts(_phone_digits(text), lang or "de", dialect, speed)
+        # native Bernese caller (5 Dec): "too quick, especially numbers" -> a bit slower than the speech default (1.15)
+        return await tts_bern.tts(_phone_digits(spoken_dates(text, lang or "de")), lang or "de", dialect, speed or VOICE_SPEED)
     except Exception:  # noqa: BLE001
         return None

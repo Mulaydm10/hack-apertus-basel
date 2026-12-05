@@ -103,7 +103,7 @@ import re as _re
 
 GREETING = ("Grüezi, Sie sind bim Kundedienscht vo Ihrer Krankekasse. Ich bi de digital Assistänt, kei persönlichi Berootig. "
             "Welli Sprach isch Ihne am liebschte: Züritüütsch, Bärndütsch, Luzärndütsch, Baseldytsch oder Hochdeutsch?")
-PICK = [("bern", r"b[äae]rn|bernd|berner|bärndü|berndü"), ("lu", r"luz[äae]rn|luzern"), ("bs", r"basel|basl|baseldy"),
+PICK = [("bern", r"b[äae]rn|bernd|berner|bärndü|berndü|bernese|bernisch|b[äae]ndü|bandütsch|bandage|bärner|bärnerisch"), ("lu", r"luz[äae]rn|luzern"), ("bs", r"basel|basl|baseldy"),
         ("hd", r"hoch\s*deutsch|hochdütsch|standard|schriftdeutsch"), ("zh", r"z[üu]ri|z[üu]rich|zürcher"),
         ("other", r"fran[zç]|french|italien|italiano|english|englisch")]
 CONFIRM = {"zh": "Guet, denn red ich Züritüütsch mit Ihne. Wie chan ich Ihne hälfe?",

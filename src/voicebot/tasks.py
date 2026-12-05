@@ -404,10 +404,10 @@ T = {
                    "Okay, I've cancelled that. How else can I help?", "Va bene, ho annullato. Come posso aiutarla?"),
     "notunderstood": L("Das habe ich nicht ganz verstanden. ", "Je n'ai pas bien compris. ", "I didn't quite get that. ", "Non ho capito bene. "),
     "resume": L(" Zurück zu Ihrem Anliegen: ", " Pour revenir à votre demande : ", " Back to your request: ", " Tornando alla sua richiesta: "),
-    "need": L("Für das Formular brauchen Sie Ihre 8-stellige Kundennummer und Ihr Geburtsdatum, oder Sie melden sich in myCSS an.",
-              "Pour le formulaire, il vous faut votre numéro de client à 8 chiffres et votre date de naissance, ou connectez-vous à myCSS.",
-              "For the form you need your 8-digit customer number and your date of birth, or log in to myCSS.",
-              "Per il modulo servono il numero cliente a 8 cifre e la data di nascita, oppure acceda a myCSS."),
+    "need": L("Im Formular tragen Sie selbst Ihre Kundennummer und Ihr Geburtsdatum ein, oder Sie melden sich in myCSS an. Mir sagen Sie diese Angaben bitte nicht.",
+              "Dans le formulaire, vous saisissez vous-même votre numéro de client et votre date de naissance, ou vous vous connectez à myCSS. Ne me les dites pas.",
+              "In the form you enter your customer number and date of birth yourself, or you log in to myCSS. Please don't tell them to me.",
+              "Nel modulo inserisce lei stesso il numero cliente e la data di nascita, oppure accede a myCSS. Non me li dica, per favore."),
     "done": L(" Ich habe Ihnen die Angaben als Zusammenfassung bereitgelegt und den Link zum Formular angezeigt. Absenden tun Sie selbst. Telefonisch: " + PHONE + ".",
               " J'ai préparé le résumé et affiché le lien vers le formulaire. L'envoi, c'est vous qui le faites. Par téléphone : " + PHONE + ".",
               " I've prepared the summary and shown the link to the form. You submit it yourself. By phone: " + PHONE + ".",
@@ -847,6 +847,13 @@ def _advance(task, st, lang, head=""):
             return head + L("Diese Franchise haben Sie bereits. Auf welche möchten Sie wechseln?", "Vous avez déjà cette franchise. Laquelle souhaitez-vous ?",
                             "You already have that deductible. Which one would you like?", "Ha già questa franchigia. Quale desidera?")[lang], st, card(task, st, lang, "collecting")
         f["direction"] = "up" if f["new_franchise"] > st["current"] else "down"
+    # the highest or lowest level can only be a raise or a cut: no need to ask what they have today
+    if task == "franchise_change" and f.get("new_franchise") is not None and not f.get("direction"):
+        levels = CHILD_FR if st.get("child") else ADULT_FR
+        if f["new_franchise"] == max(levels):
+            f["direction"] = "up"
+        elif f["new_franchise"] == min(levels):
+            f["direction"] = "down"
     if task == "franchise_change" and f.get("direction") and f.get("new_franchise") is None and st.get("current") is not None:
         pass  # direction known from current + wish; still need the new amount
     nxt = _next_field(task, f)
@@ -881,6 +888,9 @@ def step(text, st, lang, context=""):
         yn = parse_yes_no(text)
         new = extract(task, text, {**st, "asking": None}, lang) if (yn is not True or len(text.split()) > 4) else {}
         new.pop("_current", None) if yn is True else None
+        # repeating the read-back value ("2500", "ja, 2500") means yes, not a new answer
+        if yn is None and new and all(st["fields"].get(k) == v for k, v in new.items() if not k.startswith("_")):
+            yn, new = True, {}
         if new and any(st["fields"].get(k) != v for k, v in new.items() if not k.startswith("_")) and not (yn is True and all(
                 st["fields"].get(k) == v for k, v in new.items() if k in ("new_franchise", "postcode", "move_date", "accident_date"))):
             st["fields"].update(new)  # "nein, 2500" is a correction, not a refusal
