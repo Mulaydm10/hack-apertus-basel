@@ -1,4 +1,4 @@
-<!-- Copy of speech/demo/call.html for the Vercel bundle. Do not edit here; re-copy when the original changes. -->
+<!-- Served copy of speech/demo/call.html (Mac + Vercel), with app-side fixes: pre-roll, barge-in keeps words, 20 s max, Zürich voice fallback. Re-apply them when re-copying. -->
 <!doctype html>
 <html lang="de" translate="no">
 <head><meta name="google" content="notranslate">
@@ -88,7 +88,7 @@ select{font:inherit;padding:6px;border-radius:8px;border:1px solid var(--line)}
 </main>
 <script>
 let NF=0.01; let fillerOK=false, CALL=null, BERN=false, switchedNow=false, tEnd=0, lastMs={}, SID=null, seen=0, mode=null, stream=null, actx=null, proc=null, player=null;
-let chunks=[], speechMs=0, silenceMs=0, speaking=false, busy=false, bargeMs=0, voiceOk=false, human=null, lastLang="de";
+let pre=[], chunks=[], speechMs=0, silenceMs=0, speaking=false, busy=false, bargeMs=0, voiceOk=false, human=null, lastLang="de";
 const $=id=>document.getElementById(id);
 // ---------------- teleprompter: a capability test generated fresh per call (🎲 = new one). Each line:
 // [Standard German, written Bernese (null = any dialect), hint, expectation]. Expectations are TEST checks only;
@@ -215,11 +215,13 @@ function startCapture(){
   proc=actx.createScriptProcessor(4096,1,1); src.connect(proc); proc.connect(actx.destination); const frameMs=4096/actx.sampleRate*1000;
   proc.onaudioprocess=e=>{ e.outputBuffer.getChannelData(0).fill(0); if(!mode||busy||human) {chunks=[];speechMs=0;silenceMs=0;return}
     const d=e.inputBuffer.getChannelData(0); let s=0; for(let i=0;i<d.length;i+=4) s+=d[i]*d[i]; const rms=Math.sqrt(s/(d.length/4));
-    if(speaking){ // barge-in: the caller talks over the bot -> stop speaking and listen
-      if(rms>0.06){bargeMs+=frameMs; if(bargeMs>350){stopSpeaking();setState("Ich höre zu…")}} else bargeMs=0; if(speaking) return }
+    if(speaking){ // barge-in: the caller talks over the bot -> stop speaking and listen, keeping what they already said
+      pre.push(new Float32Array(d)); if(pre.length*frameMs>900) pre.shift();
+      if(rms>0.06){bargeMs+=frameMs; if(bargeMs>350){stopSpeaking();setState("Ich höre zu…"); chunks=pre.slice(); pre=[]; speechMs=bargeMs; silenceMs=0}} else bargeMs=0; if(speaking) return }
     if(rms<NF*1.5) NF=NF*0.95+rms*0.05; else NF=NF*0.998+rms*0.002; const thr=Math.max(0.02,NF*3);
-      if(speechMs+silenceMs>15000){const pcm=chunks;chunks=[];speechMs=0;silenceMs=0;utter(pcm,actx.sampleRate);return}
-      if(rms>thr){speechMs+=frameMs;silenceMs=0;chunks.push(new Float32Array(d));setState("Ich höre zu…")}
+      if(speechMs+silenceMs>20000){const pcm=chunks;chunks=[];speechMs=0;silenceMs=0;utter(pcm,actx.sampleRate);return}
+      if(rms>thr){if(speechMs===0&&pre.length){chunks.push(...pre);pre=[]} speechMs+=frameMs;silenceMs=0;chunks.push(new Float32Array(d));setState("Ich höre zu…")}
+    else if(speechMs===0){pre.push(new Float32Array(d)); if(pre.length*frameMs>350) pre.shift()}   // pre-roll: keep first syllables
     else if(speechMs>0){silenceMs+=frameMs;chunks.push(new Float32Array(d));
       if(silenceMs>2000){const pcm=chunks,ok=speechMs>400;chunks=[];speechMs=0;silenceMs=0;if(ok) utter(pcm,actx.sampleRate)}}};
   setState("Ich höre zu…");
@@ -245,7 +247,7 @@ function timing(ttsMs){ if(!tEnd) return; const tot=Math.round(performance.now()
   const last=[...$("chat").querySelectorAll(".m.bot")].pop(); if(last) last.appendChild(d); tEnd=0}
 async function speak(text,dialect,filler){ if(!mode) return; speaking=true; $("wave").style.opacity=1; setState(filler?"Suche in den Quellen…":"Spreche…");
   const done=()=>{speaking=false;$("wave").style.opacity=0;if(mode)setState("Ich höre zu…")};
-  if(voiceOk){try{const r=await fetch("/api/tts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text,lang:lastLang,dialect:dialect||null,speed:+$("speed").value})});
+  if(voiceOk){try{const r=await fetch("/api/tts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text,lang:lastLang,dialect:dialect||($("startV").value==="zh"?"zh":null),speed:+$("speed").value})});
     if(!r.ok) throw 0; if(filler&&!fillerOK) return; const ttsMs=+r.headers.get("X-TTS-ms"); const url=URL.createObjectURL(await r.blob()); if(player)player.pause(); player=new Audio(url); player.onended=()=>{URL.revokeObjectURL(url);if(!filler)done()}; await player.play(); if(!filler) timing(ttsMs); return}catch(_){}}
   speakBrowser(text,done) }
 function speakBrowser(text,done){const u=new SpeechSynthesisUtterance(text);u.lang={de:"de-CH",fr:"fr-CH",en:"en-GB",it:"it-CH"}[lastLang]||"de-CH";u.rate=1.03;u.onend=done||null;speechSynthesis.cancel();speechSynthesis.speak(u)}

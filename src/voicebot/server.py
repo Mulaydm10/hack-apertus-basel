@@ -345,9 +345,9 @@ def api_live(url: str, anchor: str | None = None):
 # ---------------------------------------------------------------- voice call with local speech (speech/ workstream)
 @app.get("/call")
 def call_page():
-    f = speech_local.SPEECH / "demo" / "call.html"
+    f = STATIC / "call.html"   # served copy with the recording fixes (speech/demo/call.html stays the speech team's)
     if not f.exists():
-        f = STATIC / "call.html"   # bundled copy (Vercel)
+        f = speech_local.SPEECH / "demo" / "call.html"
     if not f.exists():
         raise HTTPException(404, "voice call page not available here")
     return FileResponse(f)
