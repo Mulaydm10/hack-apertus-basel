@@ -47,6 +47,7 @@ class TurnIn(BaseModel):
     text: str
     session: str | None = None
     channel: str = "chat"
+    dialect_text: str | None = None   # 'bern' / 'zh': answer text rewritten into that dialect (works without local speech)
     call_id: str | None = None
 
 
@@ -126,6 +127,27 @@ def phone_page():
     return FileResponse(STATIC / "phone.html")
 
 
+async def _dialect_text(out: dict, d: str) -> dict:
+    """Bärndütsch / Züritüütsch switch without the local voice: Apertus rewrites the spoken answer (numbers locked)."""
+    import sys
+    from pathlib import Path
+    src = Path(__file__).resolve().parents[2] / "speech" / "src"
+    if str(src) not in sys.path:
+        sys.path.insert(0, str(src))
+    try:
+        import bernese_text
+        has_q = bool(out.get("follow_up") and out.get("outcome") != "clarify")
+        spoken = speech_local.for_voice(out["text"], "de", offer=not has_q)
+        if has_q:
+            spoken += " " + out["follow_up"]
+        res = await bernese_text.to_bernese_detail(spoken, d)
+        if res.get("text"):
+            out["spoken"], out["dialect"] = res["text"], d
+    except Exception:  # noqa: BLE001  the Standard German answer stays
+        pass
+    return out
+
+
 @app.post("/api/turn")
 def api_turn(t: TurnIn):
     text = t.text.strip()
@@ -138,6 +160,8 @@ def api_turn(t: TurnIn):
     out = agent.turn(text, sid)
     if speech_local.ENABLED and t.call_id:   # voice call: the answer in the call's dialect, for the local voice
         out = asyncio.run(speech_local.shape(out, t.call_id))
+    elif t.dialect_text in ("bern", "zh") and (out.get("lang") or "de") == "de" and out.get("text"):
+        out = asyncio.run(_dialect_text(out, t.dialect_text))
     _log(out["session"], "user", agent.redact(text), channel=t.channel)
     card = out.get("task") or {}
     _log(out["session"], "bot", out["text"], outcome=out["outcome"], sources=out["sources"],

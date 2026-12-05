@@ -207,9 +207,9 @@ async function send(text){text=(text??$("inp").value).trim(); if(!text||busy) re
   if(guideCommand(text)) return; add("user",text); busy=true;
   const t=add("bot",""); t.innerHTML='<span class="typing"><i></i><i></i><i></i></span>';
   fetch("/api/precheck",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text,session:SID})}).then(r=>r.json()).then(p=>{if(busy&&p&&p.filler)$("state").textContent=p.filler}).catch(()=>{});
-  try{const r=await (await fetch("/api/turn",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text,session:SID,channel:"app",call_id:BERN?BERN_CALL:undefined})})).json();
+  try{const r=await (await fetch("/api/turn",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text,session:SID,channel:"app",call_id:BERN&&LOCAL_VOICE?BERN_CALL:undefined,dialect_text:BERN&&!LOCAL_VOICE?"bern":undefined})})).json();
     SID=r.session; sessionStorage.setItem("appSid",SID); lastLang=r.lang||lastLang; t.remove();
-    add("bot",r.text||(r.outcome==="human_active"?"Eine Beraterin übernimmt gleich.":"…"),r); renderTask(r.task); if(BERN&&r.dialect){const last=[...document.querySelectorAll(".m.bot")].pop(); if(last&&r.spoken){last.insertAdjacentHTML("beforeend",`<span class="dia">🐻 gesprochen auf Bärndütsch: «${esc(r.spoken)}»</span>`)} speakLocal(r.spoken,r.dialect,r.text)} else speak(r.text);
+    add("bot",r.text||(r.outcome==="human_active"?"Eine Beraterin übernimmt gleich.":"…"),r); renderTask(r.task); if(BERN&&r.dialect){const last=[...document.querySelectorAll(".m.bot")].pop(); if(last&&r.spoken){last.insertAdjacentHTML("beforeend",`<span class="dia">🐻 gesprochen auf Bärndütsch: «${esc(r.spoken)}»</span>`)} if(LOCAL_VOICE) speakLocal(r.spoken,r.dialect,r.text); else speak(r.spoken)} else speak(r.text);
   }catch(_){t.textContent="Verbindung fehlgeschlagen, bitte nochmals versuchen."} busy=false; $("state").textContent=""}
 // ---------------------------------------------------------------- phone mode: the assistant walks through the css.ch form in the chat
 let G=null;
@@ -243,10 +243,10 @@ let BERN=sessionStorage.getItem("bern")==="1", BERN_CALL=sessionStorage.getItem(
 fetch("/api/status").then(r=>r.json()).then(s=>{LOCAL_VOICE=/local/i.test((s.voice||{}).provider||""); paintBern()}).catch(()=>{});
 function paintBern(){const b=$("bernBtn"); if(!b) return; b.setAttribute("aria-pressed",BERN?"true":"false"); b.textContent=BERN?"🐻 BE ✓":"🐻 BE"}
 async function toggleBern(){
-  if(!BERN&&!LOCAL_VOICE){openAI(); add("bot","Bärndütsch braucht die lokale Schweizer Stimme. Sie läuft, wenn die Demo vom Team-Mac kommt; hier antworte ich auf Hochdeutsch."); return}
   BERN=!BERN;
-  if(BERN){ if(!BERN_CALL){const c=await (await fetch("/api/call/new?start=zh",{method:"POST"})).json(); BERN_CALL=c.call}
-    await fetch(`/api/call/${BERN_CALL}/force?on=true`,{method:"POST"}); sessionStorage.setItem("bernCall",BERN_CALL); openAI(); add("bot","🐻 Bärndütsch ist an: Ab jetzt rede ich Bärndütsch.") }
+  if(BERN&&LOCAL_VOICE){ if(!BERN_CALL){const c=await (await fetch("/api/call/new?start=zh",{method:"POST"})).json(); BERN_CALL=c.call}
+    await fetch(`/api/call/${BERN_CALL}/force?on=true`,{method:"POST"}); sessionStorage.setItem("bernCall",BERN_CALL)}
+  if(BERN){openAI(); add("bot","🐻 Bärndütsch ist a: Ab jetz reden i Bärndütsch.")}
   sessionStorage.setItem("bern",BERN?"1":"0"); paintBern()}
 async function speakLocal(text,dialect,fallback){
   try{const r=await fetch("/api/tts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text,lang:"de",dialect})});
