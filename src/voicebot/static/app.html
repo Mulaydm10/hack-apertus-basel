@@ -236,9 +236,11 @@ async function send(text){text=(text??$("inp").value).trim(); if(!text||busy) re
   if(guideCommand(text)) return; add("user",text); busy=true;
   const t=add("bot",""); t.innerHTML='<span class="typing"><i></i><i></i><i></i></span>';
   fetch("/api/precheck",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text,session:SID})}).then(r=>r.json()).then(p=>{if(busy&&p&&p.filler)$("state").textContent=p.filler}).catch(()=>{});
-  try{const r=await (await fetch("/api/turn",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text,session:SID,channel:"app",call_id:BERN&&LOCAL_VOICE?BERN_CALL:undefined,dialect_text:BERN&&!LOCAL_VOICE?"bern":undefined})})).json();
+  try{if(LOCAL_VOICE) await ensureVoiceCall();
+    const r=await (await fetch("/api/turn",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text,session:SID,channel:"app",call_id:LOCAL_VOICE?BERN_CALL:undefined,dialect_text:BERN&&!LOCAL_VOICE?"bern":undefined})})).json();
     SID=r.session; sessionStorage.setItem("appSid",SID); lastLang=r.lang||lastLang; t.remove();
-    add("bot",r.text||(r.outcome==="human_active"?"Eine Beraterin übernimmt gleich.":"…"),r); renderTask(r.task); if(BERN&&r.dialect){const last=[...document.querySelectorAll(".m.bot")].pop(); if(last&&r.spoken){last.insertAdjacentHTML("beforeend",`<span class="dia">🐻 gesprochen auf Bärndütsch: «${esc(r.spoken)}»</span>`)} if(LOCAL_VOICE) speakLocal(r.spoken,r.dialect,r.text); else speak(r.spoken)} else speak(r.text);
+    add("bot",r.text||(r.outcome==="human_active"?"Eine Beraterin übernimmt gleich.":"…"),r); renderTask(r.task); if(r.dialect&&r.spoken){const last=[...document.querySelectorAll(".m.bot")].pop(); if(last) last.insertAdjacentHTML("beforeend",`<span class="dia">${r.dialect==="bern"?"🐻 gesprochen auf Bärndütsch":"🗣️ gesprochen auf Züritüütsch"}: «${esc(r.spoken)}»</span>`)}
+    if(LOCAL_VOICE&&(r.lang||"de")==="de") speakLocal(r.spoken||r.text,r.dialect||"zh",r.text); else speak(r.spoken||r.text);
   }catch(_){t.textContent="Verbindung fehlgeschlagen, bitte nochmals versuchen."} busy=false; $("state").textContent=""}
 // ---------------------------------------------------------------- phone mode: the assistant walks through the css.ch form in the chat
 let G=null;
@@ -271,10 +273,11 @@ function guideCommand(text){ if(!G) return false; const c=GCMD.find(([,rx])=>rx.
 let BERN=sessionStorage.getItem("bern")==="1", BERN_CALL=sessionStorage.getItem("bernCall"), LOCAL_VOICE=false, player=null;
 fetch("/api/status").then(r=>r.json()).then(s=>{LOCAL_VOICE=/local/i.test((s.voice||{}).provider||""); paintBern()}).catch(()=>{});
 function paintBern(){const b=$("bernBtn"); if(!b) return; b.setAttribute("aria-pressed",BERN?"true":"false"); b.textContent=BERN?"🐻 BE ✓":"🐻 BE"}
+async function ensureVoiceCall(){ if(BERN_CALL) return; const c=await (await fetch("/api/call/new?start=zh",{method:"POST"})).json();
+  BERN_CALL=c.call; sessionStorage.setItem("bernCall",BERN_CALL); if(BERN) await fetch(`/api/call/${BERN_CALL}/force?on=true`,{method:"POST"})}
 async function toggleBern(){
   BERN=!BERN;
-  if(BERN&&LOCAL_VOICE){ if(!BERN_CALL){const c=await (await fetch("/api/call/new?start=zh",{method:"POST"})).json(); BERN_CALL=c.call}
-    await fetch(`/api/call/${BERN_CALL}/force?on=true`,{method:"POST"}); sessionStorage.setItem("bernCall",BERN_CALL)}
+  if(LOCAL_VOICE){ BERN_CALL=null; sessionStorage.removeItem("bernCall"); await ensureVoiceCall() }   // a fresh voice state: Bern on, or back to Zürich
   if(BERN){openAI(); add("bot","🐻 Bärndütsch ist a: Ab jetz reden i Bärndütsch.")}
   sessionStorage.setItem("bern",BERN?"1":"0"); paintBern()}
 async function speakLocal(text,dialect,fallback){
@@ -300,13 +303,14 @@ function endCall(){cOn=false;cSpeak=false;clearInterval(cTick);if(cAudio)cAudio.
   try{cProc&&cProc.disconnect();cCtx&&cCtx.close()}catch(_){} cStream&&cStream.getTracks().forEach(t=>t.stop()); $("callUI").hidden=true}
 function capture(){cCtx=new (window.AudioContext||window.webkitAudioContext)(); const src=cCtx.createMediaStreamSource(cStream);
   cProc=cCtx.createScriptProcessor(4096,1,1); src.connect(cProc); cProc.connect(cCtx.destination); const fm=4096/cCtx.sampleRate*1000;
-  let ch=[],sp=0,si=0,nf=0.01,bg=0;
+  let ch=[],sp=0,si=0,nf=0.01,bg=0,pre=[];   // pre: the last ~0.35 s before speech starts, so first syllables are kept
   cProc.onaudioprocess=e=>{e.outputBuffer.getChannelData(0).fill(0); if(!cOn||cBusy){ch=[];sp=0;si=0;return}
     const d=e.inputBuffer.getChannelData(0); let q=0; for(let i=0;i<d.length;i+=4) q+=d[i]*d[i]; const rms=Math.sqrt(q/(d.length/4));
     if(cSpeak){ if(rms>0.06){bg+=fm; if(bg>350){stopSay();cs("Ich höre zu…")}} else bg=0; if(cSpeak) return }
     if(rms<nf*1.5) nf=nf*0.95+rms*0.05; else nf=nf*0.998+rms*0.002; const thr=Math.max(0.02,nf*3);
-    if(rms>thr){sp+=fm;si=0;ch.push(new Float32Array(d));cs("Ich höre zu…");$("cuWave").classList.add("on")}
-    else if(sp>0){si+=fm;ch.push(new Float32Array(d)); if(si>1500||sp+si>15000){const pc=ch,ok=sp>400;ch=[];sp=0;si=0;$("cuWave").classList.remove("on");if(ok) heard(pc,cCtx.sampleRate)}}};
+    if(rms>thr){if(sp===0&&pre.length){ch.push(...pre);pre=[]} sp+=fm;si=0;ch.push(new Float32Array(d));cs("Ich höre zu…");$("cuWave").classList.add("on")}
+    else if(sp===0){pre.push(new Float32Array(d)); if(pre.length*fm>350) pre.shift()}
+    else if(sp>0){si+=fm;ch.push(new Float32Array(d)); if(si>1800||sp+si>20000){const pc=ch,ok=sp>400;ch=[];sp=0;si=0;$("cuWave").classList.remove("on");if(ok) heard(pc,cCtx.sampleRate)}}};
   cs("Ich höre zu…")}
 function wavOf(chs,rate){const n=chs.reduce((a,c)=>a+c.length,0),b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,t)=>[...t].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
   w(0,"RIFF");v.setUint32(4,36+n*2,true);w(8,"WAVE");w(12,"fmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,n*2,true);
@@ -330,7 +334,7 @@ function stopSay(){cSpeak=false;if(cAudio)cAudio.pause();speechSynthesis.cancel(
 async function say(text,dialect,filler){if(!cOn||!text) return; let fin; const ended=new Promise(z=>fin=z);
   cSpeak=true; cs(filler?"Suche in den Quellen…":"Spricht…"); if(!filler) $("cuSaid").textContent=text; $("cuWave").classList.add("on");
   const done=()=>{fin(); if(filler) return; cSpeak=false;$("cuWave").classList.remove("on");if(cOn)cs("Ich höre zu…")};
-  try{const r=await fetch("/api/tts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text,lang:"de",dialect:dialect||null})});
+  try{const r=await fetch("/api/tts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text,lang:"de",dialect:dialect||"zh"})});
     if(!r.ok) throw 0; const u=URL.createObjectURL(await r.blob()); if(cAudio)cAudio.pause(); cAudio=new Audio(u); cAudio.onended=()=>{URL.revokeObjectURL(u);done()}; await cAudio.play()}
   catch(_){const u=new SpeechSynthesisUtterance(text);u.lang="de-CH";u.onend=done;speechSynthesis.cancel();speechSynthesis.speak(u)}
   return filler?ended:undefined}
