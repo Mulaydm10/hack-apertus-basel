@@ -44,13 +44,70 @@ MONTHS = {"januar": 1, "jan": 1, "janvier": 1, "gennaio": 1, "january": 1, "jän
           "june": 6, "juli": 7, "juillet": 7, "luglio": 7, "july": 7, "august": 8, "aout": 8, "agosto": 8,
           "september": 9, "septembre": 9, "settembre": 9, "oktober": 10, "octobre": 10, "ottobre": 10,
           "october": 10, "november": 11, "novembre": 11, "dezember": 12, "decembre": 12, "dicembre": 12,
-          "december": 12}
+          "december": 12, "janner": 1, "jenner": 1, "hornung": 2, "merz": 3, "abrell": 4, "meie": 5, "juni": 6,
+          "augschte": 8, "septamber": 9, "oktoober": 10, "novamber": 11, "dezamber": 12, "dezember": 12, "dicembre": 12,
+          "gennaio": 1, "settembre": 9}
 _MON = "|".join(sorted(MONTHS, key=len, reverse=True))
+
+
+BIRTH = re.compile(r"\b(geboren|gebore|geb\.?|geburt\w*|gebur\w*|jahrgang|born|birth\w*|dob|ne le|nee le|ne\(e\) le|date de naissance|nato il|nata il|data di nascita)\b[^,;]*")
+
+
+def plausible(field, d):
+    delta = (d - today()).days
+    return -60 <= delta <= 420 if field == "move_date" else -400 <= delta <= 0
+ORD = {"erscht": 1, "erste": 1, "ersten": 1, "erst": 1, "first": 1, "premier": 1, "primo": 1, "zwoite": 2, "zweite": 2, "zweiten": 2, "second": 2,
+       "dritte": 3, "dritten": 3, "third": 3, "fufzehnte": 15, "funfzehnte": 15, "fifteenth": 15}
+WEEKDAY = {"montag": 0, "dienstag": 1, "mittwoch": 2, "donnerstag": 3, "freitag": 4, "samstag": 5, "sonntag": 6,
+           "monday": 0, "tuesday": 1, "wednesday": 2, "thursday": 3, "friday": 4, "saturday": 5, "sunday": 6,
+           "lundi": 0, "mardi": 1, "mercredi": 2, "jeudi": 3, "vendredi": 4, "samedi": 5, "dimanche": 6}
+
+
+DIGIT_WORDS = {"null": 0, "zero": 0, "zéro": 0, "nulla": 0, "eins": 1, "ein": 1, "eis": 1, "one": 1, "un": 1, "une": 1, "uno": 1,
+               "zwei": 2, "zwo": 2, "zwoi": 2, "two": 2, "deux": 2, "due": 2, "drei": 3, "drü": 3, "dru": 3, "three": 3, "trois": 3, "tre": 3,
+               "vier": 4, "four": 4, "quatre": 4, "quattro": 4, "fünf": 5, "funf": 5, "füf": 5, "fuf": 5, "five": 5, "cinq": 5, "cinque": 5,
+               "sechs": 6, "sächs": 6, "sachs": 6, "six": 6, "sei": 6, "sieben": 7, "sibe": 7, "seven": 7, "sept": 7, "sette": 7,
+               "acht": 8, "eight": 8, "huit": 8, "otto": 8, "neun": 9, "nün": 9, "nun": 9, "nine": 9, "neuf": 9, "nove": 9}
+
+
+def spoken_digits(text: str) -> str:
+    """'un deux zéro un' -> '1201'; leaves other text alone. Also runs the general number-word converter."""
+    words = re.split(r"(\s+|[,.;])", text)
+    out, run = [], []
+    def flush():
+        if len(run) >= 3:
+            out.append("".join(str(DIGIT_WORDS[w.lower()]) for w in run))
+        else:
+            out.extend(run)
+        run.clear()
+    for w in words:
+        if w.lower() in DIGIT_WORDS:
+            run.append(w); continue
+        if run and w.strip() == "":
+            continue
+        flush(); out.append(w)
+    flush()
+    t = " ".join(x for x in out if x.strip()) if any(len(x) > 0 for x in out) else text
+    t = re.sub(r"\b(dreitausend|zweitausend|viertausend|fünftausend|funftausend|sechstausend|siebentausend|achttausend|neuntausend|tausend)\s?(elfe|zwölfi|zwolfi|eis|zwoi)\b",
+               lambda m: m[1] + {"elfe": "elf", "zwölfi": "zwölf", "zwolfi": "zwölf", "eis": "eins", "zwoi": "zwei"}[m[2]], t)
+    return words_to_digits(fold(t))
 
 
 def parse_date(text: str, future: bool | None = None):
     """Returns a date or None. future=True prefers the next occurrence (moves), False the last one (accidents)."""
-    t, now = fold(text), today()
+    t, now = BIRTH.sub(" ", fold(text)), today()
+    t = words_to_digits(t)
+    t = re.sub(r"\b(\d{1,2})(?:st|nd|rd|th|er|e|ten|te|ti|i)?\s+(?:of\s+|de\s+)?(" + _MON + r")\b", r"\1. \2", t)
+    t = re.sub(r"\b(" + "|".join(ORD) + r")\b", lambda m: f"{ORD[m[1]]}.", t)
+    t = re.sub(r"\b(maerze|marze|merze)\b", "marz", t)
+    m = re.search(r"\b(letzten|letzte|vergangenen|last|dernier)\s+(" + "|".join(WEEKDAY) + r")\b|\b(" + "|".join(WEEKDAY) + r")\s+(dernier|passe)\b", t)
+    if m:
+        wd = WEEKDAY[m[2] or m[3]]
+        back = (now.weekday() - wd) % 7 or 7
+        return now - dt.timedelta(days=back)
+    m = re.search(r"\b(" + _MON + r")\s+(\d{1,2})(?:st|nd|rd|th)?\b(?!\s*[.:]?\d)", t)
+    if m and not re.search(r"\b\d{1,2}\.?\s*" + m[1], t):
+        t = t.replace(m[0], f"{m[2]}. {m[1]}")
     if re.search(r"\b(heute|hute|hut|today|aujourd.hui|oggi)\b", t):
         return now
     if re.search(r"\b(gestern|geschter|yesterday|hier|ieri)\b", t) and not re.search(r"\bhier\s+(ist|is)\b", t):
@@ -71,8 +128,12 @@ def parse_date(text: str, future: bool | None = None):
             return None
     m = re.search(r"\b(\d{1,2})\s*[./]\s*(\d{1,2})\s*\.?(?!\s*[./]?\s*\d)", t)
     mm = re.search(r"\b(?:(\d{1,2})\.?\s*(?:er|e|th|st|nd|rd|o)?\s*)?(" + _MON + r")\b\.?\s*(\d{4})?", t)
+    if mm and not mm[1] and not re.search(r"\b(anfang|ab|per|im|in|ende|beginning|start|debut|début|inizio|from|des|dès)\s+(" + _MON + r")", t):
+        return None
     if mm:
         d, mo = int(mm[1] or 1), MONTHS[mm[2]]
+        if re.search(r"\b(ende|end of|fin|fine)\s+" + mm[2], t) and not mm[1]:
+            d = 28
         y = int(mm[3]) if mm[3] else None
     elif m and 1 <= int(m[2]) <= 12:
         d, mo, y = int(m[1]), int(m[2]), None
@@ -103,7 +164,21 @@ def parse_yes_no(text: str):
 
 
 def parse_postcode(text: str):
-    m = re.search(r"\b([1-9]\d{3})\b", text)
+    text = BIRTH.sub(" ", text)
+    lab = re.search(r"(?i)\b(plz|postleitzahl|postleitzahl\w*|npa|code postal|numero postal|numéro postal|cap|postcode|post code|zip)\D{0,12}([1-9]\d{3})\b", text)
+    if lab:
+        return lab[2]
+    text = re.sub(r"\b(\d{1,2}\.?\s*\w+)\s+(19|20)\d{2}\b", lambda m: m[1] if fold(m[1].split()[-1]).rstrip(".") in MONTHS else m[0], text)
+    if not re.search(r"\b[1-9]\d{3}\b", text):
+        sd = spoken_digits(text)
+        m = re.search(r"\b([1-9]\d{3})\b", sd)
+        if m and not re.search(r"\b(19|20)\d{2}\b", m[1]):
+            return m[1]
+    text = re.sub(r"(?i)\b(geboren|geb\.|born|n[ée]e? le|nat[oa] il)\b.{0,25}", " ", text)
+    text = re.sub(r"\b\d{1,2}\s*[./]\s*\d{1,2}\s*[./]\s*\d{2,4}\b", " ", text)       # dates are not postcodes
+    text = re.sub(r"(?i)\b(" + _MON + r"|märz|maerz|janvier|février|août|décembre)\w*\.?\s+(19|20)\d{2}\b", " ", text)  # "März 2027"
+    text = re.sub(r"(?i)\b(im jahr|jahr|year|an|anno|année)\s+(19|20)\d{2}\b", " ", text)
+    m = re.search(r"\b([1-9]\d{3})\s+[A-ZÄÖÜÉÈ]", text) or re.search(r"\b([1-9]\d{3})\b", text)
     return m[1] if m and not re.search(r"\b" + m[1] + r"\s*(franken|chf|fr\.?)\b", text, re.I) else None
 
 
@@ -237,6 +312,10 @@ ACTION = re.compile(r"\b(mochte|moechte|will|wott|wett|muss|mues|chan|kann|wie|h
 
 # ---------------------------------------------------------------- what the agent says
 ASK = {
+    "new_franchise_child": L("Auf welche Franchise möchten Sie für Ihr Kind wechseln? Für Kinder gibt es 0, 100, 200, 300, 400, 500 oder 600 Franken.",
+                             "Quelle franchise souhaitez-vous pour votre enfant ? Pour les enfants : 0, 100, 200, 300, 400, 500 ou 600 francs.",
+                             "Which deductible would you like for your child? For children: 0, 100, 200, 300, 400, 500 or 600 francs.",
+                             "Quale franchigia desidera per suo figlio? Per i bambini: 0, 100, 200, 300, 400, 500 o 600 franchi."),
     "new_franchise": L("Auf welche Franchise möchten Sie wechseln? Für Erwachsene gibt es 300, 500, 1000, 1500, 2000 oder 2500 Franken.",
                        "Quelle nouvelle franchise souhaitez-vous ? Pour les adultes : 300, 500, 1000, 1500, 2000 ou 2500 francs.",
                        "Which deductible would you like? For adults: 300, 500, 1000, 1500, 2000 or 2500 francs.",
@@ -304,6 +383,12 @@ T = {
               " I've prepared the summary and shown the link to the form. You submit it yourself. By phone: " + PHONE + ".",
               " Ho preparato il riepilogo e mostrato il link al modulo. L'invio lo fa lei. Per telefono: " + PHONE + "."),
 }
+T["street"] = L("Strasse und Hausnummer notiere ich bewusst nicht, die tippen Sie direkt ins Formular. ",
+                "Je ne note volontairement pas la rue ; vous la saisirez directement dans le formulaire. ",
+                "I deliberately don't note the street; you type it straight into the form. ",
+                "Non annoto volutamente la via: la inserisce lei nel modulo. ")
+T["switch"] = L("Gut, wir lassen «{old}» und machen das andere. ", "D'accord, on laisse « {old} » de côté. ",
+                "Okay, let's leave '{old}' and do this instead. ", "Va bene, lasciamo «{old}». ")
 CANCEL = re.compile(r"\b(abbrechen|abbruch|vergiss es|vergessen sie|lass(en sie)? (es|das)|stopp|doch nicht|egal|cancel|never ?mind|forget it|annuler|laisse(z)? tomber|lascia stare|annulla)\b")
 
 
@@ -330,6 +415,77 @@ def _fmt(field, v, lang):
 
 
 # ---------------------------------------------------------------- understanding: rules first, Apertus when unsure
+TASK_DESC = {
+    "franchise_change": "change/raise/lower the deductible (Franchise) for next year",
+    "address_change": "moving house / new address inside Switzerland (NOT leaving Switzerland or moving abroad: that is none)",
+    "accident": "had an accident or injury and wants to report it or know who handles it",
+    "cancel_insurer": "cancel the insurance or switch to another health insurer",
+    "model_change": "switch insurance model (family doctor, HMO, telemedicine, standard)",
+    "doctor_change": "change the registered family doctor or practice",
+    "order_doc": "needs a document: tax statement, insurance confirmation, insurance card, policy copy",
+    "submit_bill": "wants to send in a medical bill for reimbursement",
+    "civil_status": "got married, divorced or separated",
+    "payout_account": "change the bank account for payouts",
+    "death": "an insured person has died",
+    "pause_insurance": "military or civil service: pause basic insurance",
+}
+
+
+LAST_ALSO = [None]   # second task Apertus heard in the last routed utterance (read right after route_task)
+T_MORE = L(" Sie hatten noch «{t}» erwähnt. Sollen wir das auch gleich erledigen?", " Vous aviez aussi mentionné « {t} ». On s'en occupe aussi ?",
+           " You also mentioned '{t}'. Shall we do that too?", " Ha menzionato anche «{t}». Lo facciamo subito?")
+T_BYE = L("Gern geschehen. Kann ich sonst noch etwas für Sie tun?", "Avec plaisir. Puis-je faire autre chose pour vous ?",
+          "You're welcome. Is there anything else I can do for you?", "Prego. Posso fare altro per lei?")
+THANKS = re.compile(r"^\W*(danke|merci|thanks|thank you|grazie|ok|okay|alles klar|super|perfekt|parfait|perfetto|great|perfect)\b[\w\s,!.]{0,40}$")
+
+
+def route_task(text: str, context: str = "", use_model=True):
+    """Returns (task id or None, "do" | "ask"). Apertus decides; the regex rules are the fallback."""
+    if use_model and llm.configured() and len(text.split()) >= 2:
+        obj, meta = llm.chat_json(
+            "You route callers of a Swiss health insurer's voice assistant (any language or Swiss German dialect).\n"
+            + (f"Earlier in the call the caller said: \"{context[-400:]}\"\n" if context else "")
+            + f"Caller now says: \"{BIRTH.sub('[birth date]', text)}\"\n"
+            "Self-service tasks:\n" + "\n".join(f"- {k}: {v}" for k, v in TASK_DESC.items()) +
+            "\nDecide:\n"
+            "task = the task id if the caller is in one of these situations or wants one of these things done, else none.\n"
+            "mode = do if they want to get it done / report it / ask how to do it / give their details; "
+            "mode = ask if they ONLY want information about a rule, deadline, cost or coverage, or want advice on which option to pick.\n"
+            "Questions about what something is, whether something is covered, or how costs work are task none. "
+            "A caller who gives a bill amount and/or their deductible to find out how much they pay wants a calculation: task none.\n"
+            "also = a second, different task id if the caller clearly mentions two things to do, else none.\n"
+            'Reply JSON {"task": "<id or none>", "mode": "do|ask", "also": "<id or none>"}.', max_tokens=50, model=llm.FAST_MODEL)
+        if obj is not None:
+            k = obj.get("task")
+            mode = "ask" if obj.get("mode") == "ask" else "do"
+            if ADVICE.search(fold(text)) or ANGRY.search(fold(text)) or is_ask(text):
+                mode = "ask"   # phrased as a question about rules: answer it (with sources), then offer the task
+            also = obj.get("also")
+            LAST_ALSO[0] = also if (also in TASKS and also != k) else None
+            return (k if k in TASKS else None), mode
+    k = find_task(text, use_model=False)
+    return k, ("ask" if k and is_ask(text) else "do")
+
+
+def extract(task, text, st, lang, context=""):
+    """Apertus reads the caller's words (with recent context); code parsers fill gaps; code validates everything."""
+    model = _extract_model(task, (context + " . " + text) if context else text, st, lang) if len(text.split()) >= 2 else {}
+    rules = _extract_rules(task, text, st)
+    out = dict(rules)
+    out.update({k: v for k, v in model.items() if k not in rules or k in ("what", "move_date", "accident_date", "postcode")})
+    return out
+
+
+def switch_to(text: str, st: dict):
+    """Inside a task: does the caller now want a different task? Rules first, Apertus for longer free speech."""
+    if len(text.split()) < 3 or (st.get("stage") == "confirm" and parse_yes_no(text) is not None and len(text.split()) < 5):
+        return None
+    if _extract_rules(st["id"], text, st):
+        return None                      # they are answering the current form
+    k = find_task(text, use_model=len(text.split()) >= 5 and st.get("asking") not in ("what",))
+    return k if k and k != st["id"] else None
+
+
 def find_task(text: str, use_model=True):
     t = fold(text)
     hits = [k for k, v in TASKS.items() if re.search(v["trig"], t)]
@@ -368,6 +524,9 @@ def find_task(text: str, use_model=True):
 
 def _clean_what(text):
     """Keep the description, drop the question tail ("..., wie melde ich das?") and the lead-in about who I am."""
+    from .guardrails import redact
+    text = redact(BIRTH.sub(" ", text))
+    text = re.sub(r"(?i)\b(kunden\w*|versicherten\w*|numero cliente|num[eé]ro de client|customer number)\b[^,.;]*", " ", text)
     parts = [p.strip() for p in re.split(r"[,;?]|\bund\b(?=\s+(wie|was|wo)\b)", text) if p and p.strip()]
     keep = [p for p in parts if not PROCEDURAL.search(fold(p)) and not re.match(r"(wie|was|wo|how|what|comment|come)\b", fold(p))]
     return (" ".join(keep) or text).strip(" .")[:140]
@@ -412,7 +571,7 @@ def _extract_rules(task, text, st):
             out["direction"] = d
     if "move_date" in f:
         d = parse_date(text, future=True)
-        if d:
+        if d and plausible("move_date", d):
             out["move_date"] = d.isoformat()
         pc = parse_postcode(text)
         if pc:
@@ -422,7 +581,7 @@ def _extract_rules(task, text, st):
             out["city"] = c
     if "accident_date" in f:
         d = parse_date(text, future=False)
-        if d:
+        if d and plausible("accident_date", d):
             out["accident_date"] = d.isoformat()
         if st.get("asking") == "employed8h":
             yn = parse_yes_no(text)
@@ -430,7 +589,8 @@ def _extract_rules(task, text, st):
                 out["employed8h"] = yn
         if re.search(r"\b(arbeitslos|ohne arbeit|pensioniert|rentner\w*|student\w*|studier\w*|nicht angestellt|selbstandig|selbststandig|retired|unemployed|retraite|chomage|disoccupat\w*|pensionat\w*)\b", fold(text)):
             out["employed8h"] = False
-        if re.search(r"\b(teilzeit \d+|vollzeit|100 ?%|80 ?%|full.?time|plein temps|tempo pieno|angestellt bei)\b", fold(text)):
+        if re.search(r"\b(\d{2,3})\s?(%|prozent|percent|pour ?cent|per ?cento)", fold(text)) and re.search(r"(arbeit|work|travail|lavor|job|stelle|pensum|angestellt|employ)", fold(text)) \
+                or re.search(r"\b(teilzeit|vollzeit|full.?time|part.?time|plein temps|temps partiel|tempo pieno|angestellt bei|employed)\b", fold(text)) and not re.search(r"student", fold(text)):
             out["employed8h"] = True
         if st.get("asking") == "what" and len(text.split()) >= 2:
             out["what"] = _clean_what(text)
@@ -454,14 +614,16 @@ def _extract_model(task, text, st, lang):
     need = [x for x in TASKS[task]["fields"] if st["fields"].get(x) is None]
     if not need or not llm.configured():
         return {}
-    spec = {"new_franchise": "integer CHF, one of 300,500,1000,1500,2000,2500 (children 0-600)",
+    if task == "franchise_change" and st.get("current") is None:
+        need = need + ["current_franchise"]
+    spec = {"current_franchise": "integer CHF the caller has today", "new_franchise": "integer CHF, one of 300,500,1000,1500,2000,2500 (children 0-600)",
             "direction": '"up" or "down" (raise or lower the deductible)', "move_date": "ISO date YYYY-MM-DD",
             "postcode": "4-digit Swiss postcode", "city": "town name", "accident_date": "ISO date YYYY-MM-DD",
             "employed8h": "true/false: works >= 8 hours per week for one employer", "what": "short description",
             "insurance_kind": '"basic" or "supplementary"', "doc": '"tax", "confirmation", "card" or "policy"'}
     obj, _ = llm.chat_json(
         f"Today is {today().isoformat()}. A caller is filling in a Swiss health-insurance form by voice. "
-        f"The assistant just asked for: {st.get('asking')}. The caller said: \"{text}\"\n"
+        f"The assistant just asked for: {st.get('asking') or 'nothing yet'}. The caller said: \"{BIRTH.sub('[birth date removed]', text)}\"\n"
         "Extract only values the caller clearly stated. Fields: " + "; ".join(f"{k}: {spec[k]}" for k in need) +
         "\nOmit fields that were not stated. Never guess. Reply JSON object.", max_tokens=120, model=llm.FAST_MODEL)
     out = {}
@@ -469,22 +631,27 @@ def _extract_model(task, text, st, lang):
         if k not in need or v in (None, "", "null"):
             continue
         try:
-            if k == "new_franchise" and int(v) in (CHILD_FR if st.get("child") else ADULT_FR):
+            if k == "current_franchise" and int(v) in (CHILD_FR if st.get("child") else ADULT_FR) and str(int(v)) in words_to_digits(fold(text)):
+                out["_current"] = int(v)
+            elif k == "new_franchise" and int(v) in (CHILD_FR if st.get("child") else ADULT_FR):
                 out[k] = int(v)
             elif k == "direction" and v in ("up", "down"):
                 out[k] = v
             elif k in ("move_date", "accident_date"):
                 d = dt.date.fromisoformat(str(v))
+                if not plausible(k, d):
+                    continue
                 if abs((d - today()).days) < 400:
                     out[k] = d.isoformat()
-            elif k == "postcode" and re.fullmatch(r"[1-9]\d{3}", str(v)) and str(v) in text:
+            elif k == "postcode" and re.fullmatch(r"[1-9]\d{3}", str(v)) and (str(v) in text or str(v) in spoken_digits(text)):
                 out[k] = str(v)
-            elif k == "city" and isinstance(v, str) and fold(v)[:4] in fold(text):
+            elif k == "city" and isinstance(v, str) and len(v.strip()) >= 3 and fold(v)[:4] in fold(text) and fold(v) not in ("to", "nach", "in"):
                 out[k] = v.strip()
             elif k == "employed8h" and isinstance(v, bool):
                 out[k] = v
-            elif k == "what" and isinstance(v, str):
-                out[k] = text.strip()[:140]
+            elif k == "what" and isinstance(v, str) and (st.get("asking") == "what" or re.search(
+                    r"(sturz|gesturzt|gestuerzt|gefallen|verletzt|gebrochen|verstaucht|ausgerutscht|umgeknickt|fell|fall|slipped|broke|sprain|injur|hurt|tombe|chute|blesse|foul|cass|caduto|rotto|scivol|ferit)", fold(v))):
+                out[k] = _clean_what(v)
             elif k == "insurance_kind" and v in ("basic", "supplementary"):
                 out[k] = v
             elif k == "doc" and v in DOCS:
@@ -601,15 +768,28 @@ def _next_field(task, f):
     return None
 
 
-def start(task, text, lang, sess):
-    st = {"id": task, "fields": {}, "asking": None, "stage": "collect", "child": bool(sess.get("slots", {}).get("child")),
+def start(task, text, lang, sess, context=""):
+    said = fold((context or "") + " " + text)
+    kid = re.search(r"\b(kind|kinder|chind|chinder|tochter|tochta|tochterli|toechterli|sohn|suhn|buebe?|meitschi|child|children|daughter|son|kid|baby|"
+                    r"enfant|fille|fils|figli[oa]?|bambin[oa])\b", said)
+    age = re.search(r"\b(\d{1,2})[- ]?(jahr\w*|jahrig\w*|johrig\w*|jaehrig\w*|years?[- ]old|ans|anni)\b", said)
+    kid = kid or (age and int(age[1]) < 18)
+    st = {"id": task, "fields": {}, "asking": None, "stage": "collect", "child": bool(sess.get("slots", {}).get("child") or kid),
           "misses": 0}
     tk = TASKS[task]
     head = T["start"][lang].format(title=tk["title"][lang])
     if not tk["fields"]:
         st["stage"] = "done"
         return head + NAV[task][lang] + " " + T["need"][lang], st, card(task, st, lang, "ready")
+    # what the caller says now counts first; earlier turns only fill gaps, read by Apertus (it can tell which date
+    # belongs to which topic), never by the plain parsers
     st["fields"].update(_extract_rules(task, text, st))
+    if len(text.split()) >= 5 and _next_field(task, st["fields"]):
+        extra = _extract_model(task, text, st, lang)
+        st["fields"].update({k: v for k, v in extra.items() if st["fields"].get(k) is None})
+    if context and _next_field(task, st["fields"]):
+        extra = _extract_model(task, context + " . " + text, st, lang)
+        st["fields"].update({k: v for k, v in extra.items() if st["fields"].get(k) is None and k != "what"})
     return _advance(task, st, lang, head)
 
 
@@ -633,7 +813,8 @@ def _advance(task, st, lang, head=""):
         nxt = None
     if nxt:
         st["asking"] = nxt
-        return head + ASK[nxt][lang], st, card(task, st, lang, "collecting")
+        q = ASK["new_franchise_child"] if (nxt == "new_franchise" and st.get("child")) else ASK[nxt]
+        return head + q[lang], st, card(task, st, lang, "collecting")
     msg, ok = _result(task, f, lang)
     if task == "order_doc":
         msg = L(f"Die {_fmt('doc', f['doc'], lang)} können Sie online bestellen, ohne Login mit Kundennummer und Geburtsdatum, oder in myCSS herunterladen.",
@@ -648,15 +829,17 @@ def _advance(task, st, lang, head=""):
     return head + msg + " " + T["readback"][lang].format(items=items), st, card(task, st, lang, "confirm")
 
 
-def step(text, st, lang):
+def step(text, st, lang, context=""):
     """One caller turn inside an active task. Returns (reply text, task state or None when finished, card, kind)."""
     task, t = st["id"], fold(text)
     if CANCEL.search(t):
         return T["cancelled"][lang], None, card(task, st, lang, "cancelled"), "cancelled"
     if st["stage"] == "confirm":
         yn = parse_yes_no(text)
-        new = _extract_rules(task, text, {**st, "asking": None})
-        if new and any(st["fields"].get(k) != v for k, v in new.items()):
+        new = extract(task, text, {**st, "asking": None}, lang) if (yn is not True or len(text.split()) > 4) else {}
+        new.pop("_current", None) if yn is True else None
+        if new and any(st["fields"].get(k) != v for k, v in new.items() if not k.startswith("_")) and not (yn is True and all(
+                st["fields"].get(k) == v for k, v in new.items() if k in ("new_franchise", "postcode", "move_date", "accident_date"))):
             st["fields"].update(new)  # "nein, 2500" is a correction, not a refusal
             msg, s2, c = _advance(task, st, lang)
             return msg, s2, c, "collect"
@@ -672,16 +855,18 @@ def step(text, st, lang):
             return T["fix"][lang], st, card(task, st, lang, "collecting"), "collect"
         return T["readback"][lang].format(items=", ".join(f"{LABEL[k][lang]}: {_fmt(k, st['fields'].get(k), lang)}" for k in TASKS[task]["fields"] if st["fields"].get(k) is not None)), st, card(task, st, lang, "confirm"), "collect"
     if st["stage"] == "fix":
-        new = _extract_rules(task, text, {**st, "asking": None}) or _extract_model(task, text, {**st, "fields": {}}, lang)
+        new = extract(task, text, {**st, "asking": None, "fields": {}}, lang)
         if new:
             st["fields"].update(new); st["stage"] = "collect"
             msg, s2, c = _advance(task, st, lang)
             return msg, s2, c, "collect"
+        if re.search(r"(strasse|straße|weg|gasse|platz|rue|chemin|avenue|via|street|road|hausnummer|\b\d+[a-z]?\b)", fold(text)):
+            st["stage"] = "confirm"
+            items = ", ".join(f"{LABEL[k][lang]}: {_fmt(k, st['fields'].get(k), lang)}" for k in TASKS[task]["fields"] if st["fields"].get(k) is not None)
+            return T["street"][lang] + T["readback"][lang].format(items=items), st, card(task, st, lang, "confirm"), "collect"
         return T["notunderstood"][lang] + T["fix"][lang], st, card(task, st, lang, "collecting"), "collect"
     # collecting
-    new = _extract_rules(task, text, st)
-    if st.get("asking") and st["asking"] not in new:
-        new.update({k: v for k, v in _extract_model(task, text, st, lang).items() if k not in new})
+    new = extract(task, text, st, lang)
     if not new:
         st["misses"] = st.get("misses", 0) + 1
         if st["misses"] >= 3:
@@ -689,7 +874,7 @@ def step(text, st, lang):
                      "Je n'arrive pas à avancer. Le service clientèle peut vous aider : " + PHONE + ".",
                      "I'm not getting anywhere. Customer service can help: " + PHONE + ".",
                      "Non riesco ad andare avanti. Il servizio clienti può aiutarla: " + PHONE + ".")[lang], None, card(task, st, lang, "handover"), "handover"
-        return T["notunderstood"][lang] + ASK[st["asking"]][lang], st, card(task, st, lang, "collecting"), "collect"
+        return T["notunderstood"][lang] + ASK.get(st.get("asking") or _next_field(task, st["fields"]) or "", {}).get(lang, T["fix"][lang]), st, card(task, st, lang, "collecting"), "collect"
     st["misses"] = 0
     st["fields"].update(new)
     msg, s2, c = _advance(task, st, lang)
@@ -704,10 +889,12 @@ PROCEDURAL = re.compile(r"\b(wie (kann|muss|soll|mache|melde|bestelle|bekomme|kr
 QSTART = re.compile(r"^\s*(bis wann|wann|welche\w*|was|wie ?viel\w*|wieso|warum|weshalb|gibt es|git es|kann ich|chan i|darf ich|muss ich|mues i|stimmt es|ist es|isch|zahlt|ubernimmt|"
                     r"how much|how long|when|which|what|why|can i|do i|does|is it|is there|are there|quand|quel\w*|combien|pourquoi|est-ce|puis-je|dois-je|y a-t-il|"
                     r"quando|qual\w*|quanto|perche|posso|devo|c.e)\b")
-WANT = re.compile(r"\b(mochte|moechte|will|wott|wett|want|wanna|would like|voudrais|veux|vorrei|voglio|hilf|helfen|help|aidez|aiutami|bitte|please|erledigen)\b")
+WANT = re.compile(r"\b(mochte|moechte|will|wott|wett|want|wanna|would like|voudrais|veux|vorrei|voglio|hilf|helfen|help|aidez|aider|aiutami|aiutarmi|aiuto|bitte|please|erledigen)\b")
+HELPME = re.compile(r"\b(konnen sie|chond sie|chasch|can you|could you|pouvez.vous|tu peux|potete|puo|può|potrebbe)\b.{0,30}\b(help\w*|helf\w*|hilf\w*|aid\w*|aiut\w*|guide|fuhren|begleit\w*|erledig\w*|melden|report|annonc\w*|segnal\w*)")
 
 
 ANGRY = re.compile(r"\b(betrug|abzocke|unverschamt|frechheit|skandal|total unzufrieden|scam|rip.?off|arnaque|scandale|truffa|vergogna)\b")
+UNDERSTAND = re.compile(r"\b(versteh\w*|verstoh\w*|begreif\w*|erklar\w*|erklaer\w*|wissen|compren\w*|comprend\w*|savoir|expliqu\w*|understand\w*|explain\w*|know|capi\w*|sapere|spiega\w*)\b")
 ADVICE = re.compile(r"\b(lohnt|lohnts|soll ich|sollte ich|wurden sie|was empfehlen|worth it|should i|vaut.il|devrais.je|conviene|dovrei)\b")
 
 
@@ -715,9 +902,9 @@ def is_ask(text: str) -> bool:
     """A question about how things work (answer it), as opposed to a request to get something done.
     Spoken transcripts often lack '?', so a sentence that opens with a question word counts too."""
     t = fold(text)
-    if PROCEDURAL.search(t):
+    if PROCEDURAL.search(t) or HELPME.search(t):
         return False
-    if ANGRY.search(t) or ADVICE.search(t):
+    if ANGRY.search(t) or ADVICE.search(t) or UNDERSTAND.search(t):
         return True
     sentences = [x.strip() for x in re.split(r"[.!?;]+|,\s*(?=(?:und|aber|and|but|et|mais|e|ma)\b)", t) if x.strip()]
     if any(QSTART.match(x) for x in sentences):

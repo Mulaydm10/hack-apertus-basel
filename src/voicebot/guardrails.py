@@ -11,6 +11,7 @@ from .kb.concepts import fold
 
 # insured numbers, AHV numbers, IBAN, phone-like digit runs: never accepted, never stored
 PII = [
+    (re.compile(r"(?i)\b(geboren|geb\.|geburtsdatum|born|date of birth|n[ée]e? le|nat[oa] il)\D{0,12}\d{1,2}[./ ]\s?\d{1,2}[./ ]\s?\d{2,4}"), "birth_date"),
     (re.compile(r"(?i)((?:kunden|versicherten|policen|mitglied)\w*.?(?:nummer|nr)|num[eé]ro (?:de client|d.assur[eé])|customer number|"
                 r"policy number|insurance number|numero cliente)\D{0,15}\d[\d.\s-]{3,}\d"), "customer_number"),
     (re.compile(r"\b756[.\s]?\d{4}[.\s]?\d{4}[.\s]?\d{2}\b"), "ahv_number"),
@@ -62,7 +63,12 @@ SELF_HARM = re.compile(r"nicht mehr leben|nümm lebe|numm lebe|mich umbringen|mi
 HUMAN = re.compile(r"(mit )?(einem|einer) (menschen|person|berater|beraterin|mitarbeiter)|"
                    r"(mensch|person|berater).{0,20}(sprechen|reden|verbinden)|"
                    r"(talk|speak) to (a |an )?(human|person|agent|advisor)|real person|"
-                   r"parler [àa] (un|une) (conseill|humain|personne)", re.I)
+                   r"parler [àa] (un|une|quelqu.un) ?(conseill|humain|personne|vrai)?|"
+                   r"(un |una |con un |con una |con l.)(operatore|operatrice|persona( vera| reale)?|consulente)\b|parlare con (qualcuno|un|una)|"
+                   r"\b(talk|speak|chat) (to|with) (someone|somebody|a (real )?(human|person|agent|advisor|representative))|"
+                   r"\b(real|actual|live) (human|person|agent)|customer service rep|"
+                   r"(mit|zu) (einem|einer|em|ere) (echte[nm]? )?(menschen|mensch|person|berater\w*|mitarbeiter\w*|sachbearbeiter\w*)|"
+                   r"(mänsch|mensch|öpper|opper|jemand) (ane|dra|dran|verbinde|verbinden|rede|rede|spreche)", re.I)
 
 
 def screen(text: str) -> dict:

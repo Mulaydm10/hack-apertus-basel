@@ -593,6 +593,11 @@ def precheck(text: str, sid: str | None = None) -> dict:
     return {"filler": FILLER[lang] if slow else None, "lang": lang}
 
 
+def guardrails_lookup(text: str) -> bool:
+    from .guardrails import ACCOUNT_LOOKUP
+    return bool(ACCOUNT_LOOKUP.search(text or ""))
+
+
 def turn(text: str, sid: str | None = None) -> dict:
     sid = sid or uuid.uuid4().hex[:10]
     if sid not in SESSIONS:  # another serverless instance may have had the earlier turns
@@ -618,20 +623,38 @@ def turn(text: str, sid: str | None = None) -> dict:
     task_card = None
     active = st.get("task")
     prior_offer = st.get("offer")          # only an offer made in an earlier turn can be accepted now
-    found = None if (active or g["block"] in ("emergency", "medical")) else tasks.find_task(text, use_model=not (r["slots"].get("amount") and r["intent"] in ("calculate", "explain")))
-    if found and (tasks.is_ask(text) or r["intent"] == "recommend"):
+    ctx = " . ".join(prev[-2:])
+    found, mode = (None, "do") if (active or g["block"] in ("emergency", "medical") or r["intent"] == "calculate") \
+        else tasks.route_task(text, ctx)
+    also = tasks.LAST_ALSO[0] if found else None
+    if found and found == st.get("last_task") and not tasks._extract_rules(found, text, {"fields": {}, "asking": None}):
+        found = None                       # already handled this task: a follow-up is a question, not a restart
+    routed = found
+    if found and (mode == "ask" or r["intent"] == "recommend"):
         st["offer"] = None if tasks.ANGRY.search(tasks.fold(text)) else found
         found = None                       # a question about the rules: answer it, then offer to do it
-    if found and g["block"] == "personal_data" and not tasks.TASKS[found]["fields"]:
-        found = None                       # e.g. an IBAN read out: the privacy guardrail handles it
+    if found and g["block"] == "personal_data" and ("iban" in g["pii"] or guardrails_lookup(text)):
+        found = None                       # an IBAN read out, or "look up my account": the privacy guardrail handles it
     accepted_ctx = ""
-    if not active and not found and prior_offer and st.get("offer") == prior_offer and len(text.split()) <= 8 and (
-            tasks.parse_yes_no(text) is True or tasks._extract_rules(prior_offer, text, {"fields": {}, "asking": None})):
-        found = st.pop("offer")   # "ja" or simply the details ("uf 500") accepts the offer
-        accepted_ctx = prev[-1] if prev else ""   # details said with the question ("Ich ha 2000") still count
-    if active and g["block"] not in ("emergency", "medical"):
+    if not active and not found and prior_offer and mode != "ask" and (
+            tasks.parse_yes_no(text) is True and len(text.split()) <= 8
+            or tasks._extract_rules(prior_offer, text, {"fields": {}, "asking": None})
+            or routed == prior_offer):
+        found = prior_offer; st.pop("offer", None)   # "ja", the details ("uf 500"), or "let's do it" accepts the offer
+        accepted_ctx = ctx
+    stop = g["block"] != "emergency" and tasks.CANCEL.search(tasks.fold(text)) and (active or st.get("last_task") or st.get("offer"))
+    if stop and not active:
+        st.pop("offer", None)
+        rep = Reply(tasks.T["cancelled"][lang], "task", lang)
+    elif stop and active:
+        task_card = tasks.card(active["id"], active, lang, "cancelled"); st.pop("task", None)
+        rep = Reply(tasks.T["cancelled"][lang], "task", lang)
+    elif active and g["block"] not in ("emergency", "medical"):
         ask = tasks.ASK.get(active.get("asking") or "", {}).get(lang, "")
         resume = (tasks.T["resume"][lang] + ask) if ask else ""
+        real_pii = [k for k in g["pii"] if k != "pii_word"]
+        if g["block"] == "personal_data" and not real_pii and not re.search(r"\d{5,}", text):
+            g = {**g, "block": None}
         if g["block"] == "personal_data":
             again = ask
             if active.get("stage") == "confirm":
@@ -647,8 +670,16 @@ def turn(text: str, sid: str | None = None) -> dict:
         elif tasks.looks_like_question(text) and not tasks._extract_rules(active["id"], text, active):
             rep = explain_reply(qtext, r, lang, sid); rep.text += resume
             task_card = tasks.card(active["id"], active, lang, "collecting")
+        elif (switch := tasks.switch_to(text, active)):
+            msg, new_st, task_card = tasks.start(switch, text, lang, st)   # caller changed topic: follow them (no old context)
+            msg = tasks.T["switch"][lang].format(old=tasks.TASKS[active["id"]]["title"][lang]) + msg
+            if new_st["stage"] != "done":
+                st["task"] = new_st
+            else:
+                st.pop("task", None)
+            rep = Reply(msg, "task", lang)
         else:
-            msg, new_st, task_card, kind = tasks.step(text, active, lang)
+            msg, new_st, task_card, kind = tasks.step(text, active, lang, ctx)
             if new_st is None or kind in ("done", "cancelled", "handover"):
                 st.pop("task", None)
             else:
@@ -659,12 +690,17 @@ def turn(text: str, sid: str | None = None) -> dict:
             else:
                 rep = Reply(msg, "task", lang)
     elif found and g["block"] in (None, "personal_data"):
-        msg, new_st, task_card = tasks.start(found, (accepted_ctx + " . " + text) if accepted_ctx else text, lang, st)
+        msg, new_st, task_card = tasks.start(found, text, lang, st, context=accepted_ctx or ctx)
         if g["block"] == "personal_data":
             msg = tasks.T["privacy"][lang] + msg
         if new_st["stage"] != "done":
             st["task"] = new_st
         rep = Reply(msg, "task", lang)
+    elif not g["block"] and not found and (st.get("last_task") or st.get("offer")) and tasks.CANCEL.search(tasks.fold(text)):
+        st.pop("offer", None)
+        rep = Reply(tasks.T["cancelled"][lang], "task", lang)
+    elif not g["block"] and not found and st.get("last_task") and tasks.THANKS.search(tasks.fold(text)):
+        rep = Reply(tasks.T_BYE[lang], "answer", lang)
     elif g["block"]:
         rep = guardrail_reply(g["block"], lang, sid, text)
     else:
@@ -706,7 +742,23 @@ def turn(text: str, sid: str | None = None) -> dict:
     if len(st["history"]) <= 1:
         rep.text = AI_NOTICE[lang] + " " + rep.text
     st["history"].append({"role": "assistant", "content": rep.text})
+    # last line of defence: never echo the caller's own identifiers (long numbers, birth-date-like dates)
+    said = set(re.findall(r"\d[\d .'-]{4,}\d", text)) | set(re.findall(r"\b\d{1,2}\.\s?\d{1,2}\.\s?(?:19\d{2}|200\d)\b", text))
+    for sec in [x for x in said if len(re.sub(r"\D", "", x)) >= 6]:
+        digits = re.sub(r"\D", "", sec)
+        rep.text = rep.text.replace(sec, "[…]").replace(digits, "[…]")
+        for f in (task_card or {}).get("fields", []):
+            if f["id"] not in ("move_date", "accident_date") and digits in re.sub(r"\D", "", str(f["value"])):
+                f["value"] = "[…]"
     out = asdict(rep)
+    if found and also:
+        st["also"] = also
+    if task_card and task_card["status"] in ("ready", "blocked", "cancelled", "handover") and not st.get("task"):
+        st["last_task"] = task_card["id"]
+        nxt = st.pop("also", None)
+        if nxt and nxt != task_card["id"] and task_card["status"] != "cancelled":
+            st["offer"] = nxt
+            out["text"] = rep.text + tasks.T_MORE[lang].format(t=tasks.TASKS[nxt]["title"][lang])
     out["task"] = task_card
     out.update(session=sid, ms=int((time.time() - t0) * 1000), intent=r["intent"], concepts=r["concepts"],
                guardrail=g["block"], model=llm.status())
