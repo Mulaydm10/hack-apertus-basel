@@ -32,3 +32,5 @@ evals/results/
 submissions/*
 !submissions/README.md
 *.zip
+.vercel
+.env*

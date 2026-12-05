@@ -143,8 +143,10 @@ async def _dialect_text(out: dict, d: str) -> dict:
         res = await bernese_text.to_bernese_detail(spoken, d)
         if res.get("text"):
             out["spoken"], out["dialect"] = res["text"], d
-    except Exception:  # noqa: BLE001  the Standard German answer stays
-        pass
+        else:
+            out["dialect_skipped"] = res.get("reason")
+    except Exception as e:  # noqa: BLE001  the Standard German answer stays
+        out["dialect_skipped"] = type(e).__name__
     return out
 
 
