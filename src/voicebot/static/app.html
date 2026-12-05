@@ -64,6 +64,15 @@ body{font-family:MuseoSans,Helvetica,Arial,sans-serif;background:#dfe6ef;color:v
 .tc .row{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px dashed #e3e8f0}
 .tc .row span:first-child{color:#5b6b85}.tc .row b{color:var(--ink);text-align:right}.tc .row.empty b{color:#b0bccd;font-weight:400}
 .tc .row.new b{animation:fill .8s}@keyframes fill{from{background:#ffe3ec}to{background:transparent}}
+.tc .guidebtn{width:100%;border:0;font:inherit;cursor:pointer;background:#fff;color:var(--navy);border:1.5px solid var(--navy)}
+.gc{align-self:stretch;background:#fff;border:1.5px solid #00a6d6;border-radius:14px;padding:12px 14px;font-size:14px;box-shadow:0 2px 12px #00a6d622}
+.gc h4{margin:0 0 6px;font-size:13px;color:#00708f;display:flex;justify-content:space-between}
+.gc .lbl{font-weight:700;color:var(--navy);margin:2px 0 4px}.gc .say{margin:0 0 8px;line-height:1.4}
+.gc .lock{display:inline-block;background:#eef2ff;color:#3b4cca;border-radius:8px;padding:2px 8px;font-size:12px;margin-bottom:6px}
+.gc .sug{display:flex;align-items:center;gap:8px;background:#e6f6fb;border-radius:10px;padding:7px 10px;margin-bottom:8px}.gc .sug b{flex:1}
+.gc .nav{display:flex;gap:8px;align-items:center}.gc .nav button,.gc .sug button{border:0;border-radius:9px;padding:7px 12px;font:600 13px sans-serif;cursor:pointer;background:var(--navy);color:#fff}
+.gc .nav .g{background:#eef1f7;color:var(--navy)}.gc .bar{flex:1;height:5px;background:#eef1f7;border-radius:4px;overflow:hidden}.gc .bar i{display:block;height:100%;background:#00a6d6}
+.gc a.open{display:block;text-align:center;margin:8px 0 0;font-size:13px;color:#00708f}
 .tc a.go{display:block;margin-top:10px;text-align:center;background:var(--navy);color:#fff;border-radius:10px;padding:9px;text-decoration:none;font-size:13.5px}
 .tc .hint{font-size:11.5px;color:#6b7a92;margin-top:8px}
 .do{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 12px}.do button{flex:1 1 45%;border:0;border-radius:12px;background:#fff;box-shadow:0 4px 18px #00327d14;padding:12px;color:var(--navy);font:inherit;font-size:13.5px;cursor:pointer;text-align:left}
@@ -121,19 +130,48 @@ let taskEl=null,taskId=null,prevVals={};
 function renderTask(c){ if(!c) return; if(!taskEl||taskId!==c.id||taskEl.dataset.final){taskEl=document.createElement("div");taskEl.className="tc";taskId=c.id;prevVals={};}
   const rows=c.fields.map(f=>{const nw=f.filled&&prevVals[f.id]!==f.value;prevVals[f.id]=f.value;return `<div class="row ${f.filled?"":"empty"} ${nw?"new":""}"><span>${esc(f.label)}</span><b>${f.filled?esc(f.value):"…"}</b></div>`}).join("");
   const link=(c.status==="ready"||c.status==="confirm"||c.status==="blocked")&&c.url?`<a class="go" target="_blank" href="${esc(c.url)}#cssassist=${esc(SID||"")}">Formular auf css.ch mit Begleitung öffnen ↗</a>`:"";
+  const guideBtn=link?`<button class="go guidebtn" onclick='startGuide(${JSON.stringify(c.url)},${JSON.stringify(c.title)})'>📱 Schritt für Schritt hier begleiten</button>`:"";
   const hint=c.status==="ready"?'<div class="hint">Kundennummer, Geburtsdatum und Strasse tippen Sie im Formular selbst ein. Abschicken tun Sie.</div>':"";
-  taskEl.innerHTML=`<h4>📝 ${esc(c.title)}<span class="st ${c.status}">${STL[c.status]||c.status}</span></h4>${rows}${link}${hint}`;
+  taskEl.innerHTML=`<h4>📝 ${esc(c.title)}<span class="st ${c.status}">${STL[c.status]||c.status}</span></h4>${rows}${link}${guideBtn}${hint}`;
   if(["ready","cancelled","handover"].includes(c.status)) taskEl.dataset.final=1;
   $("msgs").appendChild(taskEl); $("msgs").scrollTop=1e9 }
 function openAI(q){$("sheet").classList.add("open"); if(!greeted){greeted=true;add("bot","Hoi Lea! Ich beantworte Fragen zur Grundversicherung, mit Quellen. Frag einfach, gern auch auf Schweizerdeutsch.")} if(q) send(q)}
 function closeAI(){$("sheet").classList.remove("open");speechSynthesis.cancel()}
-async function send(text){text=(text??$("inp").value).trim(); if(!text||busy) return; $("inp").value=""; add("user",text); busy=true;
+async function send(text){text=(text??$("inp").value).trim(); if(!text||busy) return; $("inp").value="";
+  if(guideCommand(text)) return; add("user",text); busy=true;
   const t=add("bot",""); t.innerHTML='<span class="typing"><i></i><i></i><i></i></span>';
   fetch("/api/precheck",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text,session:SID})}).then(r=>r.json()).then(p=>{if(busy&&p&&p.filler)$("state").textContent=p.filler}).catch(()=>{});
   try{const r=await (await fetch("/api/turn",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text,session:SID,channel:"app"})})).json();
     SID=r.session; sessionStorage.setItem("appSid",SID); lastLang=r.lang||lastLang; t.remove();
     add("bot",r.text||(r.outcome==="human_active"?"Eine Beraterin übernimmt gleich.":"…"),r); renderTask(r.task); speak(r.text);
   }catch(_){t.textContent="Verbindung fehlgeschlagen, bitte nochmals versuchen."} busy=false; $("state").textContent=""}
+// ---------------------------------------------------------------- phone mode: the assistant walks through the css.ch form in the chat
+let G=null;
+async function startGuide(url,title){
+  const t=add("bot",""); t.innerHTML='<span class="typing"><i></i><i></i><i></i></span>';
+  try{const r=await (await fetch(`/api/guide/page?url=${encodeURIComponent(url)}&session=${encodeURIComponent(SID||"")}&goal=${encodeURIComponent(title||"")}`)).json();
+    t.remove(); const steps=(r.steps||[]).filter(x=>x.kind!=="link");
+    if(!steps.length){add("bot","Ich konnte das Formular gerade nicht lesen. Öffnen Sie es direkt: "+url);return}
+    G={steps,i:0,url:r.url||url,lang:r.lang||lastLang,el:document.createElement("div")}; G.el.className="gc";
+    if(r.intro) add("bot",r.intro+" Öffnen Sie das Formular unten in einem zweiten Tab; ich sage Ihnen hier, was in welches Feld gehört. Sagen Sie «weiter» oder «zurück».");
+    $("msgs").appendChild(G.el); renderGuide(true);
+  }catch(_){t.textContent="Das Formular konnte nicht gelesen werden."}}
+function renderGuide(talk){ if(!G) return; const s=G.steps[G.i], n=G.steps.length;
+  G.el.innerHTML=`<h4><span>🧭 Formular-Begleitung</span><span>Schritt ${G.i+1}/${n}</span></h4>
+   <div class="lbl">${esc(s.label||(s.kind==="button"?"Abschicken":"Sicherheitsprüfung"))}</div>
+   ${s.private?'<span class="lock">🔒 Privat · tippen Sie selbst</span>':""}
+   <div class="say">${esc(s.say)}</div>
+   ${s.suggest?`<div class="sug"><span style="font-size:11px;color:#00708f">Aus unserem Gespräch:</span><b>${esc(s.suggest)}</b><button onclick='navigator.clipboard&&navigator.clipboard.writeText(${JSON.stringify(s.suggest)});this.textContent="✓"'>Kopieren</button></div>`:""}
+   <div class="nav"><button class="g" onclick="guideStep(-1)">‹</button><div class="bar"><i style="width:${Math.round(100*(G.i+1)/n)}%"></i></div>
+   ${G.i<n-1?'<button onclick="guideStep(1)">Weiter ›</button>':'<button onclick="guideEnd()">Fertig</button>'}</div>
+   <a class="open" target="_blank" href="${esc(G.url)}">Formular auf css.ch öffnen ↗</a>`;
+  $("msgs").appendChild(G.el); $("msgs").scrollTop=1e9;
+  if(talk) speak(s.say+(s.suggest?" Vorschlag: "+s.suggest:"")); }
+function guideStep(d){ if(!G) return; G.i=Math.max(0,Math.min(G.steps.length-1,G.i+d)); renderGuide(true) }
+function guideEnd(){ if(!G) return; speak("Gut gemacht. Prüfen Sie alles und schicken Sie das Formular selbst ab."); G.el.querySelector(".nav").innerHTML="<b>✓ Fertig – abschicken tun Sie selbst.</b>"; G=null }
+const GCMD=[[1,/^(weiter|wiiter|n[aä]chst\w*|ok(ay)?|fertig|gemacht|next|done|suivant|c.?est fait|avanti|fatto)\b/i],[-1,/^(zur[uü]ck|zrugg|back|retour|indietro)\b/i],[0,/^(nochmal|nomal|wiederhol\w*|repeat|again|r[eé]p[eé]te|ripeti)\b/i]];
+function guideCommand(text){ if(!G) return false; const c=GCMD.find(([,rx])=>rx.test(text.trim())); if(!c) return false;
+  add("user",text); if(c[0]===0) renderGuide(true); else if(c[0]===1&&G.i===G.steps.length-1) guideEnd(); else guideStep(c[0]); return true }
 function speak(text){if(!text) return; const u=new SpeechSynthesisUtterance(text.replace(/\[\d+\]/g,""));u.lang={de:"de-CH",fr:"fr-CH",en:"en-GB",it:"it-CH"}[lastLang]||"de-CH";u.rate=1.03;speechSynthesis.cancel();speechSynthesis.speak(u)}
 // push-to-talk: server STT first (Swiss German model), browser recognition as fallback
 let rec=null, stream, actx, proc, chunks=[];

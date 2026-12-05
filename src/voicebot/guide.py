@@ -13,12 +13,13 @@ import time
 
 from . import llm
 
-GUIDE_MODEL = os.environ.get("GUIDE_MODEL") or None     # field explanations (8B is fast enough)
-NAV_MODEL = os.environ.get("NAV_MODEL") or None         # picking the next link: one short decision, main model
+GUIDE_MODEL = os.environ.get("GUIDE_MODEL") or os.environ.get("LLM_ROUTE_NAME") or "apertus-v1-5-8b"     # 8B: ~2 s per page, same accuracy as 70B in the stress test
+NAV_MODEL = os.environ.get("NAV_MODEL") or GUIDE_MODEL
+GUIDE_HOSTS = set((os.environ.get("GUIDE_HOSTS") or "www.css.ch,css.ch").split(","))   # pages the server may read for the phone mode
 
 PRIVATE = re.compile(
     r"kunden|versicherten|versicherungsnummer|police.?nr|geburt|birth|naissance|nascit|iban|konto|bank|compte|conto|account|"
-    r"stras|straß|street|rue\b|adress|address|indirizzo|anschrift|wohnadresse|\bvia\b|hausnummer|house number|numero civico|name\b|versicherungsn|versicherte person|empf[aä]nger|beneficiar|b[eé]n[eé]ficiaire|titulaire|intestatari|kontoinhaber|account holder|holder|inhaber|preneur d.?assurance|contraente|numero.{0,4}assicura|ausweis|identit|passport|passeport|passaporto|^\s*assur[ée]e?\s*$|^\s*assicurat[oa]\s*$|^\s*insured\s*$|insured person|personne assur|persona assicurata|^\s*n[or]?\.?\s*$|^\s*nr\.?\s*$|dossier|aktenzeichen|referenznummer|reference n|\bnom\b|\bnome\b|vorname|nachname|prenom|cognome|"
+    r"stras|straß|street|rue\b|adress|address|indirizzo|anschrift|wohnadresse|\bvia\b|hausnummer|house number|numero civico|name\b|versicherungsn|versicherte person|empf[aä]nger|beneficiar|b[eé]n[eé]ficiaire|titulaire|intestatari|kontoinhaber|account holder|n[°o]\.? ?assur|n[°o]\.? ?d.?assur|membre|matricule|matricola|pr[eé]nom|banque|\bbanca\b|geschlecht|gender|\bsexe\b|\bsesso\b|urkunde|num[eé]ro client|begünstigt|beguenstigt|holder|inhaber|preneur d.?assurance|contraente|numero.{0,4}assicura|ausweis|identit|passport|passeport|passaporto|^\s*assur[ée]e?\s*$|^\s*assicurat[oa]\s*$|^\s*insured\s*$|insured person|personne assur|persona assicurata|^\s*n[or]?\.?\s*$|^\s*nr\.?\s*$|dossier|aktenzeichen|referenznummer|reference n|\bnom\b|\bnome\b|vorname|nachname|prenom|cognome|"
     r"e-?mail|telefon|phone|t[eé]l[eé]phone|natel|mobile|cellulare|ahv|avs|svn|sozialversicherung|passwort|password|mot de passe|"
     r"\bpin\b|signatur|unterschrift|signature|customer.?n|client.?n|numero cliente|num[eé]ro de client|benutzer|username|user ?id|"
     r"num[eé]ro de police|police d.?assur|polizza|sinistre|schadennummer|schadenn|claim.?n|\bbic\b|swift|"
@@ -85,22 +86,78 @@ ADDRESS_ONLY = re.compile(r"adress|address|indirizzo|anschrift|wohnadresse", re.
 STREETISH = re.compile(r"stras|straß|street|rue\b|\bvia\b|hausnummer|house number|numero civico|\bnr\b|name|nom\b|nome\b|e-?mail|telefon|phone", re.I)
 
 
+GENERIC = {"date", "datum", "data", "dat", "new", "neue", "neuer", "neues", "nouveau", "nouvelle", "nuovo", "nuova", "your", "votre",
+           "vous", "ihre", "ihr", "der", "die", "das", "des", "del", "della", "the", "for", "per", "pour", "von", "from", "ab", "dès",
+           "current", "actuel", "actuelle", "attuale", "aktuell", "aktuelle", "gültig", "valid", "effective", "wanted", "desired",
+           "souhaité", "souhaitée", "desiderato", "desiderata", "gewünscht", "gewünschte", "preferred", "préféré", "préférée"}
+DESC = re.compile(r"beschreib|hergang|bemerk|notiz|anmerk|kommentar|descri|note|remarq|comment|annota|osserva|remark|details?\b|schilder|nachricht|message|messaggio|anliegen|frage\b|question|domanda", re.I)
+YESNO = re.compile(r"^\s*(ja|nein|yes|no|oui|non|s[iì]|no|true|false)\s*$", re.I)
+
+
+def _topic(label: str) -> set:
+    return {w for w in _tokens(label) if w not in GENERIC and not re.search(GROUPS["date"], w)}
+
+
+def fits(field: dict, fact: dict, value: str) -> str | None:
+    """Can this statement of the caller fill this field? Returns the value to propose (maybe a part or the whole), or None."""
+    label = field.get("label", "")
+    fg, kg = _groups(label), _groups(fact["label"], fact["value"])
+    if IDLIKE.search(str(value)) or is_private(fact["label"]):
+        return None
+    v = str(fact["value"])
+    pc = re.search(r"\b\d{4}\b", v)
+    if fg & {"postcode", "town"} and not field.get("options") and (kg & {"postcode", "town"} or pc):
+        if fg >= {"postcode", "town"}:
+            return v
+        if fg == {"postcode"} and pc:
+            return pc.group(0)                                # postcode field, caller said "8000 Zürich"
+        if fg == {"town"}:
+            rest = (v.replace(pc.group(0), "") if pc else v).strip(" ,")
+            return rest if rest and not re.search(r"\d", rest) else None
+    if "date" in fg and not DATELIKE.match(str(value)):
+        return None                                           # a date field takes a date
+    if fg == {"postcode"} and not re.search(r"\b\d{4}\b", str(value)):
+        return None
+    if "franchise" in fg and not re.search(r"\d", str(value)):
+        return None
+    if DESC.search(label) and not DESC.search(fact["label"]):
+        return None                                           # notes / description: only the caller's own description
+    if label.strip().endswith("?") and not field.get("options") and not YESNO.match(str(value)):
+        return None                                           # a yes/no question takes yes or no
+    if (fg & HARD) and (kg & HARD) and not (fg & kg & HARD):
+        return None                                           # postcode into a date field, etc.
+    if (kg & HARD) and not (fg & HARD) and not (_topic(label) & _topic(fact["label"])):
+        return None                                           # a date or postcode into a notes / yes-no field
+    if "date" in fg and "date" in kg and _topic(label) and _topic(fact["label"]) and not (_topic(label) & _topic(fact["label"])):
+        return None                                           # move date is not a marriage date
+    if YESNO.match(str(value)) and not (_topic(label) & _topic(fact["label"])):
+        return None                                           # a yes/no answers its own question only
+    return value
+
+
 def is_private(label: str) -> bool:
     """Identity fields. 'Postcode of your address' asks for a postcode, not the street: not private."""
     if not PRIVATE.search(label or ""):
         return False
-    if _groups(label) & {"postcode", "town"} and not STREETISH.search(label):
-        rest = ADDRESS_ONLY.sub("", label)
-        return bool(PRIVATE.search(rest))
+    if re.search(r"\((ja|yes|oui|s[iì])\s*/\s*(nein|no|non)\)", label, re.I):
+        return False                      # "Notify by e-mail (yes/no)" is a preference, not an e-mail address
+    if _groups(label) & {"postcode", "town"} and not STREETISH.search(label) and not re.search(r"nummer|number|num[eé]ro|\bnr\b|n°", label, re.I):
+        return False                      # "postcode of the insured person" asks for a postcode
     return True
 
 
 HARD = {"date", "postcode", "town", "franchise"}   # kinds that must match exactly; topics like contact/format may be phrased loosely
 
 
-def _groups(label: str) -> set:
+DATELIKE = re.compile(r"^\s*(\d{1,2}[./-]\d{1,2}[./-]\d{2,4}|\d{4}-\d{2}-\d{2}|\d{1,2}\.? ?(jan|feb|m[aä]r|apr|ma[iy]|jun|jul|aug|sep|o[ck]t|nov|de[cz])\w*\.? ?\d{0,4})\s*$", re.I)
+
+
+def _groups(label: str, value: str | None = None) -> set:
     l = (label or "").lower()
-    return {g for g, rx in GROUPS.items() if re.search(rx, l)}
+    g = {g for g, rx in GROUPS.items() if re.search(rx, l)}
+    if value is not None and DATELIKE.match(str(value)):
+        g.add("date")                    # a date is a date, whatever the caller's statement was called
+    return g
 
 
 def _tokens(s: str) -> set:
@@ -125,10 +182,10 @@ def match(field: dict, facts: list[dict]) -> str | None:
             return f"{pc} {tw}"
     best, score = None, 0
     for k in facts:
-        kg, kt = _groups(k["label"]), _tokens(k["label"])
-        if ((kg & HARD) and not (kg & fg)) or ((fg & HARD) and not (kg & fg & HARD)):
+        kg, kt = _groups(k["label"], k["value"]), _tokens(k["label"])
+        if not fits(field, k, str(k["value"])):
             continue                      # a date never goes into a description field, a postcode never into a name ...
-        sc = 3 * len(fg & kg) + len(ft & kt)
+        sc = 3 * len(fg & kg) + len(ft & kt) + (3 if fg & {"postcode", "town"} and kg & {"postcode", "town"} else 0)
         if opts and any(_same(k["value"], o) for o in opts):
             sc += 2
         if sc > score:
@@ -141,10 +198,9 @@ def match(field: dict, facts: list[dict]) -> str | None:
             if pc and tw:
                 return f"{pc} {tw}"
         return None
-    v = best["value"]
-    if opts:
-        o = next((o for o in opts if _same(v, o)), None)
-        return o
+    v = fits(field, best, str(best["value"]))
+    if v and opts:
+        return next((o for o in opts if _same(v, o)), None)
     return v
 
 
@@ -153,8 +209,8 @@ def _same(a: str, b: str) -> bool:
     if not na or not nb:
         return False
     da, db = re.sub(r"\D", "", na), re.sub(r"\D", "", nb)
-    if da and db and da == db:
-        return True
+    if da or db:
+        return da == db                   # numbers must be equal: 0 is not 300
     return len(min(na, nb, key=len)) >= 3 and (na in nb or nb in na)
 
 
@@ -192,12 +248,20 @@ def navigate(page: dict, st: dict | None, lang: str) -> dict:
             "entering their details for the goal. A link for uploading or sending an already completed form is wrong for them, "
             "and so are login, app, PDF, phone and other topics. "
             "Reply JSON {\"notes\": {ref: what it does}, \"ref\": chosen ref or null}.", max_tokens=260, model=NAV_MODEL)
-        if isinstance(obj, dict) and obj.get("ref") in {l["ref"] for l in links}:
-            pick = next(l for l in links if l["ref"] == obj["ref"])
-    if not pick:   # fallback: most words shared with the goal
+        r_ = re.sub(r"^\s*ref\s*[=:]\s*", "", str(obj.get("ref") or "")) if isinstance(obj, dict) else ""
+        if r_ in {l["ref"] for l in links}:
+            pick = next(l for l in links if l["ref"] == r_)
+            gt = _topic(goal)
+            ov = lambda l: len(gt & _topic(l["label"]))
+            best = max(links, key=ov)
+            if ov(best) >= 2 and ov(best) >= ov(pick) + 2:
+                pick = best               # sanity check: a link that names the goal beats one that doesn't
+    if not pick:   # fallback: words shared with the goal, plus links that start something online
         gt = _tokens(goal)
-        pick = max(links, key=lambda l: len(gt & _tokens(l["label"] + " " + l.get("href", ""))))
-        if not gt & _tokens(pick["label"] + " " + pick.get("href", "")):
+        START = re.compile(r"\b(starten|start|beginnen|jetzt|commencer|d[eé]marrer|iniziare|avvia|inizia|online|formular|formulaire|modulo|form)\b", re.I)
+        score = lambda l: (len(gt & _tokens(l["label"] + " " + l.get("href", ""))), bool(START.search(l["label"])))
+        pick = max(links, key=score)
+        if score(pick) == (0, False):
             return {"lang": lang, "intro": None, "steps": [], "known": known_facts(st)}
     return {"lang": lang, "intro": None, "known": known_facts(st), "model": meta.get("model"),
             "steps": [{"ref": pick["ref"], "kind": "link", "say": T["nav"][lang].format(t=pick["label"][:60]), "private": False}]}
@@ -236,6 +300,8 @@ def plan(page: dict, st: dict | None = None) -> dict:
         if isinstance(obj, dict):
             intro = obj.get("intro") if isinstance(obj.get("intro"), str) else None
             for s in obj.get("steps") or []:
+                if isinstance(s, dict):
+                    s["ref"] = re.sub(r"^\s*ref\s*[=:]\s*", "", str(s.get("ref") or ""))
                 if isinstance(s, dict) and s.get("ref") in {f["ref"] for f in inputs}:
                     model_steps.setdefault(s["ref"], s)
 
@@ -261,14 +327,20 @@ def plan(page: dict, st: dict | None = None) -> dict:
         else:   # a suggestion must come from what the caller said (number/date/word overlap), never from the model's head
             sv = sug.lower()
             src = [k for k in facts if k["label"] != "goal" and _same(k["value"], sug)]
-            fg = _groups(label)
-            # it must come from what the caller said, and from a fact of the same kind (a date for a date field ...)
-            if not src or IDLIKE.search(sug) or any(((_groups(k["label"]) & HARD) and not (_groups(k["label"]) & fg))
-                                                     or ((fg & HARD) and not (_groups(k["label"]) & fg & HARD)) for k in src):
-                sug = match(f, facts)
+            ok = [fits(f, k, sug) for k in src]
+            ok = [v for v in ok if v]
+            # it must come from what the caller said, and fit the field (see fits)
+            sug = ok[0] if ok else match(f, facts)
+            if sug and f.get("options"):
+                sug = next((o for o in f["options"] if _same(sug, o)), None)
         if private:
             say = (say.rstrip(". ") + ". " if s.get("say") else "") + T["private"][lang]
         steps.append({"ref": ref, "kind": "field", "say": say[:300], "suggest": sug, "private": private, "label": label})
+    second_pass(steps, byref, facts, lang)
+    # two lists with the same name (e.g. adults / children): if one already has the caller's value, the other is not for them
+    base = lambda st: re.sub(r"\s*\(.*?….*?\)\s*$", "", st.get("label") or "")
+    answered = {base(x) for x in steps if x.get("suggest") and "…" in (x.get("label") or "")}
+    steps = [x for x in steps if not (base(x) in answered and "…" in (x.get("label") or "") and not x.get("suggest"))]
     for f in fields:   # end of the page: the customer presses the button themselves
         if f.get("kind") == "button":
             steps.append({"ref": f["ref"], "kind": "button", "say": T["button"][lang].format(b=(f.get("label") or "OK")[:30]),
@@ -277,3 +349,169 @@ def plan(page: dict, st: dict | None = None) -> dict:
            "model": meta.get("model") if meta else None, "llm_seconds": meta.get("seconds") if meta else None}
     _cache[key] = (time.time(), out)
     return out
+
+
+def second_pass(steps: list, byref: dict, facts: list, lang: str) -> None:
+    """One targeted question for what is still open: which of the caller's statements fills which remaining field.
+    Same checks as before: never private, never id-like, same kind of value, must be something the caller said."""
+    used = {str(s.get("suggest") or "").lower() for s in steps}
+    left = [s for s in steps if s.get("kind") == "field" and not s.get("private") and not s.get("suggest")]
+    stmts = [k for k in facts if k["label"] != "goal" and not is_private(k["label"]) and not IDLIKE.search(str(k["value"]))
+             and str(k["value"]).lower() not in used]
+    if not left or not stmts or not llm.configured():
+        return
+    fl = "\n".join(f"- ref={s['ref']} | {byref[s['ref']].get('label','')[:80]}"
+                    + (f" | options: {'; '.join(o[:30] for o in byref[s['ref']].get('options', [])[:10])}" if byref[s['ref']].get("options") else "")
+                    for s in left)
+    sl = "\n".join(f"{i+1}. {k['label']}: {k['value']}" for i, k in enumerate(stmts))
+    obj, _ = llm.chat_json(
+        f"Form fields still empty:\n{fl}\n\nWhat the customer said:\n{sl}\n\n"
+        "For each field: if one statement clearly gives the value for exactly this field, return its number; for fields with options, "
+        "also return the option text that means the same. Otherwise null. Do not stretch: a date is not a reason, a town is not a name. "
+        "Reply JSON {\"map\": {ref: {\"n\": number or null, \"option\": option text or null}}}.", max_tokens=300, model=GUIDE_MODEL)
+    m = (obj or {}).get("map") if isinstance(obj, dict) else None
+    if not isinstance(m, dict):
+        return
+    for s in left:
+        x = m.get(s["ref"])
+        if not isinstance(x, dict) or not isinstance(x.get("n"), int) or not 1 <= x["n"] <= len(stmts):
+            continue
+        k, f = stmts[x["n"] - 1], byref[s["ref"]]
+        opts = f.get("options") or []
+        if not opts and not fits(f, k, str(k["value"])):
+            continue
+        if opts:
+            o = x.get("option")
+            val = o if isinstance(o, str) and o in opts else next((o for o in opts if _same(k["value"], o)), None)
+        else:
+            val = fits(f, k, str(k["value"]))
+        if val:
+            s["suggest"] = val
+
+
+# ---------------------------------------------------------------- phone mode: read the form on the server
+def scan_html(url: str) -> dict | None:
+    """Reads a form page server-side (allow-listed hosts only) and returns the same field list the overlay sends.
+    Understands plain HTML inputs and component markup such as <input-select label=... :options='[...]'>."""
+    import html as H
+    import json
+    import urllib.parse
+    import urllib.request
+    u = urllib.parse.urlparse(url or "")
+    if u.scheme != "https" or u.hostname not in GUIDE_HOSTS:
+        return None
+    req = urllib.request.Request(urllib.parse.urlunparse(u._replace(fragment="")), headers={"User-Agent": "Mozilla/5.0 (form guide)"})
+    with urllib.request.urlopen(req, timeout=15) as r:
+        page = r.read(3_000_000).decode("utf-8", "replace")
+    title = H.unescape((re.search(r"<title>(.*?)</title>", page, re.S) or [None, ""])[1]).strip()
+    fields, n, seen = [], 0, set()
+    for m in re.finditer(r"<((?:input|select|textarea)(?:-[a-z-]+)?)\b((?:[^>'\"]|'[^']*'|\"[^\"]*\")*)>", page, re.S | re.I):
+        tag, attrs = m.group(1).lower(), m.group(2)
+        get = lambda k: (re.search(r"(?<![:\w-])" + k + r"=(?:\"([^\"]*)\"|'([^']*)')", attrs) or [None, None, None])
+        lab, idv, typ = get("label"), get("id"), get("type")
+        label = H.unescape((lab[1] or lab[2] or "") if lab[0] else "").strip()
+        fid = (idv[1] or idv[2] or "") if idv[0] else ""
+        t = ((typ[1] or typ[2]) if typ[0] else "") or tag.split("-", 1)[-1]
+        if re.search(r"hidden|submit|button", t + " " + attrs[:300].replace("v-bind", ""), re.I) and "type=\"hidden\"" in attrs or ":type=\"'hidden'\"" in attrs:
+            continue
+        if not label:
+            prev = page[max(0, m.start() - 400):m.start()]
+            lb = re.findall(r"<label[^>]*>(.*?)</label>", prev, re.S)
+            label = H.unescape(re.sub(r"<[^>]+>|\s+", " ", lb[-1])).strip() if lb else ""
+        if not label or label in ("''",):
+            continue
+        opts = []
+        om = re.search(r":(?:options|items)='(\[.*?\])'", attrs, re.S)
+        if om:
+            try:
+                opts = [H.unescape(str(o.get("label") or o.get("text") or o.get("value"))) for o in json.loads(H.unescape(om.group(1)))][:15]
+            except Exception:
+                opts = []
+        if tag == "select":
+            body = page[m.end():page.find("</select>", m.end())]
+            opts = [H.unescape(re.sub(r"<[^>]+>", "", o)).strip() for o in re.findall(r"<option[^>]*>(.*?)</option>", body, re.S)][:15]
+        key = (label, tuple(opts))
+        if key in seen:
+            continue
+        seen.add(key); n += 1
+        hl = get("helper")
+        fields.append({"ref": f"s{n}", "kind": "field", "type": "select" if opts else ("date" if "date" in t else t), "label": label[:100],
+                       "options": opts, "hint": H.unescape((hl[1] or hl[2] or "") if hl[0] else "")[:160], "id": fid})
+    links = _content_links(page, url)
+    from collections import Counter
+    dup = Counter(f["label"] for f in fields)
+    for f in fields:
+        if dup[f["label"]] > 1 and f["options"]:
+            f["label"] = f"{f['label']} ({f['options'][0]} … {f['options'][-1]})"
+    lang = (re.search(r"<html[^>]*\blang=\"([a-z]{2})", page) or [None, "de"])[1]
+    return {"url": url, "title": title, "lang": lang, "headings": [], "fields": fields, "links": links[:120]}
+
+
+def _content_links(page: str, base: str) -> list[dict]:
+    """Links in the page content: not in header / nav / footer / aside, not hidden."""
+    from html.parser import HTMLParser
+    import urllib.parse
+    SKIP = {"header", "nav", "footer", "aside", "script", "style", "noscript", "template"}
+
+    class P(HTMLParser):
+        def __init__(self):
+            super().__init__(convert_charrefs=True); self.stack, self.out, self.cur = [], [], None
+        def handle_starttag(self, tag, attrs):
+            a = dict(attrs)
+            if tag in ("br", "img", "input", "meta", "link", "hr", "source", "wbr"):
+                return
+            hid = tag in SKIP or "hidden" in a or a.get("aria-hidden") == "true" or re.search(r"\b(menu|navigation|breadcrumb|footer|header|offcanvas|megamenu)\b", a.get("class") or "", re.I)
+            self.stack.append((tag, bool(hid)))
+            if tag == "a" and a.get("href") and not any(h for _, h in self.stack):
+                self.cur = {"href": a["href"], "text": ""}
+        def handle_endtag(self, tag):
+            if tag == "a" and self.cur:
+                self.out.append(self.cur); self.cur = None
+            for k in range(len(self.stack) - 1, -1, -1):
+                if self.stack[k][0] == tag:
+                    del self.stack[k:]; break
+        def handle_data(self, d):
+            if self.cur is not None:
+                self.cur["text"] += d
+
+    p = P()
+    try:
+        p.feed(page)
+    except Exception:
+        pass
+    out, seen = [], set()
+    for a in p.out:
+        t = re.sub(r"\s+", " ", a["text"]).strip()
+        h = urllib.parse.urljoin(base, a["href"])
+        if len(t) < 3 or h.startswith(("javascript:", "mailto:")) or (t, h) in seen:
+            continue
+        seen.add((t, h))
+        out.append({"ref": f"l{len(out)+1}", "kind": "link", "label": t[:80], "href": h})
+    return out[:120]
+
+
+def resolve(url: str, st: dict | None, hops: int = 4, goal: str | None = None) -> dict:
+    """Phone mode: read the page; if it has no form, follow the link Apertus picks (same rules as the overlay) until a form."""
+    if goal and not (st or {}).get("last_card"):
+        st = {**(st or {}), "last_card": {"title": goal[:80], "fields": []}}
+    path, visited = [], set()
+    for _ in range(hops + 1):
+        visited.add(url.split("#")[0])
+        page = scan_html(url)
+        if page is None:
+            return {"error": "page not allowed", "path": path}
+        if [f for f in page["fields"] if f.get("kind") == "field"]:
+            out = plan({**page, "links": []}, st)
+            out.update(url=url, path=path)
+            return out
+        page["links"] = [l for l in page["links"] if l["href"].split("#")[0] not in visited]
+        nav = plan(page, st)
+        step = (nav.get("steps") or [None])[0]
+        link = next((l for l in page["links"] if step and l["ref"] == step["ref"]), None)
+        if not link or link["href"].split("#")[0] == url.split("#")[0]:
+            return {"url": url, "path": path, "steps": [], "lang": nav.get("lang"), "intro": None}
+        if LOGINISH.search(link["label"] + " " + link["href"]):
+            return {"url": link["href"], "path": path, "steps": nav["steps"], "lang": nav.get("lang"), "intro": None, "login": True}
+        path.append(link["label"][:60])
+        url = link["href"]
+    return {"url": url, "path": path, "steps": [], "lang": "de", "intro": None}

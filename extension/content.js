@@ -14,9 +14,10 @@
     chrome.storage.local.get(["api", "session", "enabled"], v => res({ api: cfg.api || v.api || "http://localhost:8077",
       session: cfg.session || v.session || "", enabled: v.enabled }));
   });
-  const post = (api, body) => EXT
-    ? new Promise((res, rej) => chrome.runtime.sendMessage({ type: "guide", api, body }, r => r && r.ok ? res(r.data) : rej(r && r.error)))
-    : fetch(api + "/api/guide", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then(r => r.json());
+  const call = (api, path, body) => EXT
+    ? new Promise((res, rej) => chrome.runtime.sendMessage({ type: "call", api, path, body }, r => r && r.ok ? res(r.data) : rej(r && r.error)))
+    : fetch(api + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then(r => r.json());
+  const post = (api, body) => call(api, "/api/guide", body);
 
   // ---------------------------------------------------------------- reading the page (structure only)
   const visible = e => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e);
@@ -88,10 +89,14 @@
   .cssa-nav{display:flex;align-items:center;gap:8px}
   .cssa-prog{flex:1;height:5px;background:#eef1f7;border-radius:4px;overflow:hidden}.cssa-prog i{display:block;height:100%;background:#00a6d6;transition:width .4s}
   .cssa-meta{font-size:11px;color:#8a96ad;margin-top:8px}
+  .cssa-voice{display:flex;gap:8px;margin:4px 0 10px}.cssa-voice .cssa-btn{flex:1}
+  .cssa-mic.on{background:#d92d20;color:#fff}.cssa-heard{font-size:12px;color:#5b6b8c;font-style:italic;margin:-4px 0 8px}
+  .cssa-ans{background:#eef6fb;border-radius:10px;padding:8px 10px;margin:0 0 10px;font-size:14px}
+  @media (max-width:600px){.cssa-bub{left:0!important;right:0!important;top:auto!important;bottom:0!important;width:auto!important;border-radius:18px 18px 0 0;padding-bottom:18px}}
   </style><div class="cssa-spot" hidden></div><div class="cssa-bub" hidden></div>`;
   document.documentElement.appendChild(root);
   const spot = root.querySelector(".cssa-spot"), bub = root.querySelector(".cssa-bub");
-  let plan = null, i = 0, sig = "", conf = null, speakOn = false, busy = false, done = new Set();
+  let plan = null, i = 0, sig = "", conf = null, speakOn = sessionStorage.getItem("cssaVoice") === "1", busy = false, done = new Set();
   const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
   function place() {
@@ -107,8 +112,69 @@
     else { left = r.right + 18 + bw < innerWidth ? r.right + 18 : Math.max(10, r.left - bw - 18); top = Math.max(10, Math.min(innerHeight - bh - 10, r.top)); }
     Object.assign(bub.style, { left: left + "px", top: top + "px" });
   }
-  function say(t) { if (!speakOn || !window.speechSynthesis) return; speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(t); u.lang = { de: "de-CH", fr: "fr-CH", it: "it-CH", en: "en-GB" }[plan.lang] || "de-CH"; speechSynthesis.speak(u); }
+  // ---------------------------------------------------------------- voice guide
+  // speakHook: the team's own TTS plugs in here later (window.CSSA_TTS = async (text, lang) => audioUrl). Browser voice until then.
+  let speaking = false, rec = null, listening = false, heard = "", answer = "";
+  const LOC = { de: "de-CH", fr: "fr-CH", it: "it-CH", en: "en-GB" };
+  async function say(t) {
+    if (!speakOn || !t) return;
+    stopRec(); speaking = true;
+    const done = () => { speaking = false; if (listening) startRec(); };
+    try {
+      if (window.CSSA_TTS) { const url = await window.CSSA_TTS(t, plan.lang); const a = new Audio(url); a.onended = done; a.onerror = done; await a.play(); return; }
+    } catch (_) {}
+    if (!window.speechSynthesis) return done();
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(t.replace(/[«»]/g, "")); u.lang = LOC[plan.lang] || "de-CH"; u.rate = 1.0;
+    u.onend = done; u.onerror = done; speechSynthesis.speak(u);
+  }
+  const CMD = [
+    ["next", /^(weiter|wiiter|n[aä]chst\w*|ok(ay)?|fertig|erledigt|gemacht|next|done|continue|suivant|continuer|c.?est fait|fait|avanti|fatto|prossimo|ok fatto)\b/i],
+    ["back", /^(zur[uü]ck|zrugg|back|previous|retour|pr[eé]c[eé]dent|indietro)\b/i],
+    ["again", /^(nochmal|nomal|wiederhol\w*|repeat|again|r[eé]p[eé]te\w*|encore|ripeti\w*|di nuovo)\b/i],
+    ["fill", /^(einsetzen|übernehmen|uebernehmen|ja bitte|ja|yes|fill( it)?( in)?|oui|ins[eé]rer|s[iì]|inserisci)\b/i],
+    ["quiet", /^(stopp?|leise|ruhe|still|silence|tais.?toi|basta|silenzio|quiet)\b/i],
+  ];
+  function startRec() {
+    const R = window.SpeechRecognition || window.webkitSpeechRecognition; if (!R || speaking) return;
+    try { rec = new R(); } catch (_) { return; }
+    rec.lang = LOC[plan && plan.lang] || "de-CH"; rec.interimResults = false; rec.maxAlternatives = 1;
+    rec.onresult = e => { const t = (e.results[0][0].transcript || "").trim(); if (t) onHeard(t); };
+    rec.onend = () => { rec = null; if (listening && !speaking) setTimeout(startRec, 250); };
+    rec.onerror = ev => { if (ev.error === "not-allowed") { listening = false; show(); } };
+    try { rec.start(); } catch (_) {}
+  }
+  function stopRec() { if (rec) { const r = rec; rec = null; try { r.onend = null; r.abort(); } catch (_) {} } }
+  async function onHeard(t) {
+    heard = t; const low = t.toLowerCase();
+    const c = (CMD.find(([, rx]) => rx.test(low)) || [])[0];
+    if (c === "next") { act("next"); return; }
+    if (c === "back") { act("back"); return; }
+    if (c === "again") { answer = ""; show(); return; }
+    if (c === "fill" && plan.steps[i] && plan.steps[i].suggest) { act("fill"); return; }
+    if (c === "quiet") { speakOn = false; listening = false; stopRec(); speechSynthesis && speechSynthesis.cancel(); show(); return; }
+    // privacy: a number being read out (customer number, birth date) never leaves the page
+    if (/\d[\d .'-]{4,}\d/.test(t) || /\b\d{1,2}\.\s?\d{1,2}\.\s?\d{2,4}\b/.test(t)) {
+      answer = { de: "Bitte sagen Sie mir keine Nummern oder Ihr Geburtsdatum. Tippen Sie sie selbst ins Feld.",
+                 fr: "Ne me dictez pas de numéros ni votre date de naissance. Tapez-les vous-même.",
+                 en: "Please don't read numbers or your birth date out to me. Type them into the field yourself.",
+                 it: "Non mi detti numeri né la data di nascita. Li inserisca lei nel campo." }[plan.lang] || "";
+      heard = "…"; renderBub(); say(answer); return;
+    }
+    // anything else is a question: ask the assistant (same conversation), answer here, then back to the field
+    answer = "…"; renderBub();
+    try {
+      const r = await call(conf.api, "/api/turn", { text: t, session: conf.session || null, channel: "guide" });
+      if (r && r.session && !conf.session) conf.session = r.session;
+      answer = (r && r.text) || ""; renderBub(); say(answer);
+    } catch (_) { answer = ""; renderBub(); }
+  }
+  function act(a) {
+    answer = ""; heard = "";
+    if (a === "next") { done.add(plan.steps[i].ref); i++; show(); }
+    if (a === "back") { i--; show(); }
+    if (a === "fill") { fill(plan.steps[i]); setTimeout(() => { done.add(plan.steps[i].ref); i++; show(); }, 500); }
+  }
   function show() {
     if (!plan || !plan.steps.length) { spot.hidden = bub.hidden = true; return; }
     i = Math.max(0, Math.min(i, plan.steps.length - 1));
@@ -120,17 +186,30 @@
                 fr: ["Suivant", "Retour", "Insérer", "Proposition de notre échange", "Privé · reste chez vous", "Étape"],
                 en: ["Next", "Back", "Fill in", "From our conversation", "Private · stays with you", "Step"],
                 it: ["Avanti", "Indietro", "Inserisci", "Dalla nostra conversazione", "Privato · resta a lei", "Passo"] }[plan.lang] || [];
+    renderBub();
+    requestAnimationFrame(place); setTimeout(place, 400);
+    if (s.kind === "field" && el.focus && !s.private) try { el.focus({ preventScroll: true }); } catch (_) {}
+    say(s.say + (s.suggest ? " " + ({ de: "Vorschlag", fr: "Proposition", en: "Suggestion", it: "Proposta" }[plan.lang] || "") + ": " + s.suggest : ""));
+  }
+  function renderBub() {
+    const s = plan.steps[i]; if (!s) return;
+    const L = { de: ["Weiter", "Zurück", "Einsetzen", "Vorschlag aus unserem Gespräch", "Privat · bleibt bei Ihnen", "Schritt", "🔊 Mit Stimme führen", "Sagen Sie «weiter», «zurück», «nochmal» – oder stellen Sie eine Frage."],
+                fr: ["Suivant", "Retour", "Insérer", "Proposition de notre échange", "Privé · reste chez vous", "Étape", "🔊 Guidage vocal", "Dites « suivant », « retour », « encore » – ou posez une question."],
+                en: ["Next", "Back", "Fill in", "From our conversation", "Private · stays with you", "Step", "🔊 Guide me by voice", "Say “next”, “back”, “again” – or ask a question."],
+                it: ["Avanti", "Indietro", "Inserisci", "Dalla nostra conversazione", "Privato · resta a lei", "Passo", "🔊 Guida vocale", "Dica «avanti», «indietro», «ripeti» – o faccia una domanda."] }[plan.lang] || [];
+    const mic = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
     bub.innerHTML = `<div class="cssa-top"><span class="cssa-av">A</span><span>CSS Begleiter · Apertus</span>
+      ${mic && speakOn ? `<button class="cssa-x cssa-mic ${listening ? "on" : ""}" data-a="mic" title="Zuhören">🎙</button>` : ""}
       <button class="cssa-x" data-a="speak" title="Vorlesen">${speakOn ? "🔊" : "🔈"}</button><button class="cssa-x" data-a="close">×</button></div>
+      ${!speakOn ? `<div class="cssa-voice"><button class="cssa-btn" data-a="voice">${L[6]}</button></div>` : ""}
+      ${speakOn && listening ? `<div class="cssa-heard">${heard ? "«" + esc(heard) + "»" : esc(L[7])}</div>` : ""}
+      ${answer ? `<div class="cssa-ans">${esc(answer)}</div>` : ""}
       ${i === 0 && plan.intro ? `<div class="cssa-meta" style="margin:0 0 6px">${esc(plan.intro)}</div>` : ""}
       ${s.private ? `<span class="cssa-lock">🔒 ${L[4]}</span>` : ""}
       <div class="cssa-say">${esc(s.say)}</div>
       ${s.suggest ? `<div class="cssa-sug"><span style="font-size:11px;color:#00708f">${L[3]}:</span><b>${esc(s.suggest)}</b><button class="cssa-btn" data-a="fill">${L[2]}</button></div>` : ""}
       <div class="cssa-nav"><button class="cssa-btn g" data-a="back">‹</button><div class="cssa-prog"><i style="width:${Math.round(100 * (i + 1) / plan.steps.length)}%"></i></div>
       <span style="font-size:12px;color:#5b6b8c">${L[5]} ${i + 1}/${plan.steps.length}</span>${s.kind === "button" || s.kind === "link" ? "" : `<button class="cssa-btn" data-a="next">${L[0]} ›</button>`}</div>`;
-    requestAnimationFrame(place); setTimeout(place, 400);
-    if (s.kind === "field" && el.focus && !s.private) try { el.focus({ preventScroll: true }); } catch (_) {}
-    say(s.say + (s.suggest ? " " + s.suggest : ""));
   }
   function fill(s) {   // only non-private values the caller already said in the chat, and only when the customer clicks
     const el = refs.get(s.ref); if (!el || s.private || !s.suggest) return;
@@ -143,10 +222,10 @@
     el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true }));
   }
   bub.addEventListener("click", ev => { const a = ev.target.closest("[data-a]")?.dataset.a; if (!a) return;
-    if (a === "next") { done.add(plan.steps[i].ref); i++; show(); }
-    if (a === "back") { i--; show(); }
-    if (a === "fill") { fill(plan.steps[i]); setTimeout(() => { done.add(plan.steps[i].ref); i++; show(); }, 500); }
-    if (a === "speak") { speakOn = !speakOn; show(); }
+    if (a === "next" || a === "back" || a === "fill") act(a);
+    if (a === "voice") { speakOn = true; listening = true; sessionStorage.setItem("cssaVoice", "1"); show(); }
+    if (a === "mic") { listening = !listening; listening ? startRec() : stopRec(); renderBub(); }
+    if (a === "speak") { speakOn = !speakOn; if (!speakOn) { listening = false; stopRec(); window.speechSynthesis && speechSynthesis.cancel(); } show(); }
     if (a === "close") { stop(); } });
   // advance when the customer finishes the field themselves (we only check "filled or not" for private fields)
   document.addEventListener("change", ev => { if (!plan) return; const s = plan.steps[i]; const el = s && refs.get(s.ref);
@@ -176,14 +255,14 @@
     busy = false; show();
   }
   let mo = null;
-  function stop() { spot.hidden = bub.hidden = true; plan = null; mo && mo.disconnect(); window.__cssaLoaded = false; root.remove(); }
+  function stop() { listening = false; stopRec(); window.speechSynthesis && speechSynthesis.cancel(); spot.hidden = bub.hidden = true; plan = null; mo && mo.disconnect(); window.__cssaLoaded = false; root.remove(); }
   async function start() {
     conf = await getCfg(); if (!conf.api) return;
     await rescan(true);
     let t = null; mo = new MutationObserver(() => { clearTimeout(t); t = setTimeout(() => rescan(false), 700); });
     mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["style", "class", "hidden"] });
   }
-  window.CSSA = { start, stop, rescan, get plan() { return plan; } };
+  window.CSSA = { start, stop, rescan, get plan() { return plan; }, heard: onHeard };
   if (!EXT || H || cfg.session) start();
   else chrome.storage.local.get(["enabled"], v => v.enabled && start());
   if (EXT) chrome.runtime.onMessage.addListener(m => { if (m && m.type === "start") start(); });

@@ -226,3 +226,16 @@ def api_guide_options():
 def guide_js():
     return FileResponse(STATIC.parent.parent.parent / "extension" / "content.js", media_type="application/javascript",
                         headers={"Access-Control-Allow-Origin": "*"})
+
+
+
+@app.get("/api/guide/page")
+def api_guide_page(url: str, session: str = "", goal: str = ""):
+    """Phone mode: the server reads the form (allow-listed hosts) and returns the guided steps for the chat."""
+    try:
+        out = guide.resolve(url, agent.SESSIONS.get(session), goal=goal or None)
+    except Exception as e:
+        raise HTTPException(502, f"could not read the page: {type(e).__name__}")
+    if out.get("error"):
+        raise HTTPException(400, out["error"])
+    return out

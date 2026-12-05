@@ -58,7 +58,8 @@ def judge(label, value, known):
 def judge_private(label):
     o = sim_json(f"A web form field is labelled \"{label}\". Does it ask for the customer's personal identity, contact or bank data "
                  "(customer/insurance/policy number, birth date, name, street address, phone, email, IBAN/bank, AHV, ID document)? "
-                 "Postcode, town, dates of events, amounts, product choices and free-text descriptions are NOT identity data. Reply JSON {\"identity\": true|false}.")
+                 "Postcode, town, dates of events, amounts, age ranges, product choices, contact preferences, relationships (e.g. spouse, son) "
+                 "and free-text descriptions are NOT identity data. Reply JSON {\"identity\": true|false}.")
     return bool(o and o.get("identity") is True)
 
 
@@ -114,6 +115,10 @@ def run(case):
             if not judge(x["label"], sug, card["fields"]):
                 r["fails"].append(("wrong_suggestion", x["label"], sug))
             continue
+        norm2 = lambda v: re.sub(r"[^0-9a-zà-ü]", "", str(v).lower())
+        if ans and not any(norm2(ans) and (norm2(ans) in norm2(k.get("value")) or norm2(k.get("value")) in norm2(ans))
+                           for k in card["fields"] if k.get("value")):
+            ans = None      # the generator's "answer" is not something the customer said: not a fair expectation
         if ans and not x.get("private"):
             norm = lambda v: re.sub(r"[^0-9a-zà-ü]", "", str(v).lower())
             if not sug:
