@@ -98,6 +98,42 @@ def _rms(frame: bytes) -> float:
     return float(np.sqrt((x * x).mean())) if len(x) else 0.0
 
 
+# ---------------------------------------------------------------- customer-service opening: ask the caller's language
+import re as _re
+
+GREETING = ("Grüezi, Sie sind bim Kundedienscht vo Ihrer Krankekasse. Ich bi de digital Assistänt, kei persönlichi Berootig. "
+            "Welli Sprach isch Ihne am liebschte: Züritüütsch, Bärndütsch, Luzärndütsch, Baseldytsch oder Hochdeutsch?")
+PICK = [("bern", r"b[äae]rn|bernd|berner"), ("lu", r"luz[äae]rn|luzern"), ("bs", r"basel|basl|baseldy"),
+        ("hd", r"hoch\s*deutsch|hochdütsch|standard|schriftdeutsch"), ("zh", r"z[üu]ri|z[üu]rich|zürcher"),
+        ("other", r"fran[zç]|french|italien|italiano|english|englisch")]
+CONFIRM = {"zh": "Guet, denn red ich Züritüütsch mit Ihne. Wie chan ich Ihne hälfe?",
+           "bern": "Guet, de reden i Bärndütsch mit Öich. Wie cha n i Öich hälfe?",
+           "lu": "Guet, denn redi Luzärndütsch met Ehne. Wie chan ech Ehne hälfe?",
+           "bs": "Guet, denn redi Baseldytsch mit Ihne. Wie kaa n ich Ihne hälfe?",
+           "hd": "Gut, dann spreche ich Hochdeutsch mit Ihnen. Wie kann ich Ihnen helfen?",
+           "other": ("Am Telefon kann ich im Moment nur Deutsch und Schweizerdeutsch. Auf Französisch, Italienisch "
+                     "oder Englisch hilft Ihnen die App. Ich spreche jetzt Hochdeutsch mit Ihnen. Wie kann ich helfen?")}
+DISCLAIMER = _re.compile(r"^\s*Ich bin ein KI-Assistent und gebe allgemeine Informationen, keine persönliche Beratung\.\s*")
+
+
+def pick_dialect(text: str, bern_detected: bool) -> str | None:
+    t = text.lower()
+    for d, rx in PICK:
+        if _re.search(rx, t):
+            return d
+    return "bern" if bern_detected else None
+
+
+def set_voice(cid: str, d: str) -> str:
+    c = speech_local.call(cid)
+    if d == "bern":
+        c["bern"], c["forced"], c["announce"] = True, True, False
+    else:
+        c["bern"], c["forced"], c["announce"] = False, False, False
+        c["start"] = d if d in ("zh", "lu", "bs") else "hd"
+    return "hd" if d == "other" else d
+
+
 # ---------------------------------------------------------------- the call itself
 async def serve(ws, cid: str) -> None:
     """One phone call on the Vonage websocket."""
@@ -106,13 +142,15 @@ async def serve(ws, cid: str) -> None:
     line["state"] = "live"
     sid = None
     speaking = asyncio.Event()
+    stage = "pick"                           # first answer = the caller's language / dialect
+    voice = {"d": "zh"}
 
     async def say(text: str, dialect: str | None):
         if not text:
             return
         speaking.set()
         try:
-            audio = await speech_local.tts(text, "de", dialect or speech_local.voice_of(speech_local.call(cid)) or "zh")
+            audio = await speech_local.tts(text, "de", dialect or voice["d"])
             if not audio:
                 return
             pcm = _pcm16k(audio)
@@ -128,25 +166,51 @@ async def serve(ws, cid: str) -> None:
             speaking.clear()
 
     async def answer(pcm: bytes):
-        nonlocal sid
+        nonlocal sid, stage
         r = await speech_local.stt(_wav(pcm), cid, None)
         text = (r or {}).get("text", "").strip()
-        if not text or (r or {}).get("junk"):
+        if not text:
             return
         line["turns"] += 1
-        filler = asyncio.create_task(speech_local.phrase("filler", cid, text))
-        out = await asyncio.to_thread(agent.turn, text, sid)
+        if stage == "pick":
+            d = pick_dialect(text, ((r or {}).get("p_bern") or 0) >= 0.9)
+            if d is None and len(text.split()) <= 6:      # unclear: ask once more, shorter
+                await say("Entschuldigung. Lieber Züritüütsch, Bärndütsch, Luzärndütsch, Baseldytsch oder Hochdeutsch?", voice["d"])
+                stage = "pick2"
+                return
+            voice["d"] = set_voice(cid, d or "zh")
+            line["dialect"] = voice["d"]
+            stage = "talk"
+            await say(CONFIRM[d or "zh"], voice["d"])
+            if len(text.split()) <= 8:                      # only the choice was said
+                return
+        elif stage == "pick2":
+            voice["d"] = set_voice(cid, pick_dialect(text, False) or "zh"); line["dialect"] = voice["d"]; stage = "talk"
+            await say(CONFIRM.get(pick_dialect(text, False) or "zh"), voice["d"])
+            return
+        if (r or {}).get("junk"):
+            return
+        work = asyncio.create_task(asyncio.to_thread(agent.turn, text, sid))
+        try:                                                # quick answer: no filler
+            out = await asyncio.wait_for(asyncio.shield(work), 2.5)
+        except asyncio.TimeoutError:
+            try:
+                f = await asyncio.wait_for(speech_local.phrase("filler", cid, text), 3)
+                if not work.done() and f.get("text"):
+                    await say(f["text"], f.get("dialect") or voice["d"])
+            except Exception:  # noqa: BLE001
+                pass
+            out = await work
         sid = out["session"]
-        out = await speech_local.shape(out, cid)
+        spoken_src = dict(out, text=DISCLAIMER.sub("", out["text"]) or out["text"])   # said once in the greeting
+        out = {**out, **{k: v for k, v in (await speech_local.shape(spoken_src, cid)).items() if k in ("spoken", "dialect", "announcement")}}
         _log(sid, "user", agent.redact(text), channel="phone")
         _log(sid, "bot", out["text"], outcome=out["outcome"], sources=out["sources"], handover=out.get("handover"),
              lang=out.get("lang"), intent=out.get("intent"), guardrail=out.get("guardrail"))
-        filler.cancel()
-        await say(out.get("spoken") or out["text"], out.get("dialect"))
+        await say(out.get("spoken") or out["text"], out.get("dialect") or voice["d"])
 
     try:
-        g = await speech_local.phrase("greeting", cid)
-        await say(g.get("text") or "Grüezi, Sie sind mit dem Versicherungs-Assistenten verbunden. Wie chan ich hälfe?", g.get("dialect"))
+        await say(GREETING, "zh")
         buf, voiced, silence, pre, nf = bytearray(), 0.0, 0.0, [], 0.005
         busy: asyncio.Task | None = None
         while True:
