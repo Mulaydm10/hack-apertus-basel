@@ -11,10 +11,18 @@ The submission must comply with the [HackApertus T&C](https://hackapertus.ch/ter
 
 ## Team No Idea: our submission
 
-A voice-input assistant that explains Franchise, Selbstbehalt and the annual cap in answer to spoken
-Swiss German or French questions, with sources, clarifying questions and handover.
+A voice assistant for CSS customers that understands spoken Swiss German (and French, Italian, English),
+answers questions about the basic insurance with sources, calculates costs, guides callers through self-service
+forms without ever taking their identifiers, and hands over to a human with a summary. At runtime it uses only
+Apertus v1.5 and open-weights models; it can answer in Züritüütsch, Bärndütsch, Luzärndütsch or Baseldytsch.
 
-**Current state:** early build. See [STATE.md](STATE.md) for what works and what does not.
+**Live:** https://hack-apertus-basel.vercel.app · phone app [/phone](https://hack-apertus-basel.vercel.app/phone) ·
+presentation [/site](https://hack-apertus-basel.vercel.app/site) · voice call [/call](https://hack-apertus-basel.vercel.app/call) ·
+calls viewer [/calls](https://hack-apertus-basel.vercel.app/calls) · advisor console [/ops](https://hack-apertus-basel.vercel.app/ops) ·
+Chrome extension [/extension.zip](https://hack-apertus-basel.vercel.app/extension.zip).
+Swiss German speech (STT, dialect voices, phone line) runs on the team Mac; the Vercel site reaches it when it is online.
+
+**Current state:** demo-ready. See [STATE.md](STATE.md), [technical_report.md](technical_report.md) and `evals/`.
 
 ### Setup
 Requires [uv](https://docs.astral.sh/uv/).
@@ -26,7 +34,13 @@ uv run python evals/run_eval.py   # reports NOT_RUN until the pipeline exists
 cp .env.example .env              # add your Apertus endpoint and key, then: set -a; source .env; set +a
 ```
 
-TODO(Dhruv): command to launch the voice app.
+Launch (text + browser voice; works without the speech models):
+```sh
+set -a; source .env; set +a
+uv run uvicorn voicebot.server:app --app-dir src --port 8077   # then open http://localhost:8077/phone
+```
+Swiss German speech is optional and local: put the models in `speech/models/` (Flix Whisper large-v3 converted to MLX 8-bit, SwissDial Piper voices; sources and
+licences in `notes/sources.md`, design in `design/decisions/ADR-0003-local-speech.md`); the server switches to them automatically.
 
 ### AI tools and templates used
 - Template: [HackApertus/basel-css](https://github.com/HackApertus/basel-css).
