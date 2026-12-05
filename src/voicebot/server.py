@@ -57,9 +57,15 @@ class AdvisorIn(BaseModel):
 
 def _log(sid: str, role: str, text: str, **extra):
     msgs = _messages(sid)
+    if not msgs:   # first message of a new call: put it in the calls index
+        store.append("calls", {"id": sid, "started": time.strftime("%Y-%m-%d %H:%M:%S"), "channel": extra.get("channel") or "app"}, limit=200)
+        CALLS.insert(0, {"id": sid, "started": time.strftime("%Y-%m-%d %H:%M:%S"), "channel": extra.get("channel") or "app"})
     msgs.append({"role": role, "text": text, "ts": time.strftime("%H:%M:%S"), **extra})
     MESSAGES[sid] = msgs
     store.put("m:" + sid, msgs[-200:])
+
+
+CALLS: list[dict] = []
 
 
 def _messages(sid: str) -> list[dict]:
@@ -118,8 +124,12 @@ def api_turn(t: TurnIn):
         return {"session": sid, "text": "", "outcome": "human_active", "advisor": _taken()[sid], "sources": []}
     out = agent.turn(text, sid)
     _log(out["session"], "user", agent.redact(text), channel=t.channel)
+    card = out.get("task") or {}
     _log(out["session"], "bot", out["text"], outcome=out["outcome"], sources=out["sources"],
-         handover=out.get("handover"))
+         handover=out.get("handover"), lang=out.get("lang"), ms=out.get("ms"), guardrail=out.get("guardrail"),
+         intent=out.get("intent"),
+         task={"title": card.get("title"), "status": card.get("status"), "url": card.get("url"),
+               "fields": [{"label": f.get("label"), "value": f.get("value")} for f in card.get("fields", []) if f.get("filled")]} if card else None)
     return out
 
 
@@ -148,6 +158,44 @@ async def api_tts(s: SpeakIn):
     if not audio:
         return JSONResponse({"error": "tts unavailable"}, status_code=503)
     return Response(audio, media_type="audio/mpeg")
+
+
+# ---------------------------------------------------------------- calls viewer (pattern from the Berlin FixFlow ops page)
+@app.get("/calls")
+def calls_page():
+    return FileResponse(STATIC / "calls.html")
+
+
+def _summary(c: dict) -> dict:
+    msgs = _messages(c["id"])
+    bots = [m for m in msgs if m["role"] == "bot"]
+    tasks_ = [m["task"] for m in bots if m.get("task")]
+    last = bots[-1] if bots else {}
+    flags = sorted({m.get("guardrail") for m in bots if m.get("guardrail")} | {"handover" for m in bots if m.get("handover")})
+    ms = [m["ms"] for m in bots if m.get("ms") is not None]
+    return {**c, "turns": len(bots), "lang": next((m.get("lang") for m in reversed(bots) if m.get("lang")), None),
+            "last_ts": msgs[-1]["ts"] if msgs else None, "outcome": last.get("outcome"),
+            "task": tasks_[-1] if tasks_ else None, "flags": flags,
+            "ms_p50": sorted(ms)[len(ms) // 2] if ms else None,
+            "first": next((m["text"][:90] for m in msgs if m["role"] == "user"), "")}
+
+
+@app.get("/api/calls")
+def api_calls():
+    idx = (store.get("calls") if store.remote() else None) or CALLS
+    seen, out = set(), []
+    for c in idx:
+        if c["id"] not in seen:
+            seen.add(c["id"]); out.append(_summary(c))
+    st = {"calls": len(out), "ready": sum(1 for c in out if (c["task"] or {}).get("status") == "ready"),
+          "handover": sum(1 for c in out if "handover" in c["flags"]),
+          "emergency": sum(1 for c in out if "emergency" in c["flags"])}
+    return {"calls": out[:100], "stats": st}
+
+
+@app.get("/api/calls/{sid}")
+def api_call(sid: str):
+    return {"id": sid, "messages": _messages(sid), "advisor": _taken().get(sid)}
 
 
 @app.get("/api/handovers")

@@ -96,4 +96,7 @@ def redact(text: str) -> str:
     out = text or ""
     for pat, kind in PII:
         out = pat.sub(f"[{kind} entfernt]", out)
+    # any other long number (customer / insured number, phone, account) and birth dates; the CSS hotline stays
+    out = re.sub(r"\b\d(?:[ \x27’-]?\d){5,}\b", lambda m: m[0] if re.sub(r"\D", "", m[0]) == "0844277277" else "[Nummer entfernt]", out)
+    out = re.sub(r"\b\d{1,2}\.\s?\d{1,2}\.\s?(19\d{2}|200\d)\b", "[Datum entfernt]", out)
     return out

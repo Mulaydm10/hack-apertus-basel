@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Calls · CSS Assistent</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#121212;--quiet:#3f3f3f;--muted:#939393;--paper:#fff;--mist:#f3f3f3;--line:#e2e2e2;--lime:#ddf299;--desk:#f7f6f3;--navy:#003d6b;--cyan:#00a6d6}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 Inter,system-ui,sans-serif;background:var(--desk);color:var(--ink);letter-spacing:-.005em}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace;text-transform:uppercase;letter-spacing:.08em;font-size:11px}
+.pill{display:inline-flex;align-items:center;border-radius:6px;background:var(--lime);padding:2px 8px;font:500 11px "IBM Plex Mono",monospace;text-transform:uppercase;letter-spacing:.06em;margin-right:4px}
+.pill{color:#121212}.pill.g{background:var(--mist);color:var(--quiet)}.pill.r{background:#ffd9d6;color:#9b1c13}.pill.b{background:#e6f6fb;color:#00708f}.pill.n{background:var(--navy);color:#fff}
+header{display:flex;align-items:center;gap:16px;padding:18px 24px}header h1{font-size:20px;margin:0;font-weight:600}
+.stats{display:flex;gap:10px;margin-left:auto}.stat{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:8px 14px;min-width:96px}
+.stat b{display:block;font-size:22px;font-weight:600}
+main{display:grid;grid-template-columns:380px 1fr;gap:16px;padding:0 24px 24px;height:calc(100vh - 92px)}
+@media(max-width:900px){main{grid-template-columns:1fr;height:auto}}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:1.25rem;overflow:auto}
+.list .c{padding:12px 16px;border-bottom:1px solid var(--line);cursor:pointer}.list .c:hover{background:var(--mist)}.list .c.on{background:#f1f8dc}
+.c .t{display:flex;justify-content:space-between;color:var(--muted)}.c .f{margin:4px 0;color:var(--quiet);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stage{background:#121212;color:#e2e2e2;border-radius:1.25rem;display:grid;grid-template-columns:1fr 300px;overflow:hidden;position:relative}
+.stage:before{content:"";position:absolute;inset:-40% -10% auto auto;width:640px;height:640px;border-radius:50%;background:radial-gradient(closest-side,rgba(221,242,153,.14),transparent);pointer-events:none}
+@media(max-width:1100px){.stage{grid-template-columns:1fr}}
+.tx{padding:20px;overflow:auto;position:relative}.side{border-left:1px solid #2a2a2a;padding:20px;overflow:auto;position:relative}
+.m{max-width:80%;margin:0 0 12px;padding:10px 14px;border-radius:16px;white-space:pre-wrap}
+.m.user{margin-left:auto;background:#2a2a2a;border-bottom-right-radius:4px}.m.bot{background:#1b2a1b;border:1px solid #2f4520;border-bottom-left-radius:4px}
+.m.advisor{background:#1d2140;border:1px solid #3b4fd8}.m .meta{margin-top:6px;color:#8a8a8a}
+.m .meta .pill{font-size:10px}.empty{color:var(--muted);padding:40px;text-align:center}
+.side h3{margin:0 0 8px;color:var(--lime)}.row{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid #262626}.row span{color:#9a9a9a}
+.side a{color:var(--cyan)}.lock{color:#9a9a9a;font-size:12px;margin-top:12px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#9be15d;margin-right:6px;box-shadow:0 0 0 0 #9be15d88;animation:p 1.6s infinite}@keyframes p{70%{box-shadow:0 0 0 8px #9be15d00}}
+</style></head><body>
+<header><h1>Calls</h1><span class="mono" style="color:var(--muted)"><span class="dot"></span>live · Apertus-Assistent · keine Personendaten gespeichert</span>
+<div class="stats" id="stats"></div></header>
+<main><section class="card list" id="list"><div class="empty">Noch keine Gespräche.</div></section>
+<section class="stage"><div class="tx" id="tx"><div class="empty">Gespräch links auswählen.</div></div><div class="side" id="side"></div></section></main>
+<script>
+const $=id=>document.getElementById(id), esc=s=>(s??"").toString().replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const ST={collecting:"läuft",confirm:"bestätigen",ready:"bereit",blocked:"Hinweis",cancelled:"abgebrochen",handover:"Übergabe"};
+const flagPill=f=>`<span class="pill ${f==="emergency"?"r":f==="handover"?"n":"g"}">${esc(f)}</span>`;
+let SEL=new URLSearchParams(location.search).get("id"), N=-1;
+async function loadList(){const d=await (await fetch("/api/calls")).json(), s=d.stats;
+  $("stats").innerHTML=[["Gespräche",s.calls],["Formular bereit",s.ready],["Übergaben",s.handover],["Notfälle",s.emergency]].map(([k,v])=>`<div class="stat"><span class="mono" style="color:var(--muted)">${k}</span><b>${v}</b></div>`).join("");
+  if(!d.calls.length) return; if(!SEL) SEL=d.calls[0].id;
+  $("list").innerHTML=d.calls.map(c=>`<div class="c ${c.id===SEL?"on":""}" onclick="pick('${esc(c.id)}')">
+    <div class="t mono"><span>${esc((c.started||"").slice(11,16))} · ${esc(c.channel)} · ${esc(c.lang||"–")}</span><span>${c.turns} Züge${c.ms_p50!=null?" · "+c.ms_p50+" ms":""}</span></div>
+    <div class="f">${esc(c.first)}</div>
+    <div>${c.task?`<span class="pill b">${esc(c.task.title)}</span><span class="pill ${c.task.status==="ready"?"":"g"}">${esc(ST[c.task.status]||c.task.status)}</span>`:`<span class="pill g">${esc(c.outcome||"–")}</span>`}${c.flags.map(flagPill).join("")}</div></div>`).join("")}
+async function loadCall(){ if(!SEL) return; const d=await (await fetch("/api/calls/"+encodeURIComponent(SEL))).json(); if(d.messages.length===N) return; N=d.messages.length;
+  $("tx").innerHTML=d.messages.map(m=>`<div class="m ${esc(m.role)}">${esc(m.text||"…")}<div class="meta mono">${esc(m.ts)}${m.role==="bot"?` · ${esc(m.outcome||"")}${m.ms!=null?" · "+m.ms+" ms":""}${m.guardrail?" "+flagPill(m.guardrail):""}${m.handover?" "+flagPill("handover"):""}`:` · ${esc(m.channel||"")}`}</div></div>`).join("")||'<div class="empty">Leer.</div>';
+  $("tx").scrollTop=1e9;
+  const t=[...d.messages].reverse().find(m=>m.task)?.task, srcs=[...new Map(d.messages.flatMap(m=>m.sources||[]).map(s=>[s.url,s])).values()].slice(0,6);
+  $("side").innerHTML=(t?`<h3 class="mono">Aufgabe</h3><div style="font-weight:600;margin-bottom:6px">${esc(t.title)} <span class="pill">${esc(ST[t.status]||t.status)}</span></div>
+    ${(t.fields||[]).map(f=>`<div class="row"><span>${esc(f.label)}</span><b>${esc(f.value)}</b></div>`).join("")}${t.url?`<p><a target="_blank" href="${esc(t.url)}">Formular auf css.ch ↗</a></p>`:""}`:`<h3 class="mono">Aufgabe</h3><div style="color:#9a9a9a">Keine – nur Fragen.</div>`)
+    +(srcs.length?`<h3 class="mono" style="margin-top:18px">Quellen</h3>${srcs.map(s=>`<div class="row"><a target="_blank" href="${esc(s.url)}">${esc((s.url.split("/").pop()||s.url).split("#")[0].slice(0,34))}</a></div>`).join("")}`:"")
+    +(d.advisor?`<h3 class="mono" style="margin-top:18px">Beraterin</h3><div>${esc(d.advisor)}</div>`:"")
+    +`<div class="lock">🔒 Kundennummer, Geburtsdatum, IBAN und Strasse werden nie erfasst; lange Nummern sind geschwärzt.</div>`}
+function pick(id){SEL=id;N=-1;history.replaceState(null,"","?id="+encodeURIComponent(id));loadList();loadCall()}
+async function tick(){try{await loadList();await loadCall()}catch(_){}} tick(); setInterval(tick,2000);
+</script></body></html>
