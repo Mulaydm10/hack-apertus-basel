@@ -65,7 +65,7 @@ BERN_ONE = float(os.environ.get("BERN_ONE", "0.9"))   # one-turn switch threshol
 
 def new_call(start: str = "zh") -> dict:
     cid = uuid.uuid4().hex[:10]
-    CALLS[cid] = {"p": [], "bern": False, "forced": False, "start": start if start in ("hd", "zh") else "zh", "announce": False}
+    CALLS[cid] = {"p": [], "bern": False, "forced": False, "start": start if start in ("hd", "zh", "lu", "bs") else "zh", "announce": False}
     return {"call": cid, "start": CALLS[cid]["start"]}
 
 
@@ -74,7 +74,7 @@ def call(cid: str | None) -> dict:
 
 
 def voice_of(c: dict) -> str | None:
-    return "bern" if c["bern"] else ("zh" if c["start"] == "zh" else None)
+    return "bern" if c["bern"] else (c["start"] if c["start"] in ("zh", "lu", "bs") else None)
 
 
 def force(cid: str, on: bool) -> dict:
@@ -129,7 +129,7 @@ async def stt(wav: bytes, call_id: str | None = None, lang: str | None = None) -
     switched = False
     # switch at once on one clearly Bernese turn (EXP-S014: 0 false "Bern" in 16 non-Bern clips, max p 0.25),
     # or on 2 of the last 3 turns >= threshold; the caller hears Bärndütsch from this answer on
-    if not c["bern"] and (hits >= 2 or (p is not None and not junk and p >= BERN_ONE)):
+    if not c["bern"] and c["start"] in ("zh", "hd") and (hits >= 2 or (p is not None and not junk and p >= BERN_ONE)):
         c["bern"] = switched = c["announce"] = True
     return {"text": det["text"], "lang": det["lang"], "p_bern": None if p is None else round(p, 3),
             "p_mean": round(sum(win) / len(win), 3) if win else 0.0, "turns": len(c["p"]), "hits": hits, "junk": junk,

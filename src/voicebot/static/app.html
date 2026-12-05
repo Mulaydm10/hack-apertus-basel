@@ -115,7 +115,7 @@ body{font-family:MuseoSans,Helvetica,Arial,sans-serif;background:#dcecec;color:v
 .avatar{background:#fff;border-color:var(--navy);color:var(--navy)}
 .ask,.tc a.go,.gc .nav button{background:var(--brand);color:var(--navy)}.gc .nav .g{background:#e3eef0}
 .tc .guidebtn{display:block;width:100%;margin-top:8px;padding:9px;border-radius:10px;font:600 13.5px/1.3 inherit;font-family:inherit;text-align:center;cursor:pointer;background:transparent;color:var(--navy);border:1.5px solid var(--brand);transition:background .15s}.tc .guidebtn:hover{background:#e3eef0}
-.sh-head .bernbtn{margin-left:2px;border:1.5px solid var(--navy);background:#fff;color:var(--navy);border-radius:10px;padding:0 9px;font-family:inherit;font-size:12.5px;font-weight:600;line-height:1;cursor:pointer;white-space:nowrap;height:36px;flex:none}
+.sh-head .bernbtn{margin-left:2px;appearance:auto;border:1.5px solid var(--navy);background:#fff;color:var(--navy);border-radius:10px;padding:0 9px;font-family:inherit;font-size:12.5px;font-weight:600;line-height:1;cursor:pointer;white-space:nowrap;height:36px;flex:none}
 .sh-head .bernbtn[aria-pressed=true]{background:#c8102e;border-color:#c8102e;color:#fff}
 .sh-head>*{min-width:0}.sh-head h2{line-height:1.15;font-size:16px}.sh-head small{font-size:11px}.sh-head .lang{flex:none}
 .sh-head .callbtn{flex:none;width:38px;height:36px;border-radius:10px;border:1.5px solid var(--navy);background:#fff;font-size:17px;line-height:1;padding:0;cursor:pointer}
@@ -204,7 +204,7 @@ body{font-family:MuseoSans,Helvetica,Arial,sans-serif;background:#dcecec;color:v
     <div class="sh-head"><button class="back" onclick="closeAI()" aria-label="Zurück"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg></button><span class="shlogo" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"> <path d="M40 15.5A16 16 0 1 0 40 40.5" fill="none" stroke="#0B3B45" stroke-width="8" stroke-linecap="round"/> <path d="M45 23.5a6 6 0 0 1 0 9M51 18.5a13 13 0 0 1 0 19" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/> <path d="M7 54c4.5-4.6 9-4.6 13.5 0s9 4.6 13.5 0 9-4.6 13.5 0" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/> </svg></span><div><h2>Versicherungs-Assistent</h2><small>KI · allgemeine Infos, keine Beratung</small></div>
       <select class="lang" id="lang" aria-label="Sprache fürs Sprechen"><option value="de">DE/CH</option><option value="fr">FR</option><option value="it">IT</option><option value="en">EN</option></select>
       <button class="callbtn" id="callBtn" onclick="startCall()" title="Anrufen" aria-label="Den Assistenten anrufen">📞</button>
-      <button class="bernbtn" id="bernBtn" onclick="toggleBern()" aria-pressed="false" title="Bärndütsch erzwingen" aria-label="Bärndütsch erzwingen">🐻 BE</button></div>
+      <select class="bernbtn" id="bernBtn" onchange="setDia(this.value)" aria-label="Dialekt der Antworten" title="Dialekt der Antworten"><option value="zh">🗣️ ZH</option><option value="bern">🐻 BE</option><option value="lu">🦁 LU</option><option value="bs">🏛️ BS</option></select></div>
     <div class="msgs" id="msgs" role="log" aria-live="polite"></div>
     <div class="chips" id="chips"></div>
     <div class="state" id="state" aria-live="polite"></div>
@@ -237,10 +237,10 @@ async function send(text){text=(text??$("inp").value).trim(); if(!text||busy) re
   const t=add("bot",""); t.innerHTML='<span class="typing"><i></i><i></i><i></i></span>';
   fetch("/api/precheck",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text,session:SID})}).then(r=>r.json()).then(p=>{if(busy&&p&&p.filler)$("state").textContent=p.filler}).catch(()=>{});
   try{if(LOCAL_VOICE) await ensureVoiceCall();
-    const r=await (await fetch("/api/turn",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text,session:SID,channel:"app",call_id:LOCAL_VOICE?BERN_CALL:undefined,dialect_text:BERN&&!LOCAL_VOICE?"bern":undefined})})).json();
+    const r=await (await fetch("/api/turn",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text,session:SID,channel:"app",call_id:LOCAL_VOICE?BERN_CALL:undefined,dialect_text:!LOCAL_VOICE&&DIA!=="zh"?DIA:undefined})})).json();
     SID=r.session; sessionStorage.setItem("appSid",SID); lastLang=r.lang||lastLang; t.remove();
-    add("bot",r.text||(r.outcome==="human_active"?"Eine Beraterin übernimmt gleich.":"…"),r); renderTask(r.task); if(r.dialect&&r.spoken){const last=[...document.querySelectorAll(".m.bot")].pop(); if(last) last.insertAdjacentHTML("beforeend",`<span class="dia">${r.dialect==="bern"?"🐻 gesprochen auf Bärndütsch":"🗣️ gesprochen auf Züritüütsch"}: «${esc(r.spoken)}»</span>`)}
-    if(LOCAL_VOICE&&(r.lang||"de")==="de") speakLocal(r.spoken||r.text,r.dialect||"zh",r.text); else speak(r.spoken||r.text);
+    add("bot",r.text||(r.outcome==="human_active"?"Eine Beraterin übernimmt gleich.":"…"),r); renderTask(r.task); if(r.dialect&&r.spoken){const last=[...document.querySelectorAll(".m.bot")].pop(); if(last) last.insertAdjacentHTML("beforeend",`<span class="dia">gesprochen auf ${DNAMES[r.dialect]||r.dialect}: «${esc(r.spoken)}»</span>`)}
+    if(LOCAL_VOICE&&(r.lang||"de")==="de") speakLocal(r.spoken||r.text,r.dialect||(DIA==="bern"?"zh":DIA),r.text); else speak(r.spoken||r.text);
   }catch(_){t.textContent="Verbindung fehlgeschlagen, bitte nochmals versuchen."} busy=false; $("state").textContent=""}
 // ---------------------------------------------------------------- phone mode: the assistant walks through the css.ch form in the chat
 let G=null;
@@ -270,10 +270,14 @@ const GCMD=[[1,/^(weiter|wiiter|n[aä]chst\w*|ok(ay)?|fertig|gemacht|next|done|s
 function guideCommand(text){ if(!G) return false; const c=GCMD.find(([,rx])=>rx.test(text.trim())); if(!c) return false;
   add("user",text); if(c[0]===0) renderGuide(true); else if(c[0]===1&&G.i===G.steps.length-1) guideEnd(); else guideStep(c[0]); return true }
 // ---------------------------------------------------------------- Bärndütsch switch (forces the Bern voice; for demos when detection does not fire)
-let BERN=sessionStorage.getItem("bern")==="1", BERN_CALL=sessionStorage.getItem("bernCall"), LOCAL_VOICE=false, player=null;
+let DIA=sessionStorage.getItem("dia")||"zh", BERN=DIA==="bern", BERN_CALL=sessionStorage.getItem("bernCall"), LOCAL_VOICE=false, player=null;
 fetch("/api/status").then(r=>r.json()).then(s=>{LOCAL_VOICE=/local/i.test((s.voice||{}).provider||""); paintBern()}).catch(()=>{});
-function paintBern(){const b=$("bernBtn"); if(!b) return; b.setAttribute("aria-pressed",BERN?"true":"false"); b.textContent=BERN?"🐻 BE ✓":"🐻 BE"}
-async function ensureVoiceCall(){ if(BERN_CALL) return; const c=await (await fetch("/api/call/new?start=zh",{method:"POST"})).json();
+const DNAMES={zh:"Züritüütsch",bern:"Bärndütsch",lu:"Luzärndütsch",bs:"Baseldytsch"};
+function paintBern(){const b=$("bernBtn"); if(!b) return; b.value=DIA; b.setAttribute("aria-pressed",DIA!=="zh"?"true":"false")}
+async function setDia(d){DIA=d; BERN=d==="bern"; sessionStorage.setItem("dia",d); paintBern();
+  if(LOCAL_VOICE){BERN_CALL=null; sessionStorage.removeItem("bernCall"); await ensureVoiceCall()}
+  openAI(); add("bot",{zh:"🗣️ Ab jetzt rede ich Züritüütsch.",bern:"🐻 Ab jetz reden i Bärndütsch.",lu:"🦁 Ab jetzt redi Luzärndütsch.",bs:"🏛️ Ab jetzt redi Baseldytsch."}[d])}
+async function ensureVoiceCall(){ if(BERN_CALL) return; const c=await (await fetch("/api/call/new?start="+(DIA==="bern"?"zh":DIA),{method:"POST"})).json();
   BERN_CALL=c.call; sessionStorage.setItem("bernCall",BERN_CALL); if(BERN) await fetch(`/api/call/${BERN_CALL}/force?on=true`,{method:"POST"})}
 async function toggleBern(){
   BERN=!BERN;
@@ -291,13 +295,13 @@ async function startCall(){
   openAI(); $("callUI").hidden=false; cs("Verbinde…");
   try{cStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:false}})}
   catch(e){cs(window.isSecureContext?"Mikrofon blockiert":"Anrufe brauchen https");return}
-  cOn=true; cBern=BERN; CALLID=(await (await fetch("/api/call/new?start=zh",{method:"POST"})).json()).call;
+  cOn=true; cBern=BERN; CALLID=(await (await fetch("/api/call/new?start="+(DIA==="bern"?"zh":DIA),{method:"POST"})).json()).call;
   if(cBern) await fetch(`/api/call/${CALLID}/force?on=true`,{method:"POST"});
   paintCall(); cT0=Date.now(); cTick=setInterval(()=>{const s=Math.floor((Date.now()-cT0)/1000);$("cuTimer").textContent=String(s/60|0).padStart(2,"0")+":"+String(s%60).padStart(2,"0")},1000);
   capture(); const g=await (await fetch("/api/phrase",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({kind:"greeting",call_id:CALLID})})).json();
   await say(g.text||"Grüezi, wie chan ich hälfe?",g.dialect);
 }
-function paintCall(){$("cuBadge").textContent=cBern?"Bärndütsch":"Züritüütsch";$("cuBadge").classList.toggle("bern",cBern);$("cuBe").classList.toggle("on",cBern)}
+function paintCall(){$("cuBadge").textContent=cBern?"Bärndütsch":(DNAMES[DIA]||"Züritüütsch");$("cuBadge").classList.toggle("bern",cBern);$("cuBe").classList.toggle("on",cBern)}
 async function callForceBern(){cBern=!cBern; if(CALLID) await fetch(`/api/call/${CALLID}/force?on=${cBern}`,{method:"POST"}); paintCall()}
 function endCall(){cOn=false;cSpeak=false;clearInterval(cTick);if(cAudio)cAudio.pause();speechSynthesis.cancel();
   try{cProc&&cProc.disconnect();cCtx&&cCtx.close()}catch(_){} cStream&&cStream.getTracks().forEach(t=>t.stop()); $("callUI").hidden=true}
@@ -335,7 +339,7 @@ function stopSay(){cSpeak=false;if(cAudio)cAudio.pause();speechSynthesis.cancel(
 async function say(text,dialect,filler){if(!cOn||!text) return; let fin; const ended=new Promise(z=>fin=z);
   cSpeak=true; cs(filler?"Suche in den Quellen…":"Spricht…"); if(!filler) $("cuSaid").textContent=text; $("cuWave").classList.add("on");
   const done=()=>{fin(); if(filler) return; cSpeak=false;$("cuWave").classList.remove("on");if(cOn)cs("Ich höre zu…")};
-  try{const r=await fetch("/api/tts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text,lang:"de",dialect:dialect||"zh"})});
+  try{const r=await fetch("/api/tts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text,lang:"de",dialect:dialect||(DIA==="bern"?"zh":DIA)})});
     if(!r.ok) throw 0; const u=URL.createObjectURL(await r.blob()); if(cAudio)cAudio.pause(); cAudio=new Audio(u); cAudio.onended=()=>{URL.revokeObjectURL(u);done()}; await cAudio.play()}
   catch(_){const u=new SpeechSynthesisUtterance(text);u.lang="de-CH";u.onend=done;speechSynthesis.cancel();speechSynthesis.speak(u)}
   return filler?ended:undefined}

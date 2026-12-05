@@ -1,6 +1,6 @@
 <!-- Served copy of speech/demo/call.html (Mac + Vercel), with app-side fixes: pre-roll, barge-in keeps words, 20 s max, Zürich voice fallback. Re-apply them when re-copying. -->
 <!doctype html>
-<html lang="de" translate="no">
+<html lang="de">
 <head><meta name="google" content="notranslate">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Dialekt-Demo · Hochdeutsch → Bärndütsch</title>
@@ -71,7 +71,7 @@ select{font:inherit;padding:6px;border-radius:8px;border:1px solid var(--line)}
       <div class="bar"><i id="diaBar"></i></div><div class="small">Wechsel zu Bärndütsch, wenn 2 der letzten 3 Sätze ≥ 0.7</div>
       <label class="small"><input type="checkbox" id="force" onchange="forceBern(this.checked)"> Demo-Schalter: Bärndütsch erzwingen (für Präsentation, nicht automatisch)</label></div>
     <label class="small">Start-Stimme (vor dem Wechsel)
-      <select id="startV" onchange="setMode(BERN)"><option value="zh" selected>Schweizerdeutsch (Züritüütsch)</option><option value="hd">Hochdeutsch</option></select></label>
+      <select id="startV" onchange="setMode(BERN)"><option value="zh" selected>Schweizerdeutsch (Züritüütsch)</option><option value="lu">Luzärndütsch</option><option value="bs">Baseldytsch</option><option value="hd">Hochdeutsch</option></select></label>
     <label class="small">Sprechtempo: <span id="spV">langsamer (1.15)</span>
       <input type="range" id="speed" min="0.9" max="1.5" step="0.05" value="1.15" style="width:100%" oninput="$('spV').textContent=(this.value>1?'langsamer':this.value<1?'schneller':'normal')+' ('+this.value+')'"></label>
     <select id="lang" style="display:none"><option value="de">de</option></select>
@@ -186,7 +186,7 @@ async function sendText(text,channel){
     if(r.outcome==="human_active"){setState("Eine Beraterin ist im Gespräch");return}
     Object.assign(lastMs,r.ms||{}); add("bot",r.text,r); if(r.follow_up&&r.outcome!=="clarify") add("bot",r.follow_up,{});
     let say=r.spoken||r.text;
-    if(r.dialect){ const d=document.createElement("div");d.className="be";d.innerHTML="<b>🗣 "+(r.dialect==="bern"?"Bärndütsch":"Züritüütsch")+" gesprochen:</b> "+esc(say);$("chat").lastChild.appendChild(d);$("chat").scrollTop=1e9}
+    if(r.dialect){ const d=document.createElement("div");d.className="be";d.innerHTML="<b>🗣 "+(DNAME[r.dialect]||r.dialect)+" gesprochen:</b> "+esc(say);$("chat").lastChild.appendChild(d);$("chat").scrollTop=1e9}
     else if(r.bern_rejected){add("system","Bärndütsch-Text verworfen ("+r.bern_rejected+") → Standard-Antwort")}
     if(mode) await speak(say,r.dialect);
     else setState("Bereit");
@@ -240,14 +240,15 @@ async function utter(pcm,rate){ busy=true; setState("Transkribiere…");
     busy=false; if(text&&!x.junk){PEND={i:TPi,line:(SCRIPTS[TP]||[])[TPi],x,set:TP}; tpGo(1)} await sendText(text,"voice");
   }catch(_){busy=false;setState("Nicht verstanden, bitte nochmals")} }
 function stopSpeaking(){speaking=false;bargeMs=0;if(player)player.pause();speechSynthesis.cancel();$("wave").style.opacity=0}
-function setMode(b){BERN=b;$("modeBadge").textContent=b?"Stimme: Bärndütsch":($("startV").value==="zh"?"Stimme: Züritüütsch":"Stimme: Hochdeutsch");$("modeBadge").classList.toggle("bern",b)}
+const DNAME={bern:"Bärndütsch",zh:"Züritüütsch",lu:"Luzärndütsch",bs:"Baseldytsch",hd:"Hochdeutsch"};
+function setMode(b){BERN=b;$("modeBadge").textContent="Stimme: "+(b?"Bärndütsch":DNAME[$("startV").value]);$("modeBadge").classList.toggle("bern",b)}
 async function forceBern(on){if(!CALL)CALL=(await post("/api/call/new?start="+$("startV").value,{})).call; await fetch(`/api/call/${CALL}/force?on=${on}`,{method:"POST"}); if(on){setMode(true);add("system","Demo-Schalter: Bärndütsch erzwungen")}}
 function timing(ttsMs){ if(!tEnd) return; const tot=Math.round(performance.now()-tEnd), m=lastMs, f=x=>x==null?"–":(x/1000).toFixed(1)+"s";
   const d=document.createElement("div");d.className="tm";d.textContent=`Erkennung ${f(m.stt)} · Agent ${f(m.agent)} · Dialekt-Text ${f(m.bernese)} · Stimme ${f(ttsMs)} · bis Ton: ${(tot/1000).toFixed(1)}s`;
   const last=[...$("chat").querySelectorAll(".m.bot")].pop(); if(last) last.appendChild(d); tEnd=0}
 async function speak(text,dialect,filler){ if(!mode) return; speaking=true; $("wave").style.opacity=1; setState(filler?"Suche in den Quellen…":"Spreche…");
   const done=()=>{speaking=false;$("wave").style.opacity=0;if(mode)setState("Ich höre zu…")};
-  if(voiceOk){try{const r=await fetch("/api/tts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text,lang:lastLang,dialect:dialect||($("startV").value==="zh"?"zh":null),speed:+$("speed").value})});
+  if(voiceOk){try{const r=await fetch("/api/tts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text,lang:lastLang,dialect:dialect||($("startV").value!=="hd"?$("startV").value:null),speed:+$("speed").value})});
     if(!r.ok) throw 0; if(filler&&!fillerOK) return; const ttsMs=+r.headers.get("X-TTS-ms"); const url=URL.createObjectURL(await r.blob()); if(player)player.pause(); player=new Audio(url); player.onended=()=>{URL.revokeObjectURL(url);if(!filler)done()}; await player.play(); if(!filler) timing(ttsMs); return}catch(_){}}
   speakBrowser(text,done) }
 function speakBrowser(text,done){const u=new SpeechSynthesisUtterance(text);u.lang={de:"de-CH",fr:"fr-CH",en:"en-GB",it:"it-CH"}[lastLang]||"de-CH";u.rate=1.03;u.onend=done||null;speechSynthesis.cancel();speechSynthesis.speak(u)}
