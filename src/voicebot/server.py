@@ -22,7 +22,9 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel
 
-from . import store, agent, llm, voice, guide
+from . import store, agent, llm, voice, guide, speech_local
+import asyncio
+import threading
 from .facts import verify
 from .kb import live
 from .kb.search import search, stats, where_to_look
@@ -36,6 +38,8 @@ TAKEN: dict[str, str] = {}               # session -> advisor name, while a huma
 
 @app.on_event("startup")
 def _startup():
+    if speech_local.ENABLED:   # load Whisper / dialect head / Piper now, not on the first caller turn
+        threading.Thread(target=speech_local.warmup, daemon=True).start()
     FACTS_OK.update(verify())
 
 
@@ -43,11 +47,14 @@ class TurnIn(BaseModel):
     text: str
     session: str | None = None
     channel: str = "chat"
+    call_id: str | None = None
 
 
 class SpeakIn(BaseModel):
     text: str
     lang: str = "de"
+    dialect: str | None = None
+    speed: float | None = None
 
 
 class AdvisorIn(BaseModel):
@@ -123,6 +130,8 @@ def api_turn(t: TurnIn):
         _log(sid, "user", agent.redact(text), channel=t.channel)
         return {"session": sid, "text": "", "outcome": "human_active", "advisor": _taken()[sid], "sources": []}
     out = agent.turn(text, sid)
+    if speech_local.ENABLED and t.call_id:   # voice call: the answer in the call's dialect, for the local voice
+        out = asyncio.run(speech_local.shape(out, t.call_id))
     _log(out["session"], "user", agent.redact(text), channel=t.channel)
     card = out.get("task") or {}
     _log(out["session"], "bot", out["text"], outcome=out["outcome"], sources=out["sources"],
@@ -145,7 +154,12 @@ def api_session(sid: str, since: int = 0):
 
 
 @app.post("/api/stt")
-async def api_stt(request: Request, lang: str | None = None):
+async def api_stt(request: Request, lang: str | None = None, call_id: str | None = None):
+    if speech_local.ENABLED:
+        r = await speech_local.stt(await request.body(), call_id, lang)
+        if r is None:
+            return JSONResponse({"error": "stt unavailable"}, status_code=503)
+        return {**r, "provider": speech_local.PROVIDER}
     text = await voice.stt(await request.body(), lang)
     if text is None:
         return JSONResponse({"error": "stt unavailable"}, status_code=503)
@@ -154,6 +168,12 @@ async def api_stt(request: Request, lang: str | None = None):
 
 @app.post("/api/tts")
 async def api_tts(s: SpeakIn):
+    if speech_local.ENABLED:
+        t0 = time.perf_counter()
+        audio = await speech_local.tts(s.text, s.lang, s.dialect, s.speed)
+        if not audio:
+            return JSONResponse({"error": "no voice for this language"}, status_code=503)
+        return Response(audio, media_type="audio/wav", headers={"X-TTS-ms": str(round((time.perf_counter() - t0) * 1000))})
     audio = await voice.tts(s.text, s.lang)
     if not audio:
         return JSONResponse({"error": "tts unavailable"}, status_code=503)
@@ -248,9 +268,42 @@ def api_live(url: str, anchor: str | None = None):
     return live.read_live(url, anchor)
 
 
+# ---------------------------------------------------------------- voice call with local speech (speech/ workstream)
+@app.get("/call")
+def call_page():
+    f = speech_local.SPEECH / "demo" / "call.html"
+    if not f.exists():
+        raise HTTPException(404, "voice call page not available here")
+    return FileResponse(f)
+
+
+@app.post("/api/call/new")
+def call_new(start: str = "zh"):
+    return speech_local.new_call(start)
+
+
+@app.post("/api/call/{cid}/force")
+def call_force(cid: str, on: bool = True):
+    return speech_local.force(cid, on)
+
+
+@app.post("/api/phrase")
+async def call_phrase(request: Request):
+    b = await request.json()
+    if not speech_local.ENABLED:
+        return {"text": "", "dynamic": False, "dialect": None}
+    return await speech_local.phrase(b.get("kind", "filler"), b.get("call_id"), b.get("context", ""))
+
+
+@app.post("/api/testlog")
+async def call_testlog(request: Request):
+    return {"ok": True}   # the demo's teleprompter log: not kept here (no caller data stored)
+
+
 @app.get("/api/status")
 def api_status():
-    return {"model": llm.status(), "voice": {"enabled": voice.enabled(), "provider": voice.PROVIDER},
+    v = {"enabled": True, "provider": speech_local.PROVIDER} if speech_local.ENABLED else {"enabled": voice.enabled(), "provider": voice.PROVIDER}
+    return {"model": llm.status(), "voice": v,
             "kb": stats(), "facts_verified": FACTS_OK}
 
 

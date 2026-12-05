@@ -3,10 +3,12 @@
 If this file and `worklog.md` disagree about what is true **now**, STATE wins; the worklog explains
 how we got here.
 
-**Last updated:** 2026-12-04 14:09 CET, hackathon-setup agent
+**Last updated:** 2026-12-05 09:10 CET, main session (speech integration)
 **Deadline:** see `COMPETITION.md`. **Time remaining at last update: about 24 h.**
 
 ## Done
+- Local speech integrated (ADR-0003): /call on the Mac = Flix STT + Bern switch + Apertus dialect text + Piper voice; official 10: intent 10/10, numbers 10/10
+- Calls viewer /calls; form-guide overlay + phone mode; task agent about 78 % on simulated calls, 0 leaks
 - Scaffold around the official template (ADR-0001)
 - Deterministic calculator for the simplified adult case, with tests
 - Eval case file for the 10 test audios; harness skeleton

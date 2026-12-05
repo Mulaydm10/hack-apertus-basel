@@ -598,6 +598,11 @@ def guardrails_lookup(text: str) -> bool:
     return bool(ACCOUNT_LOOKUP.search(text or ""))
 
 
+THANKS = re.compile(r"^\W*(vielen dank|danke( schön| vielmal| sehr)?|merci( vielmal| beaucoup)?|thanks?( you)?( very much)?|grazie( mille)?|mhm+|hm+|aha|okay|ok|alles klar|super|perfekt|gut|genau|jo|ja gut)\W*(das wars?|tschüss|ade|bye|au revoir|ciao)?\W*$", re.I)
+THANKS_REPLY = {"de": "Gern geschehen. Kann ich sonst noch helfen?", "fr": "Avec plaisir. Puis-je vous aider pour autre chose ?",
+                "en": "You're welcome. Anything else I can help with?", "it": "Prego. Posso aiutarla in altro?"}
+
+
 def turn(text: str, sid: str | None = None) -> dict:
     sid = sid or uuid.uuid4().hex[:10]
     if sid not in SESSIONS:  # another serverless instance may have had the earlier turns
@@ -729,6 +734,8 @@ def turn(text: str, sid: str | None = None) -> dict:
             rep = explain_reply(qtext, r, lang, sid)
         elif intent == "smalltalk":
             rep = Reply(SMALLTALK[lang], "answer", lang)
+        elif THANKS.match(text.strip()):   # "Vielen Dank" / "Mhm" on a call: a short polite reply, not out-of-scope
+            rep = Reply(THANKS_REPLY[lang], "answer", lang)
         elif not r["concepts"] and not re.search(r"versicher|kasse|assuranc|insur|assicur|praemie|prämie|prime|arzt|medecin|doctor|spital|rechnung|facture|bill", text, re.I):
             rep = Reply({"de": "Dabei kann ich leider nicht helfen. Ich beantworte Fragen zur Krankenversicherung, zum Beispiel zu Franchise, Selbstbehalt oder Prämien.",
                          "fr": "Je ne peux pas vous aider sur ce sujet. Je réponds aux questions sur l'assurance maladie (franchise, quote-part, primes).",

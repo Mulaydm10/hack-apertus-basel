@@ -1,0 +1,186 @@
+"""Local open-weights speech for the voicebot (replaces the temporary ElevenLabs provider).
+
+Wraps the speech workstream (speech/src, built and measured separately, see speech/experiments/LOG.md):
+  STT   stt_accent  : Flix Swiss-German Whisper large-v3 (MLX 8-bit), language ID, number normalisation
+  Bern  dialect_id  : Bern detector on the same audio; switch when 2 of the last 3 counted German turns >= 0.7
+  Text  bernese_text: Apertus rewrites the Standard German answer into Züritüütsch / Bärndütsch (numbers locked)
+  TTS   tts_bern    : Piper, local (bern voice LOCKED, EXP-S027; zh; hd = Standard German)
+Call flow as in speech/demo/server.py: start in Züritüütsch, switch to Bärndütsch once per call.
+
+Selected with VOICE_PROVIDER=local (default when the weights are present, i.e. on the Mac). On Vercel the weights
+are absent, nothing here is imported, and voice.py keeps its behaviour. Every function returns None / falls back
+instead of raising. No audio is stored; nothing here logs text either (the call log is server.py's, redacted).
+"""
+from __future__ import annotations
+
+import asyncio
+import io
+import os
+import re
+import sys
+import uuid
+import wave
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+SPEECH = ROOT / "speech"
+MODELS = SPEECH / "models"
+
+_want = (os.environ.get("VOICE_PROVIDER") or "").strip().lower()
+ENABLED = _want == "local" or (_want == "" and (MODELS / "flix-large-v3-sg-mlx-q8").exists())
+PROVIDER = "local open-weights (Flix Whisper + Piper, Apertus dialect text)"
+
+MIN_SEC, MIN_WORDS = 1.5, 3
+BACKCHANNEL = re.compile(r"^\W*(mhm|hm|ja|jo|okay|ok|genau|aha|ich verstehe|danke|merci|vielen dank)\W*$", re.I)
+CALLS: dict[str, dict] = {}
+_mods = None
+
+
+def mods():
+    """Import the speech modules lazily (heavy: MLX, torch, piper)."""
+    global _mods
+    if _mods is None:
+        sys.path.insert(0, str(SPEECH / "src"))
+        import bernese_text, dialect_id, stt_accent, tts_bern  # noqa: E401
+        _mods = (stt_accent, dialect_id, tts_bern, bernese_text)
+    return _mods
+
+
+def warmup() -> None:
+    if not ENABLED:
+        return
+    try:
+        import numpy as np
+        stt_accent, dialect_id, tts_bern, _ = mods()
+        stt_accent.warmup()
+        tts_bern.warmup()
+        dialect_id.embed_audio(np.zeros(16000 * 2, dtype="float32"))
+    except Exception:  # noqa: BLE001
+        pass
+
+
+# ---------------------------------------------------------------- call state
+def new_call(start: str = "zh") -> dict:
+    cid = uuid.uuid4().hex[:10]
+    CALLS[cid] = {"p": [], "bern": False, "forced": False, "start": start if start in ("hd", "zh") else "zh", "announce": False}
+    return {"call": cid, "start": CALLS[cid]["start"]}
+
+
+def call(cid: str | None) -> dict:
+    return CALLS.setdefault(cid or "anon", {"p": [], "bern": False, "forced": False, "start": "zh", "announce": False})
+
+
+def voice_of(c: dict) -> str | None:
+    return "bern" if c["bern"] else ("zh" if c["start"] == "zh" else None)
+
+
+def force(cid: str, on: bool) -> dict:
+    c = call(cid)
+    c["forced"] = on
+    if on and not c["bern"]:
+        c["announce"] = True
+    c["bern"] = on or c["bern"]
+    return c
+
+
+# ---------------------------------------------------------------- STT + Bern score (one request)
+async def _bern(wav: bytes):
+    _, dialect_id, _, _ = mods()
+
+    def run():
+        from stt_whisper_hf import _decode_16k
+        a = _decode_16k(wav)
+        if a is None:
+            return None
+        v = dialect_id.embed_audio(dialect_id.focus(a))
+        return None if v is None else dialect_id.p_bern_vec(v)
+    try:
+        return await asyncio.to_thread(run)
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _seconds(wav: bytes) -> float:
+    try:
+        with wave.open(io.BytesIO(wav)) as w:
+            return w.getnframes() / w.getframerate()
+    except Exception:  # noqa: BLE001
+        return 0.0
+
+
+async def stt(wav: bytes, call_id: str | None = None, lang: str | None = None) -> dict | None:
+    stt_accent, dialect_id, _, _ = mods()
+    if call_id is None:   # plain transcription (app page, no dialect logic)
+        det = await stt_accent.stt_detail(wav, lang)
+        return None if det is None else {"text": det["text"], "lang": det["lang"], "numbers_uncertain": det.get("numbers_uncertain")}
+    det, p_raw = await asyncio.gather(stt_accent.stt_detail(wav, lang), _bern(wav))
+    if det is None:
+        return None
+    c, sec = call(call_id), _seconds(wav)
+    junk = sec < MIN_SEC or len(det["text"].split()) < MIN_WORDS or bool(BACKCHANNEL.match(det["text"]))
+    p = p_raw if (p_raw is not None and det["lang"] == "de") else None
+    if p is not None and not junk:
+        c["p"].append(p)
+    win = c["p"][-3:]
+    hits = sum(x >= dialect_id.BERN_THR for x in win)
+    switched = False
+    if not c["bern"] and hits >= 2:
+        c["bern"] = switched = c["announce"] = True
+    return {"text": det["text"], "lang": det["lang"], "p_bern": None if p is None else round(p, 3),
+            "p_mean": round(sum(win) / len(win), 3) if win else 0.0, "turns": len(c["p"]), "hits": hits, "junk": junk,
+            "bern": c["bern"], "switched_now": switched, "forced": c["forced"],
+            "numbers_uncertain": det.get("numbers_uncertain"), "ms": {"stt": det["ms"]["total"]}}
+
+
+# ---------------------------------------------------------------- answer text for the voice
+def _phone_digits(text: str) -> str:
+    """Phone numbers are read digit by digit, not as amounts."""
+    return re.sub(r"\b0\d{2,3}(?:[ ]?\d{2,3}){2,3}\b", lambda m: " ".join(re.sub(r"\D", "", m[0])), text)
+
+
+async def shape(r: dict, call_id: str | None) -> dict:
+    """Add r['spoken'] / r['dialect']: the agent's Standard German answer in the call's dialect."""
+    spoken = r.get("text", "")
+    if r.get("follow_up") and r.get("outcome") != "clarify":
+        spoken += " " + r["follow_up"]
+    r["spoken"], r["dialect"] = spoken, None
+    if not call_id:
+        r["spoken"] = _phone_digits(spoken)
+        return r
+    _, _, _, bernese_text = mods()
+    c = call(call_id)
+    target = voice_of(c)
+    if target and spoken and (r.get("lang") or "de") == "de":
+        jobs = [bernese_text.to_bernese_detail(spoken, target)]
+        if target == "bern" and c["announce"]:
+            jobs.append(bernese_text.phrase("switch", "bern"))
+        try:
+            res = await asyncio.gather(*jobs)
+        except Exception:  # noqa: BLE001
+            res = [{"text": None, "reason": "error"}]
+        if res[0].get("text"):
+            r["spoken"], r["dialect"] = res[0]["text"], target
+            if len(res) > 1 and res[1].get("text"):
+                r["spoken"] = res[1]["text"] + " " + r["spoken"]
+                r["announcement"] = res[1]["text"]
+                c["announce"] = False
+        else:
+            r["bern_rejected"] = res[0].get("reason")
+    r["spoken"] = _phone_digits(r["spoken"])
+    return r
+
+
+async def phrase(kind: str, call_id: str | None, context: str = "") -> dict:
+    _, _, _, bernese_text = mods()
+    d = voice_of(call(call_id)) or "hd"
+    out = await bernese_text.phrase(kind, d, context)
+    out["dialect"] = None if d == "hd" else d
+    return out
+
+
+async def tts(text: str, lang: str = "de", dialect: str | None = None, speed: float | None = None) -> bytes | None:
+    try:
+        _, _, tts_bern, _ = mods()
+        return await tts_bern.tts(_phone_digits(text), lang or "de", dialect, speed)
+    except Exception:  # noqa: BLE001
+        return None
