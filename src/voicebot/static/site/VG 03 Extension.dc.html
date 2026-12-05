@@ -112,7 +112,7 @@ class Component extends DCLogic {
     const spot=intro?{x:924,y:2,w:266,h:204}:{x:52,y:TOP0+step*GAP-6,w:436,h:72};
     const tip={y:Math.max(14,TOP0+step*GAP-20),n:step+1,total:F.length,label:s.label,say:s.say,private:!!s.priv,hasSug:!!s.sug,sug:s.sug||'',pct:Math.round(100*(step+(intro?0:sub))/F.length)};
     const stepList=F.map((x,i)=>{const on=!intro&&i===step,done=!intro&&i<step;return {n:i+1,label:x.label,kind:x.kind,bg:on?'#b5502b':'#fbf9f4',border:on?'#b5502b':done?'#c3b9a6':'#d9d1c1',c:on?'#f4f0e8':done?'#3a362f':'#5e574d',nc:on?'#f4f0e8':x.priv?'#5b4e8c':'#b5502b'}});
-    return {tabs:[{title:'Franchise ändern'},{title:'Voice Guide · Chat'}],fields,spot,tip,popOp:intro?1:0,popY:intro?0:-10,stepList};
+    return {tabs:[{title:'Franchise ändern'},{title:'Grüezi · Chat'}],fields,spot,tip,popOp:intro?1:0,popY:intro?0:-10,stepList};
   }
 }
 </script>

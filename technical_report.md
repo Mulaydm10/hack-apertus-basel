@@ -1,4 +1,4 @@
-# Technical report: Grüezi, CSS (Team No Idea)
+# Technical report: Grüezi (Team No Idea)
 
 - **Challenge partner:** CSS · **Challenge:** Voicebot for Swiss Health Insurance Customers · **Event:** Hack Apertus Basel, 4–5 December 2026
 - **Team:** Team No Idea: Dhruv (Mulaydm10)

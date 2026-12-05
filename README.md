@@ -9,7 +9,7 @@ things in the same place.
 Submissions must use the v1.5 Apertus model family.
 The submission must comply with the [HackApertus T&C](https://hackapertus.ch/terms-and-conditions) and the [model and challenge requirements](https://hackapertus.notion.site/basel-challenges-model-requirements)
 
-## Team No Idea: our submission
+## Team No Idea: Grüezi
 
 A voice assistant for CSS customers that understands spoken Swiss German (and French, Italian, English),
 answers questions about the basic insurance with sources, calculates costs, guides callers through self-service

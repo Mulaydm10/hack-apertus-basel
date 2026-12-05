@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "CSS Begleiter (Apertus)",
+  "name": "Grüezi (Apertus)",
   "version": "0.1.0",
   "description": "Live form guide: spotlights one field at a time and explains it. Never reads identity fields, never submits.",
   "permissions": ["storage", "activeTab", "scripting"],

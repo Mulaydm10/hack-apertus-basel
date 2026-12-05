@@ -23,9 +23,11 @@ input[type=range]{accent-color:#b5502b}
 <dc-import name="Site Nav" active="7" hint-size="100%,58px"></dc-import>
 <main style="max-width:1280px;margin:0 auto;padding:0 clamp(18px,4vw,40px);">
 <section data-screen-label="06 Criteria" style="padding:72px 0 8px;">
-  <div style="display:flex;align-items:center;gap:12px;font:500 12px/1 'Geist Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#b5502b;"><span>07 · Criteria</span><span style="width:28px;height:1px;background:#b5502b;"></span><span style="color:#857d70;">Voice Guide · 07 / 09</span></div>
+  <div style="display:flex;align-items:center;gap:12px;font:500 12px/1 'Geist Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#b5502b;"><span>07 · Criteria</span><span style="width:28px;height:1px;background:#b5502b;"></span><span style="color:#857d70;">Grüezi · 07 / 09</span></div>
   <h1 style="margin:22px 0 16px;font:400 clamp(40px,5.6vw,72px)/1 'Instrument Serif',Georgia,serif;letter-spacing:-.012em;max-width:980px;text-wrap:balance;">Every judging criterion, checked one by one.</h1>
 </section>
+<section data-submission style="margin:28px 0 0;padding:18px 20px;border:1px solid #d9d1c1;border-radius:18px;background:#fbf8f2;"><div style="font:500 12px/1 'Geist Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#b5502b;margin-bottom:12px;">● Grüezi · Team No Idea · submission</div><div style="display:flex;flex-wrap:wrap;gap:10px;"><a href="https://youtu.be/3BGeTppFWb0" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:999px;font:500 14px/1 'Geist',sans-serif;text-decoration:none;background:#1b1915;color:#f4f0e8;">Demo video (2 min) ↗</a><a href="https://github.com/Mulaydm10/hack-apertus-basel" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:999px;font:500 14px/1 'Geist',sans-serif;text-decoration:none;background:transparent;color:#1b1915;border:1px solid #1b1915;">Code on GitHub ↗</a><a href="https://github.com/Mulaydm10/hack-apertus-basel/blob/main/TeamNoIdea_Report.pdf" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:999px;font:500 14px/1 'Geist',sans-serif;text-decoration:none;background:transparent;color:#1b1915;border:1px solid #1b1915;">Technical report (PDF) ↗</a><a href="/site/TeamNoIdea_PitchDeck.pdf" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:999px;font:500 14px/1 'Geist',sans-serif;text-decoration:none;background:transparent;color:#1b1915;border:1px solid #1b1915;">Pitch deck (PDF) ↗</a><a href="/phone" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:999px;font:500 14px/1 'Geist',sans-serif;text-decoration:none;background:transparent;color:#1b1915;border:1px solid #1b1915;">Phone app ↗</a></div></section>
+
 <dc-import name="Explainer" kind="criteria" hint-size="100%,520px"></dc-import>
 <section data-screen-label="06 Scoreboard" style="padding:40px 0 0;">
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:24px;align-items:end;padding:26px 0;border-top:1px solid #e6dfd1;border-bottom:1px solid #e6dfd1;">
@@ -240,11 +242,11 @@ class Component extends DCLogic {
       ['A6','No medical advice','Medical questions and emergencies are caught by rules and referred onward.','guardrails.py','met']]],
     ['C','Challenge evaluation','challenge_description.md',[
       ['C1','Voice input experience','Push-to-talk in the app and a full phone flow on /call. The transcript is shown live.','app.html · speech/demo/call.html','met'],
-      ['C2','Everyday language and Swiss German','Basel, Bern, Wallis, Innerschweiz and French. WER 0.157, and Bern answers in Bärndütsch.','speech/eval/score.py','met'],
+      ['C2','Everyday language and Swiss German','Basel, Bern, Wallis, Innerschweiz and French. WER 0.157. Answers in Züri-, Bärn-, Luzärn- or Baseldütsch; tested by a native Bernese caller.','speech/eval/score.py','met'],
       ['C3','Accurate, clear, sourced answers','Apertus explains, the calculator computes and fact checks verify numbers before output.','facts.py · calculator.py','met'],
       ['C4','Uncertainty, out of scope, recommendations','Clarify, decline to recommend or hand over. Each outcome is labelled in the console.','router.py · guardrails.py','met'],
       ['C5','Purposeful, transparent Apertus use','The console shows per answer whether Apertus was used, plus its sources and facts.','llm.py · Console page','met'],
-      ['C6','Technical quality, practical use','Tests, eval harness, and a task agent at about 78 % on simulated calls with 0 leaks.','tests/ · evals/','partial'],
+      ['C6','Technical quality, practical use','Tests, eval harness, task agent on simulated calls with 0 leaks, a live phone line, and a real Bernese caller whose fixes went live the same day.','tests/ · evals/ · Overview','met'],
       ['C7','Sovereign deployability, licences','Speech is local, Apertus runs via the Swiss Keera gateway, and licences are listed.','notes/sources.md','met']]],
     ['J','Jury, 0–5 each','CSS deck · How it is evaluated',[
       ['J1','Meaningful use of AI','Apertus routes and explains, the dialect model listens, and code guards.','VISION.md','met'],
@@ -252,7 +254,7 @@ class Component extends DCLogic {
       ['J3','Value, cost, scalability','Runs outside service hours (8–18) and hands over with a filled summary.','pitch deck','partial'],
       ['J4','Sovereign deployability','Local weights on-premise, model on Swiss infrastructure, no cloud speech.','Sovereignty page','met'],
       ['J5','Feasibility','Nothing is sent to CSS systems, the customer always submits, and myCSS is shown as a concept.','FEATURES.md','partial'],
-      ['J6','Pitch and presentation','This site, a 2-minute video and a 10-slide deck.','DEMO.md','partial']]],
+      ['J6','Pitch and presentation','This site, a 2-minute video, a 10-slide deck and a 6-page report (links on this page).','youtu.be/3BGeTppFWb0','met']]],
     ['V','Test-set validation','data_description.md',[
       ['V1','Understanding (speech recognition)','All 10 official recordings transcribed with the right intent and numbers.','score.py','met'],
       ['V2','Answer relevance','Each case gets the expected behaviour: answer, clarify, decline or hand over.','evals/cases.json','met'],
