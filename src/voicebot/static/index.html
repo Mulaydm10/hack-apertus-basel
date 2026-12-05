@@ -2,113 +2,242 @@
 <html lang="de">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E %3Cpath d='M40 15.5A16 16 0 1 0 40 40.5' fill='none' stroke='%230B3B45' stroke-width='8' stroke-linecap='round'/%3E %3Cpath d='M45 23.5a6 6 0 0 1 0 9M51 18.5a13 13 0 0 1 0 19' fill='none' stroke='%2363C7C3' stroke-width='5' stroke-linecap='round'/%3E %3Cpath d='M7 54c4.5-4.6 9-4.6 13.5 0s9 4.6 13.5 0 9-4.6 13.5 0' fill='none' stroke='%2363C7C3' stroke-width='5' stroke-linecap='round'/%3E %3C/svg%3E"><meta name="theme-color" content="#ffffff">
 <title>Versicherungs-Guide · Voice prototype</title>
 <style>
-:root{--ink:#16233a;--mute:#5d6b82;--line:#e3e8ef;--bg:#f6f8fb;--acc:#0a6e5c;--acc2:#e7f4f1;--warn:#9a5b00;--warnbg:#fff4e0;--hum:#3b4fd8;--humbg:#eef0ff}
-*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg)}
-header{background:#fff;border-bottom:1px solid var(--line);padding:14px 22px;display:flex;align-items:center;gap:14px}
-header h1{font-size:18px;margin:0}header .tag{font-size:12px;color:var(--mute)}
-.badge{font-size:12px;padding:3px 9px;border-radius:99px;background:var(--acc2);color:var(--acc);font-weight:600}
-main{max-width:980px;margin:0 auto;padding:18px;display:grid;grid-template-columns:1fr 300px;gap:18px}
-@media(max-width:820px){main{grid-template-columns:1fr}}
-.card{background:#fff;border:1px solid var(--line);border-radius:14px}
-#chat{height:62vh;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
-.m{max-width:85%;padding:10px 14px;border-radius:14px;white-space:pre-wrap}
-.m.user{align-self:flex-end;background:var(--ink);color:#fff;border-bottom-right-radius:4px}
-.m.bot{align-self:flex-start;background:var(--bg);border:1px solid var(--line);border-bottom-left-radius:4px}
-.m.advisor{align-self:flex-start;background:var(--humbg);border:1px solid #c9cff8}
-.m.system{align-self:center;font-size:13px;color:var(--hum);background:none}
-.src{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.src a{font-size:12px;text-decoration:none;color:var(--acc);background:var(--acc2);padding:2px 8px;border-radius:99px}
-.calc{margin-top:8px;font-size:14px;border-collapse:collapse}.calc td{padding:2px 10px 2px 0}.calc tr.t td{font-weight:700;border-top:1px solid var(--line)}
-.ho{margin-top:8px;padding:10px;border-radius:10px;background:var(--humbg);border:1px solid #c9cff8;font-size:14px}
-.oc{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin-bottom:2px}
-form{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
-input[type=text]{flex:1;padding:11px 13px;border:1px solid var(--line);border-radius:10px;font:inherit}
-button{font:inherit;border:0;border-radius:10px;padding:10px 16px;background:var(--ink);color:#fff;cursor:pointer}
-button.sec{background:#fff;color:var(--ink);border:1px solid var(--line)}
-#callBtn{width:100%;padding:16px;font-size:17px;background:var(--acc)}#callBtn.on{background:#b3261e}
-#state{margin:10px 0 4px;font-weight:600}#heard{color:var(--mute);font-size:14px;min-height:22px}
-.side{padding:16px;display:flex;flex-direction:column;gap:12px}
-.q{font-size:13px;text-align:left;background:var(--bg);color:var(--ink);border:1px solid var(--line);padding:8px 10px}
-.small{font-size:12px;color:var(--mute)}
-.wave{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--acc),#8fd3c6,var(--acc));opacity:0;transition:opacity .2s}
-select{font:inherit;padding:6px;border-radius:8px;border:1px solid var(--line)}
+/* Aqua Splash palette (PANTONE 14-4812, Colour of the Year 2027, matched by eye) */
+:root{--ink:#0b3b45;--ink2:#1b5561;--mute:#55696f;--line:#dce7e9;--bg:#f2f7f7;--card:#fff;--acc:#1f7a77;--acc-d:#165e5b;--acc2:#eaf8f7;--aqua:#63c7c3;--aqua100:#cfefec;
+  --warn:#8a5200;--warnbg:#fff4e0;--hum:#3b4fd8;--humbg:#eef0ff;--red:#b3261e;--radius:16px;--shadow:0 1px 2px rgba(20,33,58,.04),0 4px 16px rgba(20,33,58,.05)}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg);display:flex;flex-direction:column;-webkit-font-smoothing:antialiased}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+
+/* header */
+header{background:var(--card);border-bottom:1px solid var(--line);padding:12px 22px;display:flex;align-items:center;gap:14px;flex:none}
+.logo{width:42px;height:42px;flex:none}.logo svg{width:100%;height:100%;display:block}
+header h1{font-size:17px;margin:0;line-height:1.2}
+header .tag{font-size:13px;color:var(--mute)}
+.badge{margin-left:auto;font-size:12px;padding:4px 10px;border-radius:99px;background:var(--acc2);color:var(--acc);font-weight:600;white-space:nowrap;display:flex;align-items:center;gap:6px}
+.badge::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.badge.rule{background:var(--warnbg);color:var(--warn)}
+
+/* layout */
+main{flex:1;min-height:0;width:100%;max-width:1160px;margin:0 auto;padding:18px;display:grid;grid-template-columns:minmax(0,1fr) 320px;grid-template-rows:minmax(0,1fr);gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.chatcard{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+
+/* call bar */
+.callbar{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);background:linear-gradient(#fff,#f7fbfb)}
+.dot{width:10px;height:10px;border-radius:50%;background:#b4c8cc;flex:none;transition:background .2s}
+.callbar[data-s=listen] .dot{background:var(--acc);animation:pulse 1.4s infinite}
+.callbar[data-s=speak] .dot{background:var(--hum);animation:pulse 1s infinite}
+.callbar[data-s=think] .dot{background:#d99a00;animation:pulse .8s infinite}
+.callbar[data-s=err] .dot{background:var(--red)}
+.callbar[data-s=human] .dot{background:var(--hum)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(31,122,119,.45)}70%{box-shadow:0 0 0 9px rgba(31,122,119,0)}100%{box-shadow:0 0 0 0 rgba(31,122,119,0)}}
+.stbox{min-width:0;flex:1}
+#state{font-weight:600;font-size:15px;line-height:1.3}
+#heard{color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#heard:empty{display:none}
+#callBtn{flex:none;border:0;border-radius:99px;padding:10px 18px;background:var(--acc);color:#fff;font-weight:600;display:flex;align-items:center;gap:8px;transition:background .15s}
+#callBtn:hover{background:var(--acc-d)}
+#callBtn.on{background:var(--red)}
+#callBtn svg{width:18px;height:18px}
+.wave{height:3px;background:linear-gradient(90deg,var(--acc),var(--aqua),var(--aqua100),var(--acc));background-size:200% 100%;opacity:0;transition:opacity .2s;animation:slide 1.2s linear infinite;flex:none}
+@keyframes slide{to{background-position:-200% 0}}
+
+/* chat */
+#chat{flex:1;min-height:0;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:14px;scroll-behavior:smooth}
+.m{max-width:min(85%,640px);padding:11px 15px;border-radius:16px;white-space:pre-wrap;overflow-wrap:anywhere;animation:in .18s ease-out}
+@keyframes in{from{opacity:0;transform:translateY(4px)}}
+.m.user{align-self:flex-end;background:var(--ink);color:#fff;border-bottom-right-radius:5px}
+.m.bot{align-self:flex-start;background:var(--bg);border:1px solid var(--line);border-bottom-left-radius:5px}
+.m.advisor{align-self:flex-start;background:var(--humbg);border:1px solid #c9cff8;border-bottom-left-radius:5px}
+.m.system{align-self:center;font-size:13px;color:var(--hum);background:var(--humbg);padding:4px 12px;border-radius:99px}
+.oc{display:inline-block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;padding:2px 8px;border-radius:99px;margin-bottom:6px;background:#e3eef0;color:var(--ink2)}
+.oc.calculate,.oc.answer{background:var(--acc2);color:var(--acc)}
+.oc.handover,.oc.human_active,.oc.advisor{background:var(--humbg);color:var(--hum);border:1px solid #c9cff8}
+.oc.recommendation,.oc.refuse,.oc.clarify{background:var(--warnbg);color:var(--warn)}
+.src{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;white-space:normal}
+.src a{font-size:12px;text-decoration:none;color:var(--acc);background:#fff;border:1px solid var(--aqua100);padding:3px 9px;border-radius:99px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.src a:hover{background:var(--acc2)}
+.src a b{font-weight:700}
+.calc{margin-top:10px;font-size:14px;border-collapse:collapse;width:100%;max-width:420px;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;white-space:normal}
+.calc td{padding:7px 12px;border-bottom:1px solid var(--line)}
+.calc td:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.calc tr.t td{font-weight:700;background:var(--acc2);color:var(--acc-d);border-bottom:1px solid var(--aqua100)}
+.calc tr:last-child td{border-bottom:0;color:var(--mute)}
+.ho{margin-top:10px;padding:11px 13px;border-radius:12px;background:#fff;border:1px solid #c9cff8;font-size:14px;white-space:normal}
+.ho b{color:var(--hum)}
+
+/* typing */
+.typing{display:flex;gap:5px;padding:14px 16px}
+.typing i{width:7px;height:7px;border-radius:50%;background:#8faab0;animation:bounce 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes bounce{0%,60%,100%{transform:none;opacity:.5}30%{transform:translateY(-4px);opacity:1}}
+
+/* welcome */
+.welcome{margin:auto;max-width:520px;text-align:center;padding:10px 4px}
+.welcome .ic{width:56px;height:56px;border-radius:18px;background:var(--acc2);color:var(--acc);display:grid;place-items:center;margin:0 auto 12px}
+.welcome h2{font-size:20px;margin:0 0 6px}
+.welcome p{color:var(--mute);margin:0 0 16px;font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.chip{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:99px;padding:7px 13px;font-size:14px}
+.chip:hover{border-color:var(--acc);color:var(--acc)}
+
+/* composer */
+form{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line);background:#fff}
+input[type=text]{flex:1;min-width:0;padding:12px 15px;border:1px solid var(--line);border-radius:99px;font:inherit;background:var(--bg);transition:border-color .15s,background .15s}
+input[type=text]:focus{outline:none;border-color:var(--acc);background:#fff;box-shadow:0 0 0 3px var(--acc2)}
+.send{border:0;border-radius:99px;padding:0 20px;background:var(--ink);color:#fff;font-weight:600;display:flex;align-items:center;gap:6px}
+.send:hover{background:var(--ink2)}
+.send:disabled{opacity:.45;cursor:default}
+.send svg{width:16px;height:16px}
+
+/* sidebar */
+.side{padding:18px;display:flex;flex-direction:column;gap:16px;overflow:auto;min-height:0}
+.sect h3{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:0 0 8px}
+.q{display:block;width:100%;font-size:14px;line-height:1.4;text-align:left;background:var(--bg);color:var(--ink);border:1px solid transparent;border-radius:10px;padding:9px 11px;margin-bottom:6px;transition:border-color .15s,background .15s}
+.q:hover{background:#fff;border-color:var(--acc)}
+.q .k{display:block;font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em;margin-bottom:1px}
+select{font:inherit;font-size:14px;width:100%;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink)}
+.small{font-size:12.5px;color:var(--mute);line-height:1.5}
+.help{margin-top:6px}
+#status div{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px dashed var(--line)}
+#status div:last-child{border:0}#status b{color:var(--ink);text-align:right}
+.note{background:var(--warnbg);color:#5c3b00;border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.5}
+
+@media(max-width:860px){
+  body{display:block;height:auto}
+  header{padding:10px 14px;gap:10px}header .tag{display:none}
+  .logo{width:34px;height:34px}header h1{font-size:16px;white-space:nowrap}
+  .badge{font-size:11px;padding:3px 8px}
+  .send span{display:none}.send{padding:0 16px}
+  .chip{border-radius:14px}
+  main{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;padding:10px;gap:10px}
+  .chatcard{height:calc(100dvh - 80px)}
+  #chat{padding:14px}
+  .m{max-width:92%}
+  #callBtn span{display:none}#callBtn{padding:11px}
+  .side{overflow:visible}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---- Aqua Splash as the signature colour: dark ink on Aqua Splash reads at 6.1:1 ---- */
+:root{--brand:#63c7c3;--brand-d:#4fb8b4}
+:root{--bg:#eaf8f7}
+header{background:var(--brand);border-bottom:0}header .tag{color:var(--ink)}
+.badge{background:#fff;color:var(--ink)}.badge.rule{background:#fff;color:var(--warn)}
+#callBtn{background:var(--brand);color:var(--ink)}#callBtn:hover{background:var(--brand-d)}#callBtn.on{background:var(--red);color:#fff}
+.send{background:var(--brand);color:var(--ink)}.send:hover{background:var(--brand-d)}
+.m.user{background:var(--brand);color:var(--ink)}
+.callbar{background:var(--acc2)}
+.welcome .ic{background:var(--brand);color:var(--ink)}
+.chip:hover,.q:hover{border-color:var(--brand-d);color:var(--ink);background:var(--acc2)}
 </style>
 </head>
 <body>
 <header>
-  <div><h1>Versicherungs-Guide</h1><div class="tag">Fragen zu Franchise, Selbstbehalt und Grundversicherung — mit Quellen</div></div>
-  <span class="badge" style="margin-left:auto">KI-Assistent</span>
+  <div class="logo" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"> <path d="M40 15.5A16 16 0 1 0 40 40.5" fill="none" stroke="#0B3B45" stroke-width="8" stroke-linecap="round"/> <path d="M45 23.5a6 6 0 0 1 0 9M51 18.5a13 13 0 0 1 0 19" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/> <path d="M7 54c4.5-4.6 9-4.6 13.5 0s9 4.6 13.5 0 9-4.6 13.5 0" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/> </svg></div>
+  <div><h1>Versicherungs-Guide</h1><div class="tag">Fragen zu Franchise, Selbstbehalt und Grundversicherung, mit Quellen</div></div>
+  <span class="badge" id="modelBadge">KI-Assistent</span>
 </header>
 <main>
-  <section class="card">
-    <div id="chat"></div>
-    <form onsubmit="send(event)"><input id="msg" type="text" autocomplete="off" placeholder="Frage eintippen oder anrufen…"><button>Senden</button></form>
+  <section class="card chatcard">
+    <div class="callbar" id="callbar">
+      <span class="dot" aria-hidden="true"></span>
+      <div class="stbox"><div id="state" aria-live="polite">Bereit</div><div id="heard"></div></div>
+      <button id="callBtn" onclick="toggleCall()" aria-label="Anrufen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg><span>Anrufen</span></button>
+    </div>
+    <div class="wave" id="wave"></div>
+    <div id="chat" aria-live="polite">
+      <div class="welcome" id="welcome">
+        <div class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+        <h2>Grüezi! Wie kann ich helfen?</h2>
+        <p>Fragen Sie auf Deutsch, Schweizerdeutsch, Französisch, Italienisch oder Englisch. Tippen Sie oder rufen Sie an. Jede Antwort nennt ihre Quelle.</p>
+        <div class="chips">
+          <button class="chip" onclick="ask(this)">Was ist der Unterschied zwischen Franchise und Selbstbehalt?</button>
+          <button class="chip" onclick="ask(this)">Franchise 300 Franken, Arztrechnung 1000 Franken: was zahle ich?</button>
+          <button class="chip" onclick="ask(this)">Je dois payer 10 % sur toute la facture ou seulement après la franchise ?</button>
+        </div>
+      </div>
+    </div>
+    <form onsubmit="send(event)"><input id="msg" type="text" autocomplete="off" placeholder="Frage eintippen oder anrufen…" aria-label="Frage"><button class="send" id="sendBtn" aria-label="Senden"><span>Senden</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>
   </section>
   <aside class="card side">
-    <button id="callBtn" onclick="toggleCall()">📞 Anrufen</button>
-    <div class="wave" id="wave"></div>
-    <div id="state">Bereit</div><div id="heard"></div>
-    <label class="small">Sprache der Browser-Stimme
-      <select id="lang"><option value="de">Deutsch / Schweizerdeutsch</option><option value="fr">Français</option><option value="en">English</option><option value="it">Italiano</option></select></label>
-    <div class="small"><b>Beispiele</b></div>
-    <button class="q" onclick="ask(this)">Was ist der Unterschied zwischen Franchise und Selbstbehalt?</button>
-    <button class="q" onclick="ask(this)">Franchise 300 Franken, Arztrechnung 1000 Franken: was zahle ich?</button>
-    <button class="q" onclick="ask(this)">Ich war im Dezember beim Arzt und die Rechnung kam im Januar. Welches Jahr zählt?</button>
-    <button class="q" onclick="ask(this)">Welche Franchise würden Sie mir empfehlen?</button>
-    <button class="q" onclick="ask(this)">Können Sie meine letzte Rechnung nachschauen? Meine Versichertennummer ist 000 000 001.</button>
-    <button class="q" onclick="ask(this)">Je dois payer 10 % sur toute la facture ou seulement après la franchise ?</button>
-    <div class="small" id="status"></div>
-    <div class="small">Keine persönliche Beratung, keine medizinische Beratung. Bitte keine Versichertennummer oder Gesundheitsdaten nennen. Antworten stützen sich auf öffentliche Informationen des BAG.</div>
+    <div class="sect"><h3>Sprache am Telefon</h3>
+      <select id="lang" aria-label="Sprache am Telefon"><option value="de">Deutsch / Schweizerdeutsch</option><option value="fr">Français</option><option value="en">English</option><option value="it">Italiano</option></select><div class="small help">Für die Spracherkennung, wenn Sie anrufen.</div></div>
+    <div class="sect"><h3>Beispiele</h3>
+      <button class="q" onclick="ask(this)"><span class="k">Erklären</span>Was ist der Unterschied zwischen Franchise und Selbstbehalt?</button>
+      <button class="q" onclick="ask(this)"><span class="k">Berechnen</span>Franchise 300 Franken, Arztrechnung 1000 Franken: was zahle ich?</button>
+      <button class="q" onclick="ask(this)"><span class="k">Kalenderjahr</span>Ich war im Dezember beim Arzt und die Rechnung kam im Januar. Welches Jahr zählt?</button>
+      <button class="q" onclick="ask(this)"><span class="k">Keine Empfehlung</span>Welche Franchise würden Sie mir empfehlen?</button>
+      <button class="q" onclick="ask(this)"><span class="k">Übergabe an Mensch</span>Können Sie meine letzte Rechnung nachschauen? Meine Versichertennummer ist 000 000 001.</button>
+      <button class="q" onclick="ask(this)"><span class="k">Français</span>Je dois payer 10 % sur toute la facture ou seulement après la franchise ?</button>
+    </div>
+    <div class="sect"><h3>System</h3><div class="small" id="status">Lade…</div></div>
+    <div class="note">Keine persönliche Beratung, keine medizinische Beratung. Bitte keine Versichertennummer oder Gesundheitsdaten nennen. Antworten stützen sich auf öffentliche Informationen des BAG.</div>
   </aside>
 </main>
 <script>
 let SID=sessionStorage.getItem("sid")||null, seen=0, mode=null, stream=null, actx=null, proc=null, player=null;
 let chunks=[], speechMs=0, silenceMs=0, speaking=false, busy=false, bargeMs=0, voiceOk=false, human=null, lastLang="de";
 const $=id=>document.getElementById(id);
-const esc=s=>(s||"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
-const LBL={answer:"Antwort",calculate:"Berechnung",clarify:"Rückfrage",recommendation:"Keine Empfehlung · Entscheidungshilfe",handover:"Übergabe an Mensch",refuse:"Hinweis",human_active:"Mensch im Gespräch"};
+const esc=s=>(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const LBL={answer:"Antwort",calculate:"Berechnung",clarify:"Rückfrage",recommendation:"Keine Empfehlung · Entscheidungshilfe",handover:"Übergabe an Mensch",refuse:"Hinweis",human_active:"Mensch im Gespräch",out_of_scope:"Ausserhalb des Themas"};
+const REASON={personal_data:"Persönliche Daten",human_requested:"Wunsch nach Beratung",recommendation:"Empfehlung gewünscht",medical:"Medizinische Frage",low_confidence:"Unsichere Antwort"};
 function chf(x){return Number(x).toLocaleString("de-CH",{minimumFractionDigits:0,maximumFractionDigits:2})}
+function srcLabel(s){let host="",frag="";try{const u=new URL(s.url);host=u.hostname.replace(/^www\./,"");frag=decodeURIComponent(u.hash.slice(1))}catch(_){}
+  const pub=/admin\.ch$/.test(host)?"BAG":/css\.ch$/.test(host)?"CSS":host||"Quelle";
+  const t=s.kind==="verified_fact"?(frag||"geprüfter Fakt"):(s.title||"").split(" — ")[0];
+  return `${s.kind==="verified_fact"?"✓ ":""}<b>${esc(pub)}</b>${t?" · "+esc(t.length>34?t.slice(0,33)+"…":t):""}`}
 function add(role,text,o={}){
+  const w=$("welcome"); if(w) w.remove();
   const d=document.createElement("div"); d.className="m "+role;
-  let h=(o.outcome&&role==="bot")?`<div class="oc">${LBL[o.outcome]||o.outcome}</div>`:(role==="advisor"?`<div class="oc">${esc(o.name||"Beraterin")} · Mensch</div>`:"");
-  h+=esc(text);
+  let h=(o.outcome&&role==="bot")?`<div class="oc ${esc(o.outcome)}">${LBL[o.outcome]||esc(o.outcome)}</div>\n`:(role==="advisor"?`<div class="oc advisor">${esc(o.name||"Beraterin")} · Mensch</div>\n`:"");
+  h+=esc(role==="bot"?(text||"").replace(/([.:!?)])\s+(?=\d{1,2}\.\s)/g,"$1\n"):text);
   if(o.calc){const c=o.calc;h+=`<table class="calc"><tr><td>Rechnung</td><td>CHF ${chf(c.amount)}</td></tr><tr><td>Franchise-Anteil</td><td>CHF ${chf(c.franchise_part)}</td></tr><tr><td>10 % Selbstbehalt auf CHF ${chf(c.above_franchise)}</td><td>CHF ${chf(c.copay)}</td></tr><tr class="t"><td>Sie zahlen</td><td>CHF ${chf(c.insured_pays)}</td></tr><tr><td>Versicherung zahlt</td><td>CHF ${chf(c.insurer_pays)}</td></tr></table>`}
-  if(o.handover){const x=o.handover;h+=`<div class="ho"><b>Übergabe ${x.id}</b> an: ${esc(x.channel)}<br>Grund: ${esc(x.reason)} · Ihre Beraterin sieht eine Zusammenfassung, ohne persönliche Daten.</div>`}
-  if(o.sources&&o.sources.length){h+='<div class="src">'+o.sources.slice(0,4).map(s=>`<a target="_blank" href="${esc(s.url)}" title="${esc(s.quote||"")}">${s.kind==="verified_fact"?"✓ ":""}${esc((s.url.split("/").pop()||s.url).split("#")[0].slice(0,38))}</a>`).join("")+"</div>"}
+  if(o.handover){const x=o.handover;h+=`<div class="ho"><b>Übergabe ${esc(x.id)}</b> an ${esc(x.channel)}<br>Grund: ${esc(REASON[x.reason]||x.reason)} · Ihre Beraterin sieht eine Zusammenfassung, ohne persönliche Daten.</div>`}
+  if(o.sources&&o.sources.length){h+='<div class="src">'+o.sources.slice(0,4).map(s=>`<a target="_blank" rel="noopener" href="${esc(s.url)}" title="${esc((s.kind==="verified_fact"?"Geprüfter Fakt: ":"")+(s.quote||s.url))}">${srcLabel(s)}</a>`).join("")+"</div>"}
   d.innerHTML=h; $("chat").appendChild(d); $("chat").scrollTop=1e9;
 }
+function typing(on){let t=$("typing"); if(on&&!t){t=document.createElement("div");t.id="typing";t.className="m bot typing";t.innerHTML="<i></i><i></i><i></i>";$("chat").appendChild(t);$("chat").scrollTop=1e9} else if(!on&&t) t.remove()}
 async function post(u,b){const r=await fetch(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)});return r.json()}
 async function sendText(text,channel){
-  busy=true; add("user",text); setState("Denke nach…");
-  try{const pending=post("/api/turn",{text,session:SID,channel:channel||"chat"});
+  busy=true; $("sendBtn").disabled=true; add("user",text); setState("Denke nach…"); typing(true);
+  try{const pending=post("/api/turn",{text,session:SID,channel:channel||"chat"});  // from main: a short filler while the answer loads (calls only)
     if(mode){const pc=await post("/api/precheck",{text,session:SID}); if(pc.filler){lastLang=pc.lang||lastLang; setState("Suche in den Quellen…"); speakBrowser(pc.filler)}}
-    const r=await pending;
+    const r=await pending; typing(false);
     if(!SID){SID=r.session;sessionStorage.setItem("sid",SID)}
     seen+=r.outcome==="human_active"?1:2; lastLang=r.lang||lastLang;
     if(r.outcome==="human_active"){setState("Eine Beraterin ist im Gespräch");return}
     add("bot",r.text,r); if(r.follow_up&&r.outcome!=="clarify") add("bot",r.follow_up,{});
     if(mode) await speak(r.text+(r.follow_up&&r.outcome!=="clarify"?" "+r.follow_up:""));
     else setState("Bereit");
-  }finally{busy=false}
+  }catch(_){typing(false);add("system","Verbindung fehlgeschlagen. Bitte nochmals versuchen.");setState("Fehler")}
+  finally{busy=false;typing(false);$("sendBtn").disabled=false}
 }
-function send(e){e.preventDefault();const v=$("msg").value.trim();if(!v)return;$("msg").value="";sendText(v)}
-function ask(b){sendText(b.textContent)}
+function send(e){e.preventDefault();const v=$("msg").value.trim();if(!v||busy)return;$("msg").value="";sendText(v)}
+function ask(b){if(busy)return;sendText(b.lastChild.textContent.trim())}
 // advisor messages and takeover events (polling, like FixFlow's ops <-> guest bridge)
 setInterval(async()=>{ if(!SID) return; const r=await (await fetch(`/api/session/${SID}?since=${seen}`)).json();
   for(const m of r.messages){ seen++; if(m.role==="advisor"){add("advisor",m.text,m); if(mode) speakBrowser(m.text)} else if(m.role==="system"){add("system",m.text)} }
   human=r.advisor; },1500);
-function setState(t){$("state").textContent=t}
+function setState(t){$("state").textContent=t;
+  $("callbar").dataset.s=/höre/.test(t)?"listen":/Spreche/.test(t)?"speak":/Denke|Transkrib/.test(t)?"think":/blockiert|brauchen|Nicht verstanden|Fehler/.test(t)?"err":/Beraterin/.test(t)?"human":""}
 // ---------------- call: mic VAD -> /api/stt -> /api/turn -> /api/tts (browser speech as fallback)
 async function toggleCall(){ if(mode){endCall();return}
   try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}
   catch(e){setState(window.isSecureContext?"Mikrofon blockiert":"Anrufe brauchen https oder localhost");return}
-  mode="voice"; $("callBtn").textContent="Auflegen"; $("callBtn").classList.add("on");
+  mode="voice"; callLabel("Auflegen"); $("callBtn").classList.add("on");
   const st=await (await fetch("/api/status")).json(); voiceOk=st.voice.enabled;
   startCapture(); await speak("Grüezi, hier ist der KI-Assistent für Fragen zur Grundversicherung. Wie kann ich helfen?");
 }
+function callLabel(t){$("callBtn").querySelector("span").textContent=t;$("callBtn").setAttribute("aria-label",t)}
 function endCall(){mode=null;speaking=false;if(player)player.pause();speechSynthesis.cancel();try{proc&&proc.disconnect();actx&&actx.close()}catch(_){}
-  stream&&stream.getTracks().forEach(t=>t.stop());$("callBtn").textContent="📞 Anrufen";$("callBtn").classList.remove("on");setState("Bereit")}
+  stream&&stream.getTracks().forEach(t=>t.stop());callLabel("Anrufen");$("callBtn").classList.remove("on");$("wave").style.opacity=0;setState("Bereit")}
 function startCapture(){
   actx=new (window.AudioContext||window.webkitAudioContext)(); const src=actx.createMediaStreamSource(stream);
   proc=actx.createScriptProcessor(4096,1,1); src.connect(proc); proc.connect(actx.destination); const frameMs=4096/actx.sampleRate*1000;
@@ -135,7 +264,10 @@ async function speak(text){ if(!mode) return; speaking=true; $("wave").style.opa
     if(!r.ok) throw 0; const url=URL.createObjectURL(await r.blob()); if(player)player.pause(); player=new Audio(url); player.onended=()=>{URL.revokeObjectURL(url);done()}; await player.play(); return}catch(_){}}
   speakBrowser(text,done) }
 function speakBrowser(text,done){const u=new SpeechSynthesisUtterance(text);u.lang={de:"de-CH",fr:"fr-CH",en:"en-GB",it:"it-CH"}[lastLang]||"de-CH";u.rate=1.03;u.onend=done||null;speechSynthesis.cancel();speechSynthesis.speak(u)}
-fetch("/api/status").then(r=>r.json()).then(s=>{$("status").innerHTML=`Modell: <b>${s.model.configured?s.model.model:"kein Schlüssel — regelbasierte Antworten"}</b><br>Sprache: ${s.voice.enabled?s.voice.provider:"Browser"}<br>Wissensbasis: ${s.kb.pages} BAG-Seiten, ${s.kb.chunks} Abschnitte`});
+fetch("/api/status").then(r=>r.json()).then(s=>{
+  $("status").innerHTML=`<div><span>Modell</span><b>${s.model.configured?esc(s.model.model):"regelbasiert (kein Schlüssel)"}</b></div><div><span>Stimme</span><b>${s.voice.enabled?esc(s.voice.provider):"Browser"}</b></div><div><span>Wissensbasis</span><b>${s.kb.pages} Seiten · ${s.kb.chunks} Abschnitte</b></div>`;
+  const b=$("modelBadge"); if(s.model.configured){b.textContent="Apertus · KI-Assistent"} else {b.textContent="Regelbasierter Modus";b.classList.add("rule")}
+}).catch(()=>{$("status").textContent="Status nicht verfügbar"});
 if(SID) fetch(`/api/session/${SID}`).then(r=>r.json()).then(r=>{for(const m of r.messages){seen++; add(m.role==="user"?"user":m.role,m.text,m)}});
 </script>
 </body>
