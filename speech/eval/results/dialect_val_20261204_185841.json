@@ -1,0 +1,363 @@
+{
+ "listening": {
+  "rows": [
+   {
+    "clip": "clip01",
+    "true": "Basel",
+    "pred": "Zürich",
+    "conf": 0.4918035864830017,
+    "correct": false
+   },
+   {
+    "clip": "clip02",
+    "true": "Innerschweiz",
+    "pred": "Zürich",
+    "conf": 0.9804515242576599,
+    "correct": false
+   },
+   {
+    "clip": "clip03",
+    "true": "Basel",
+    "pred": "Basel",
+    "conf": 0.8807794451713562,
+    "correct": true
+   },
+   {
+    "clip": "clip04",
+    "true": "Bern",
+    "pred": "Bern",
+    "conf": 0.9683301448822021,
+    "correct": true
+   },
+   {
+    "clip": "clip05",
+    "true": "Wallis",
+    "pred": "Zürich",
+    "conf": 0.9641960859298706,
+    "correct": false
+   },
+   {
+    "clip": "clip06",
+    "true": "Innerschweiz",
+    "pred": "Zürich",
+    "conf": 0.9502027034759521,
+    "correct": false
+   },
+   {
+    "clip": "clip07",
+    "true": "Ostschweiz",
+    "pred": "Ostschweiz",
+    "conf": 0.9984670281410217,
+    "correct": true
+   },
+   {
+    "clip": "clip08",
+    "true": "Zürich",
+    "pred": "Zürich",
+    "conf": 0.9855875968933105,
+    "correct": true
+   },
+   {
+    "clip": "clip09",
+    "true": "Bern",
+    "pred": "Zürich",
+    "conf": 0.9646412134170532,
+    "correct": false
+   },
+   {
+    "clip": "clip10",
+    "true": "Basel",
+    "pred": "Zürich",
+    "conf": 0.9171711802482605,
+    "correct": false
+   }
+  ],
+  "acc": 0.4,
+  "train_clips": 1652,
+  "layer": 24
+ },
+ "val": {
+  "clip_acc": 0.5159235668789809,
+  "macro_f1": 0.45481894860560185,
+  "per_region_f1": {
+   "Basel": 0.27906976744186046,
+   "Bern": 0.6514285714285715,
+   "Innerschweiz": 0.25,
+   "Ostschweiz": 0.5256410256410257,
+   "Wallis": 0.47619047619047616,
+   "Zürich": 0.546583850931677
+  },
+  "confusion_rows_true_cols_pred": [
+   [
+    6,
+    1,
+    3,
+    3,
+    4,
+    3
+   ],
+   [
+    5,
+    57,
+    7,
+    13,
+    2,
+    11
+   ],
+   [
+    3,
+    13,
+    9,
+    2,
+    0,
+    9
+   ],
+   [
+    3,
+    2,
+    13,
+    41,
+    0,
+    12
+   ],
+   [
+    3,
+    0,
+    1,
+    1,
+    5,
+    0
+   ],
+   [
+    3,
+    7,
+    3,
+    25,
+    0,
+    44
+   ]
+  ],
+  "labels": [
+   "Basel",
+   "Bern",
+   "Innerschweiz",
+   "Ostschweiz",
+   "Wallis",
+   "Zürich"
+  ],
+  "val_counts": {
+   "Basel": {
+    "speakers": 2,
+    "clips": 20
+   },
+   "Bern": {
+    "speakers": 9,
+    "clips": 95
+   },
+   "Innerschweiz": {
+    "speakers": 3,
+    "clips": 36
+   },
+   "Ostschweiz": {
+    "speakers": 7,
+    "clips": 71
+   },
+   "Wallis": {
+    "speakers": 1,
+    "clips": 10
+   },
+   "Zürich": {
+    "speakers": 8,
+    "clips": 82
+   }
+  },
+  "train_speakers": {
+   "Basel": 9,
+   "Bern": 34,
+   "Innerschweiz": 14,
+   "Ostschweiz": 27,
+   "Wallis": 2,
+   "Zürich": 33
+  },
+  "speaker_acc": 0.6551724137931034,
+  "n_val_speakers": 29,
+  "val_speakers": [
+   "1",
+   "10",
+   "102",
+   "104",
+   "113",
+   "116",
+   "121",
+   "133",
+   "136",
+   "137",
+   "139",
+   "14",
+   "145",
+   "160",
+   "168",
+   "17",
+   "18",
+   "27",
+   "37",
+   "41",
+   "50",
+   "52",
+   "56",
+   "64",
+   "66",
+   "78",
+   "82",
+   "87",
+   "99"
+  ],
+  "speaker_level": [
+   {
+    "spk": "1",
+    "true": "Zürich",
+    "pred": "Zürich"
+   },
+   {
+    "spk": "10",
+    "true": "Bern",
+    "pred": "Bern"
+   },
+   {
+    "spk": "102",
+    "true": "Innerschweiz",
+    "pred": "Innerschweiz"
+   },
+   {
+    "spk": "104",
+    "true": "Ostschweiz",
+    "pred": "Zürich"
+   },
+   {
+    "spk": "113",
+    "true": "Zürich",
+    "pred": "Zürich"
+   },
+   {
+    "spk": "116",
+    "true": "Basel",
+    "pred": "Basel"
+   },
+   {
+    "spk": "121",
+    "true": "Bern",
+    "pred": "Bern"
+   },
+   {
+    "spk": "133",
+    "true": "Ostschweiz",
+    "pred": "Innerschweiz"
+   },
+   {
+    "spk": "136",
+    "true": "Zürich",
+    "pred": "Bern"
+   },
+   {
+    "spk": "137",
+    "true": "Innerschweiz",
+    "pred": "Zürich"
+   },
+   {
+    "spk": "139",
+    "true": "Zürich",
+    "pred": "Ostschweiz"
+   },
+   {
+    "spk": "14",
+    "true": "Bern",
+    "pred": "Bern"
+   },
+   {
+    "spk": "145",
+    "true": "Bern",
+    "pred": "Ostschweiz"
+   },
+   {
+    "spk": "160",
+    "true": "Ostschweiz",
+    "pred": "Ostschweiz"
+   },
+   {
+    "spk": "168",
+    "true": "Bern",
+    "pred": "Zürich"
+   },
+   {
+    "spk": "17",
+    "true": "Zürich",
+    "pred": "Ostschweiz"
+   },
+   {
+    "spk": "18",
+    "true": "Zürich",
+    "pred": "Zürich"
+   },
+   {
+    "spk": "27",
+    "true": "Ostschweiz",
+    "pred": "Zürich"
+   },
+   {
+    "spk": "37",
+    "true": "Bern",
+    "pred": "Bern"
+   },
+   {
+    "spk": "41",
+    "true": "Innerschweiz",
+    "pred": "Bern"
+   },
+   {
+    "spk": "50",
+    "true": "Ostschweiz",
+    "pred": "Ostschweiz"
+   },
+   {
+    "spk": "52",
+    "true": "Ostschweiz",
+    "pred": "Ostschweiz"
+   },
+   {
+    "spk": "56",
+    "true": "Zürich",
+    "pred": "Zürich"
+   },
+   {
+    "spk": "64",
+    "true": "Zürich",
+    "pred": "Zürich"
+   },
+   {
+    "spk": "66",
+    "true": "Basel",
+    "pred": "Basel"
+   },
+   {
+    "spk": "78",
+    "true": "Bern",
+    "pred": "Bern"
+   },
+   {
+    "spk": "82",
+    "true": "Bern",
+    "pred": "Bern"
+   },
+   {
+    "spk": "87",
+    "true": "Wallis",
+    "pred": "Wallis"
+   },
+   {
+    "spk": "99",
+    "true": "Bern",
+    "pred": "Bern"
+   }
+  ]
+ }
+}

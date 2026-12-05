@@ -1,0 +1,192 @@
+{
+ "clips": [
+  {
+   "clip_id": "clip01",
+   "file": "audio/clip01.mp3",
+   "source": "asgdts",
+   "original_path": "/Users/mulaydm10/Dhruv/hack-apertus-basel/speech/data_ext/asgdts/Clickworker_Test_Set/clips/9c2235a8-a3a0-4b2b-9b0d-06c40e8aca73.flac",
+   "true_region": "Basel",
+   "speaker_id": "3",
+   "sentence": "Er gehörte zu den bedeutenden Vertretern des Abstrakten Expressionismus.",
+   "set": "A"
+  },
+  {
+   "clip_id": "clip02",
+   "file": "audio/clip02.mp3",
+   "source": "official",
+   "original_path": "/Users/mulaydm10/Dhruv/hack-apertus-basel/data/09_innerschweiz_frage09.wav",
+   "true_region": "Innerschweiz",
+   "speaker_id": "official:09",
+   "sentence": "",
+   "set": "A"
+  },
+  {
+   "clip_id": "clip03",
+   "file": "audio/clip03.mp3",
+   "source": "asgdts",
+   "original_path": "/Users/mulaydm10/Dhruv/hack-apertus-basel/speech/data_ext/asgdts/Clickworker_Test_Set/clips/98b015dd-ec98-4ee2-a1df-d411c7f7bde8.flac",
+   "true_region": "Basel",
+   "speaker_id": "79",
+   "sentence": "Sie kann durchaus annehmbare Qualitäten erzeugen.",
+   "set": "A"
+  },
+  {
+   "clip_id": "clip04",
+   "file": "audio/clip04.mp3",
+   "source": "asgdts",
+   "original_path": "/Users/mulaydm10/Dhruv/hack-apertus-basel/speech/data_ext/asgdts/Clickworker_Test_Set/clips/da3ae83f-8e2a-4f09-b584-681eb54c8bc8.flac",
+   "true_region": "Bern",
+   "speaker_id": "94",
+   "sentence": "Sein Trauerzug folgte dem Tunnel der von ihm initiierten U-Bahn.",
+   "set": "A"
+  },
+  {
+   "clip_id": "clip05",
+   "file": "audio/clip05.mp3",
+   "source": "official",
+   "original_path": "/Users/mulaydm10/Dhruv/hack-apertus-basel/data/07_wallis_frage07.wav",
+   "true_region": "Wallis",
+   "speaker_id": "official:07",
+   "sentence": "",
+   "set": "A"
+  },
+  {
+   "clip_id": "clip06",
+   "file": "audio/clip06.mp3",
+   "source": "asgdts",
+   "original_path": "/Users/mulaydm10/Dhruv/hack-apertus-basel/speech/data_ext/asgdts/Clickworker_Test_Set/clips/1243430e-b3ff-4586-9b11-4295ed19d3d5.flac",
+   "true_region": "Innerschweiz",
+   "speaker_id": "67",
+   "sentence": "Zweitens, wie weit werden die vorgesehenen Reformen gehen?",
+   "set": "A"
+  },
+  {
+   "clip_id": "clip07",
+   "file": "audio/clip07.mp3",
+   "source": "asgdts",
+   "original_path": "/Users/mulaydm10/Dhruv/hack-apertus-basel/speech/data_ext/asgdts/Clickworker_Test_Set/clips/79748529-6d00-4fe4-b502-a756be1a955d.flac",
+   "true_region": "Ostschweiz",
+   "speaker_id": "73",
+   "sentence": "Protagonist Barton George Dawes verschießt es in einem Showdown gegen die Polizei.",
+   "set": "A"
+  },
+  {
+   "clip_id": "clip08",
+   "file": "audio/clip08.mp3",
+   "source": "asgdts",
+   "original_path": "/Users/mulaydm10/Dhruv/hack-apertus-basel/speech/data_ext/asgdts/Clickworker_Test_Set/clips/6060c3a8-c936-44a2-b47b-317860192362.flac",
+   "true_region": "Zürich",
+   "speaker_id": "62",
+   "sentence": "Er war Mitglied in der Bekennenden Kirche.",
+   "set": "A"
+  },
+  {
+   "clip_id": "clip09",
+   "file": "audio/clip09.mp3",
+   "source": "official",
+   "original_path": "/Users/mulaydm10/Dhruv/hack-apertus-basel/data/05_bern_frage05.wav",
+   "true_region": "Bern",
+   "speaker_id": "official:05",
+   "sentence": "",
+   "set": "A"
+  },
+  {
+   "clip_id": "clip10",
+   "file": "audio/clip10.mp3",
+   "source": "official",
+   "original_path": "/Users/mulaydm10/Dhruv/hack-apertus-basel/data/02_basel_frage02.wav",
+   "true_region": "Basel",
+   "speaker_id": "official:02",
+   "sentence": "",
+   "set": "A"
+  },
+  {
+   "clip_id": "off01",
+   "file": "audio/off01.mp3",
+   "source": "organiser",
+   "set": "B",
+   "true_region": "Basel",
+   "original_path": "data/01_basel_frage01.wav"
+  },
+  {
+   "clip_id": "off02",
+   "file": "audio/off02.mp3",
+   "source": "organiser",
+   "set": "B",
+   "true_region": "Basel",
+   "original_path": "data/02_basel_frage02.wav"
+  },
+  {
+   "clip_id": "off03",
+   "file": "audio/off03.mp3",
+   "source": "organiser",
+   "set": "B",
+   "true_region": "Französisch",
+   "original_path": "data/03_french_frage03.wav"
+  },
+  {
+   "clip_id": "off04",
+   "file": "audio/off04.mp3",
+   "source": "organiser",
+   "set": "B",
+   "true_region": "Französisch",
+   "original_path": "data/04_french_frage04.wav"
+  },
+  {
+   "clip_id": "off05",
+   "file": "audio/off05.mp3",
+   "source": "organiser",
+   "set": "B",
+   "true_region": "Bern",
+   "original_path": "data/05_bern_frage05.wav"
+  },
+  {
+   "clip_id": "off06",
+   "file": "audio/off06.mp3",
+   "source": "organiser",
+   "set": "B",
+   "true_region": "Bern",
+   "original_path": "data/06_bern_frage06.wav"
+  },
+  {
+   "clip_id": "off07",
+   "file": "audio/off07.mp3",
+   "source": "organiser",
+   "set": "B",
+   "true_region": "Wallis",
+   "original_path": "data/07_wallis_frage07.wav"
+  },
+  {
+   "clip_id": "off08",
+   "file": "audio/off08.mp3",
+   "source": "organiser",
+   "set": "B",
+   "true_region": "Wallis",
+   "original_path": "data/08_wallis_frage08.wav"
+  },
+  {
+   "clip_id": "off09",
+   "file": "audio/off09.mp3",
+   "source": "organiser",
+   "set": "B",
+   "true_region": "Innerschweiz",
+   "original_path": "data/09_innerschweiz_frage09.wav"
+  },
+  {
+   "clip_id": "off10",
+   "file": "audio/off10.mp3",
+   "source": "organiser",
+   "set": "B",
+   "true_region": "Innerschweiz",
+   "original_path": "data/10_innerschweiz_frage10.wav"
+  }
+ ],
+ "exclude_asgdts_speakers": [
+  "3",
+  "79",
+  "94",
+  "67",
+  "73",
+  "62"
+ ]
+}

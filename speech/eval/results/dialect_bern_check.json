@@ -1,0 +1,122 @@
+[
+ {
+  "set": "official",
+  "file": "01_basel_frage01.wav",
+  "true": "Basel",
+  "p_bern": 0.0
+ },
+ {
+  "set": "official",
+  "file": "02_basel_frage02.wav",
+  "true": "Basel",
+  "p_bern": 0.0
+ },
+ {
+  "set": "official",
+  "file": "03_french_frage03.wav",
+  "true": "Französisch",
+  "p_bern": 0.1
+ },
+ {
+  "set": "official",
+  "file": "04_french_frage04.wav",
+  "true": "Französisch",
+  "p_bern": 0.248
+ },
+ {
+  "set": "official",
+  "file": "05_bern_frage05.wav",
+  "true": "Bern",
+  "p_bern": 0.247
+ },
+ {
+  "set": "official",
+  "file": "06_bern_frage06.wav",
+  "true": "Bern",
+  "p_bern": 0.997
+ },
+ {
+  "set": "official",
+  "file": "07_wallis_frage07.wav",
+  "true": "Wallis",
+  "p_bern": 0.01
+ },
+ {
+  "set": "official",
+  "file": "08_wallis_frage08.wav",
+  "true": "Wallis",
+  "p_bern": 0.028
+ },
+ {
+  "set": "official",
+  "file": "09_innerschweiz_frage09.wav",
+  "true": "Innerschweiz",
+  "p_bern": 0.031
+ },
+ {
+  "set": "official",
+  "file": "10_innerschweiz_frage10.wav",
+  "true": "Innerschweiz",
+  "p_bern": 0.083
+ },
+ {
+  "set": "listening",
+  "file": "clip01",
+  "true": "Basel",
+  "p_bern": 0.007
+ },
+ {
+  "set": "listening",
+  "file": "clip02",
+  "true": "Innerschweiz",
+  "p_bern": 0.037
+ },
+ {
+  "set": "listening",
+  "file": "clip03",
+  "true": "Basel",
+  "p_bern": 0.0
+ },
+ {
+  "set": "listening",
+  "file": "clip04",
+  "true": "Bern",
+  "p_bern": 0.615
+ },
+ {
+  "set": "listening",
+  "file": "clip05",
+  "true": "Wallis",
+  "p_bern": 0.032
+ },
+ {
+  "set": "listening",
+  "file": "clip06",
+  "true": "Innerschweiz",
+  "p_bern": 0.002
+ },
+ {
+  "set": "listening",
+  "file": "clip07",
+  "true": "Ostschweiz",
+  "p_bern": 0.046
+ },
+ {
+  "set": "listening",
+  "file": "clip08",
+  "true": "Zürich",
+  "p_bern": 0.016
+ },
+ {
+  "set": "listening",
+  "file": "clip09",
+  "true": "Bern",
+  "p_bern": 0.371
+ },
+ {
+  "set": "listening",
+  "file": "clip10",
+  "true": "Basel",
+  "p_bern": 0.001
+ }
+]

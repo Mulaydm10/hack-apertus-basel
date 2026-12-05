@@ -96,6 +96,10 @@ def load_stt(spec: str):
     mod_spec = importlib.util.spec_from_file_location(f"stt_under_test_{path.stem}", path)
     mod = importlib.util.module_from_spec(mod_spec)
     mod_spec.loader.exec_module(mod)
+    if hasattr(mod, "warmup"):  # load local weights before timing starts
+        t0 = time.perf_counter()
+        mod.warmup()
+        print(f"== warmup {time.perf_counter() - t0:.1f}s")
     return mod.stt, getattr(mod, "PROVIDER", path.name)
 
 

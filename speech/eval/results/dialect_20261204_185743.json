@@ -1,0 +1,185 @@
+{
+ "layers": {
+  "8": {
+   "acc": 0.2534802784222738,
+   "macro_f1": 0.18085454928588052,
+   "f1": {
+    "Basel": 0.039735099337748346,
+    "Bern": 0.3274244004171011,
+    "Innerschweiz": 0.09090909090909093,
+    "Ostschweiz": 0.25165562913907286,
+    "Wallis": 0.015267175572519083,
+    "Zürich": 0.36013590033975085
+   }
+  },
+  "16": {
+   "acc": 0.32076566125290024,
+   "macro_f1": 0.23666927538258475,
+   "f1": {
+    "Basel": 0.051948051948051945,
+    "Bern": 0.40298507462686567,
+    "Innerschweiz": 0.048672566371681415,
+    "Ostschweiz": 0.4118438761776581,
+    "Wallis": 0.0819672131147541,
+    "Zürich": 0.4225988700564972
+   }
+  },
+  "24": {
+   "acc": 0.4965197215777262,
+   "macro_f1": 0.4027436226309913,
+   "f1": {
+    "Basel": 0.17391304347826084,
+    "Bern": 0.6700819672131147,
+    "Innerschweiz": 0.1409691629955947,
+    "Ostschweiz": 0.5989583333333334,
+    "Wallis": 0.32075471698113206,
+    "Zürich": 0.5117845117845118
+   }
+  },
+  "32": {
+   "acc": 0.330046403712297,
+   "macro_f1": 0.2507578704901155,
+   "f1": {
+    "Basel": 0.08275862068965517,
+    "Bern": 0.5035971223021583,
+    "Innerschweiz": 0.16335540838852095,
+    "Ostschweiz": 0.33751743375174337,
+    "Wallis": 0.08547008547008547,
+    "Zürich": 0.33184855233853006
+   }
+  }
+ },
+ "best_layer": 24,
+ "confusion": [
+  [
+   22,
+   24,
+   16,
+   30,
+   4,
+   35
+  ],
+  [
+   20,
+   327,
+   77,
+   23,
+   4,
+   35
+  ],
+  [
+   15,
+   59,
+   32,
+   26,
+   5,
+   65
+  ],
+  [
+   30,
+   13,
+   39,
+   230,
+   2,
+   67
+  ],
+  [
+   11,
+   23,
+   11,
+   1,
+   17,
+   5
+  ],
+  [
+   24,
+   44,
+   77,
+   77,
+   6,
+   228
+  ]
+ ],
+ "labels": [
+  "Basel",
+  "Bern",
+  "Innerschweiz",
+  "Ostschweiz",
+  "Wallis",
+  "Zürich"
+ ],
+ "clips": {
+  "Zürich": 456,
+  "Bern": 486,
+  "Innerschweiz": 202,
+  "Basel": 131,
+  "Ostschweiz": 381,
+  "Wallis": 68
+ },
+ "speakers": {
+  "Basel": 13,
+  "Bern": 44,
+  "Innerschweiz": 18,
+  "Ostschweiz": 35,
+  "Wallis": 3,
+  "Zürich": 42
+ },
+ "official": [
+  {
+   "case": 1,
+   "true": "Basel",
+   "pred": "Basel",
+   "conf": 0.96,
+   "ok": true
+  },
+  {
+   "case": 2,
+   "true": "Basel",
+   "pred": "Basel",
+   "conf": 0.89,
+   "ok": true
+  },
+  {
+   "case": 5,
+   "true": "Bern",
+   "pred": "Zürich",
+   "conf": 0.51,
+   "ok": false
+  },
+  {
+   "case": 6,
+   "true": "Bern",
+   "pred": "Bern",
+   "conf": 1.0,
+   "ok": true
+  },
+  {
+   "case": 7,
+   "true": "Wallis",
+   "pred": "Innerschweiz",
+   "conf": 0.49,
+   "ok": false
+  },
+  {
+   "case": 8,
+   "true": "Wallis",
+   "pred": "Zürich",
+   "conf": 0.33,
+   "ok": false
+  },
+  {
+   "case": 9,
+   "true": "Innerschweiz",
+   "pred": "Zürich",
+   "conf": 0.58,
+   "ok": false
+  },
+  {
+   "case": 10,
+   "true": "Innerschweiz",
+   "pred": "Zürich",
+   "conf": 0.87,
+   "ok": false
+  }
+ ]
+}

@@ -1,0 +1,142 @@
+{
+ "clip01": {
+  "pred": "Basel",
+  "conf": 0.432,
+  "p_bern": 0.047,
+  "bern": false,
+  "lang": "de"
+ },
+ "clip02": {
+  "pred": "Zürich",
+  "conf": 0.512,
+  "p_bern": 0.018,
+  "bern": false,
+  "lang": "de"
+ },
+ "clip03": {
+  "pred": "Basel",
+  "conf": 0.764,
+  "p_bern": 0.001,
+  "bern": false,
+  "lang": "de"
+ },
+ "clip04": {
+  "pred": "Bern",
+  "conf": 0.696,
+  "p_bern": 0.29,
+  "bern": false,
+  "lang": "de"
+ },
+ "clip05": {
+  "pred": "Zürich",
+  "conf": 0.656,
+  "p_bern": 0.013,
+  "bern": false,
+  "lang": "de"
+ },
+ "clip06": {
+  "pred": "Zürich",
+  "conf": 0.935,
+  "p_bern": 0.011,
+  "bern": false,
+  "lang": "de"
+ },
+ "clip07": {
+  "pred": "Ostschweiz",
+  "conf": 0.995,
+  "p_bern": 0.283,
+  "bern": false,
+  "lang": "de"
+ },
+ "clip08": {
+  "pred": "Zürich",
+  "conf": 0.768,
+  "p_bern": 0.142,
+  "bern": false,
+  "lang": "de"
+ },
+ "clip09": {
+  "pred": "Innerschweiz",
+  "conf": 0.49,
+  "p_bern": 0.869,
+  "bern": true,
+  "lang": "de"
+ },
+ "clip10": {
+  "pred": "Ostschweiz",
+  "conf": 0.552,
+  "p_bern": 0.001,
+  "bern": false,
+  "lang": "de"
+ },
+ "off01": {
+  "pred": "Zürich",
+  "conf": 0.673,
+  "p_bern": 0.0,
+  "bern": false,
+  "lang": "de"
+ },
+ "off02": {
+  "pred": "Basel",
+  "conf": 0.622,
+  "p_bern": 0.0,
+  "bern": false,
+  "lang": "de"
+ },
+ "off03": {
+  "pred": "Basel",
+  "conf": 0.797,
+  "p_bern": 0.0,
+  "bern": false,
+  "lang": "fr"
+ },
+ "off04": {
+  "pred": "Basel",
+  "conf": 0.851,
+  "p_bern": 0.0,
+  "bern": false,
+  "lang": "fr"
+ },
+ "off05": {
+  "pred": "Innerschweiz",
+  "conf": 0.34,
+  "p_bern": 0.833,
+  "bern": true,
+  "lang": "de"
+ },
+ "off06": {
+  "pred": "Bern",
+  "conf": 0.988,
+  "p_bern": 0.999,
+  "bern": true,
+  "lang": "de"
+ },
+ "off07": {
+  "pred": "Zürich",
+  "conf": 0.798,
+  "p_bern": 0.04,
+  "bern": false,
+  "lang": "de"
+ },
+ "off08": {
+  "pred": "Zürich",
+  "conf": 0.548,
+  "p_bern": 0.056,
+  "bern": false,
+  "lang": "de"
+ },
+ "off09": {
+  "pred": "Zürich",
+  "conf": 0.635,
+  "p_bern": 0.095,
+  "bern": false,
+  "lang": "de"
+ },
+ "off10": {
+  "pred": "Zürich",
+  "conf": 0.942,
+  "p_bern": 0.263,
+  "bern": false,
+  "lang": "de"
+ }
+}

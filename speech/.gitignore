@@ -5,3 +5,7 @@ eval/augmented/
 *.pt
 *.bin
 *.safetensors
+models/
+data_ext/
+demo/logs/
+demo/samples/*.wav

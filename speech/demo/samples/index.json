@@ -1,0 +1,173 @@
+[
+ {
+  "file": "01_bern_115.wav",
+  "group": "Alltag",
+  "voice": "bern",
+  "speed": 1.15,
+  "text": "Grüessech mitenand, wie geit's Öich hütt?",
+  "spoken": "Grüessech mitenand, wie geit's Öich hütt?",
+  "p_bern": 0.996
+ },
+ {
+  "file": "02_bern_10.wav",
+  "group": "Alltag",
+  "voice": "bern",
+  "speed": 1.0,
+  "text": "Mir hei gäng öppe viu z tüe, aber hütt isch es mau ruhig gsi.",
+  "spoken": "Mir hei gäng öppe viu z tüe, aber hütt isch es mau ruhig gsi.",
+  "p_bern": 1.0
+ },
+ {
+  "file": "02_bern_115.wav",
+  "group": "Alltag",
+  "voice": "bern",
+  "speed": 1.15,
+  "text": "Mir hei gäng öppe viu z tüe, aber hütt isch es mau ruhig gsi.",
+  "spoken": "Mir hei gäng öppe viu z tüe, aber hütt isch es mau ruhig gsi.",
+  "p_bern": 1.0
+ },
+ {
+  "file": "02_bern_13.wav",
+  "group": "Alltag",
+  "voice": "bern",
+  "speed": 1.3,
+  "text": "Mir hei gäng öppe viu z tüe, aber hütt isch es mau ruhig gsi.",
+  "spoken": "Mir hei gäng öppe viu z tüe, aber hütt isch es mau ruhig gsi.",
+  "p_bern": 0.996
+ },
+ {
+  "file": "03_bern_115.wav",
+  "group": "Alltag",
+  "voice": "bern",
+  "speed": 1.15,
+  "text": "Dr Gieu u ds Modi si mit em Velo uf Thun abe gfahre.",
+  "spoken": "Dr Gieu u ds Modi si mit em Velo uf Thun abe gfahre.",
+  "p_bern": 0.983
+ },
+ {
+  "file": "04_bern_115.wav",
+  "group": "Alltag",
+  "voice": "bern",
+  "speed": 1.15,
+  "text": "I ha d Miuch im Chäuer vergässe, äuä isch si jitz schlächt.",
+  "spoken": "I ha d Miuch im Chäuer vergässe, äuä isch si jitz schlächt.",
+  "p_bern": 1.0
+ },
+ {
+  "file": "05_bern_115.wav",
+  "group": "Alltag",
+  "voice": "bern",
+  "speed": 1.15,
+  "text": "Am Samschtig gö mir uf e Märit go Chäs u Brot poschte.",
+  "spoken": "Am Samschtig gö mir uf e Märit go Chäs u Brot poschte.",
+  "p_bern": 0.996
+ },
+ {
+  "file": "06_bern_115.wav",
+  "group": "Alltag",
+  "voice": "bern",
+  "speed": 1.15,
+  "text": "Mir si am Sunntig uf e Gurte ufe gloffe, es isch wunderbar gsi.",
+  "spoken": "Mir si am Sunntig uf e Gurte ufe gloffe, es isch wunderbar gsi.",
+  "p_bern": 1.0
+ },
+ {
+  "file": "07_bern_115.wav",
+  "group": "Versicherung",
+  "voice": "bern",
+  "speed": 1.15,
+  "text": "Momänt, i luege schnäu nache.",
+  "spoken": "Momänt, i luege schnäu nache.",
+  "p_bern": 1.0
+ },
+ {
+  "file": "08_bern_10.wav",
+  "group": "Versicherung",
+  "voice": "bern",
+  "speed": 1.0,
+  "text": "Dir zalet zersch d Franchise vo 300 Franke, nachhär 10 % Selbstbehalt.",
+  "spoken": "Dir zalet zersch d Franchise vo drühundert Franke, nachhär zäh Prozänt Selbstbehalt.",
+  "p_bern": 0.991
+ },
+ {
+  "file": "08_bern_115.wav",
+  "group": "Versicherung",
+  "voice": "bern",
+  "speed": 1.15,
+  "text": "Dir zalet zersch d Franchise vo 300 Franke, nachhär 10 % Selbstbehalt.",
+  "spoken": "Dir zalet zersch d Franchise vo drühundert Franke, nachhär zäh Prozänt Selbstbehalt.",
+  "p_bern": 0.999
+ },
+ {
+  "file": "08_bern_13.wav",
+  "group": "Versicherung",
+  "voice": "bern",
+  "speed": 1.3,
+  "text": "Dir zalet zersch d Franchise vo 300 Franke, nachhär 10 % Selbstbehalt.",
+  "spoken": "Dir zalet zersch d Franchise vo drühundert Franke, nachhär zäh Prozänt Selbstbehalt.",
+  "p_bern": 0.971
+ },
+ {
+  "file": "09_bern_115.wav",
+  "group": "Versicherung",
+  "voice": "bern",
+  "speed": 1.15,
+  "text": "Bi nere Rächnig vo 1190 Franke u ere Franchise vo 500 Franke zalet Dir im Ganze 569 Franke.",
+  "spoken": "Bi nere Rächnig vo tuusighundertnünzg Franke u ere Franchise vo föifhundert Franke zalet Dir im Ganze föifhundertnünesächzg Franke.",
+  "p_bern": 1.0
+ },
+ {
+  "file": "10_bern_115.wav",
+  "group": "Versicherung",
+  "voice": "bern",
+  "speed": 1.15,
+  "text": "Dr Selbstbehalt isch pro Jahr uf 700 Franke begränzt, für Ching under 18 uf 350 Franke.",
+  "spoken": "Dr Selbstbehalt isch pro Jahr uf sibehundert Franke begränzt, für Ching under achtzäh uf drühundertfüfzg Franke.",
+  "p_bern": 0.999
+ },
+ {
+  "file": "11_bern_115.wav",
+  "group": "Versicherung",
+  "voice": "bern",
+  "speed": 1.15,
+  "text": "E bestimmti Franchise chan i Öich nid empfäle, das hanget vo Öiere Situation ab.",
+  "spoken": "E bestimmti Franchise chan i Öich nid empfäle, das hanget vo Öiere Situation ab.",
+  "p_bern": 0.978
+ },
+ {
+  "file": "12_bern_115.wav",
+  "group": "Versicherung",
+  "voice": "bern",
+  "speed": 1.15,
+  "text": "Das chan i Öich leider nid säge. I verbinde Öich mit ere Mitarbeiterin.",
+  "spoken": "Das chan i Öich leider nid säge. I verbinde Öich mit ere Mitarbeiterin.",
+  "p_bern": 1.0
+ },
+ {
+  "file": "13_bern_115.wav",
+  "group": "Vergleich",
+  "voice": "bern",
+  "speed": 1.15,
+  "text": "We aui Rächnige zalt sy, isch dä Fau erlediget u Dir müesst nüt meh mache.",
+  "spoken": "We aui Rächnige zalt sy, isch dä Fau erlediget u Dir müesst nüt meh mache.",
+  "p_bern": 1.0
+ },
+ {
+  "file": "14_zh_115.wav",
+  "group": "Vergleich",
+  "voice": "zh",
+  "speed": 1.15,
+  "text": "Wenn alli Rächnige zahlt sind, isch de Fall erlediget und Sie münd nüt meh mache.",
+  "spoken": "Wenn alli Rächnige zahlt sind, isch de Fall erlediget und Sie münd nüt meh mache.",
+  "p_bern": 0.029
+ },
+ {
+  "file": "15_hd_115.wav",
+  "group": "Vergleich",
+  "voice": "hd",
+  "speed": 1.15,
+  "text": "Wenn alle Rechnungen bezahlt sind, ist der Fall erledigt und Sie müssen nichts mehr tun.",
+  "spoken": "Wenn alle Rechnungen bezahlt sind, ist der Fall erledigt und Sie müssen nichts mehr tun.",
+  "p_bern": 0.001
+ }
+]

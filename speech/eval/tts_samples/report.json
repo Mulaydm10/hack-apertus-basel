@@ -1,0 +1,62 @@
+[
+ {
+  "i": 1,
+  "bern_text": "Grüessech. Biere Franchise vo 300 Franke u ere Arztrechnung vo 1000 Franke zalet Dir zersch d 300 Franke Franchise. Vo de Rest, also 700 Franke, zalet Dir 10 % Selbstbehalt, das sy 70 Franke. Zäme zaltet Dir 370 Franke.",
+  "voice_text": "Grüessech. Biere Franchise vo drühundert Franke u ere Arztrechnung vo tuusig Franke zalet Dir zersch d drühundert Franke Franchise. Vo de Rest, also sibehundert Franke, zalet Dir zäh Prozänt Selbstbehalt, das sy sibezg Franke. Zäme zaltet Dir drühundertsibezg Franke.",
+  "translate_s": 2.81,
+  "tts_s": 0.38,
+  "audio_s": 16.3,
+  "p_bern_bern_voice": 0.96,
+  "p_bern_default_voice": 0.009
+ },
+ {
+  "i": 2,
+  "bern_text": "Wann Dini Franchise scho erreicht isch, zahlt Dir bi witeri Rächnige nume no de Selbstbehalt vo 10 %, bis maximal 700 Franke im Jahr.",
+  "voice_text": "Wann Dini Franchise scho erreicht isch, zahlt Dir bi witeri Rächnige nume no de Selbstbehalt vo zäh Prozänt, bis maximal sibehundert Franke im Jahr.",
+  "translate_s": 1.13,
+  "tts_s": 0.22,
+  "audio_s": 8.2,
+  "p_bern_bern_voice": 0.916,
+  "p_bern_default_voice": 0.017
+ },
+ {
+  "i": 3,
+  "bern_text": "Massgebend isch s Behandligsdatum. E Behandlig im Dezämber zellt zur Franchise vom alte Johr, au wenn d Rächnig erst im Januar chunnt.",
+  "voice_text": "Massgebend isch s Behandligsdatum. E Behandlig im Dezämber zellt zur Franchise vom alte Johr, au wenn d Rächnig erst im Januar chunnt.",
+  "translate_s": 1.27,
+  "tts_s": 0.2,
+  "audio_s": 7.7,
+  "p_bern_bern_voice": 0.974,
+  "p_bern_default_voice": 0.009
+ },
+ {
+  "i": 4,
+  "bern_text": "Welchi Franchise für Öich passt, cha i Dir leider nid empfahle. Aber i cha Dir erkläre, wie d verschidnige Franchisen funktioniere.",
+  "voice_text": "Welchi Franchise für Öich passt, cha i Dir leider nid empfahle. Aber i cha Dir erkläre, wie d verschidnige Franchisen funktioniere.",
+  "translate_s": 0.96,
+  "tts_s": 0.18,
+  "audio_s": 7.2,
+  "p_bern_bern_voice": 0.986,
+  "p_bern_default_voice": 0.133
+ },
+ {
+  "i": 5,
+  "bern_text": "Dafür verbinde i Dir gärn mitere Mitarbeiterin oder mit em Mitarbeiter. Blibet bitte am Apparat.",
+  "voice_text": "Dafür verbinde i Dir gärn mitere Mitarbeiterin oder mit em Mitarbeiter. Blibet bitte am Apparat.",
+  "translate_s": 2.77,
+  "tts_s": 0.15,
+  "audio_s": 6.0,
+  "p_bern_bern_voice": 1.0,
+  "p_bern_default_voice": 0.28
+ },
+ {
+  "i": 6,
+  "bern_text": "Grüessech. I ha d Rächnig gseh. Dir chöit das o i dr Chuchi am Telefon mache, das isch gäng eso, merci viu mau.",
+  "voice_text": "Grüessech. I ha d Rächnig gseh. Dir chöit das o i dr Chuchi am Telefon mache, das isch gäng eso, merci viu mau.",
+  "translate_s": 0.0,
+  "tts_s": 0.15,
+  "audio_s": 6.7,
+  "p_bern_bern_voice": 1.0,
+  "p_bern_default_voice": 0.003
+ }
+]

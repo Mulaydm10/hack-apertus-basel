@@ -1,0 +1,98 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dialekt-Stresstest · Bern-Erkennung</title>
+<style>
+:root{--ink:#16233a;--mute:#5d6b82;--line:#e3e8ef;--bg:#f6f8fb;--acc:#0a6e5c;--acc2:#e7f4f1;--bad:#b42318;--badbg:#fdecea;--be:#b45309;--bebg:#fff4e0}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+header{background:#fff;border-bottom:1px solid var(--line);padding:14px 22px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header h1{font-size:18px;margin:0}header a{margin-left:auto;font-size:14px;color:var(--acc)}
+main{max-width:980px;margin:18px auto;padding:0 16px;display:grid;gap:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+label{font-size:13px;color:var(--mute)}select,input{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px}
+button{font:inherit;padding:9px 16px;border-radius:10px;border:1px solid var(--line);background:#fff;cursor:pointer}
+#mic{background:var(--acc);color:#fff;border:none;font-weight:600;min-width:190px}#mic.on{background:var(--bad)}
+#lvl{height:8px;width:160px;background:var(--line);border-radius:9px;overflow:hidden}#lvl i{display:block;height:100%;width:0;background:var(--acc)}
+#state{font-size:14px;color:var(--mute)}
+.big{display:grid;grid-template-columns:200px 1fr;gap:18px;align-items:center}
+.gauge{font-size:46px;font-weight:700;text-align:center;border-radius:14px;padding:14px 6px;background:var(--bg)}
+.gauge small{display:block;font-size:13px;font-weight:600}
+.gauge.be{background:var(--bebg);color:var(--be)}.gauge.no{background:var(--acc2);color:var(--acc)}.gauge.na{color:var(--mute)}
+.bar{height:10px;background:var(--line);border-radius:9px;position:relative;margin:8px 0}.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:9px;background:var(--be)}
+.bar b{position:absolute;left:70%;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+.rule{font-weight:600;padding:8px 12px;border-radius:10px;background:var(--bg);display:inline-block}.rule.fired{background:var(--bebg);color:var(--be)}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:6px;border-bottom:1px solid var(--line);vertical-align:top}
+td.p{font-weight:700}tr.junk td{color:var(--mute)}.stat{display:flex;gap:18px;flex-wrap:wrap;font-size:14px}.stat b{font-size:20px;display:block}
+.tip{font-size:13px;color:var(--mute)}
+</style></head><body>
+<header><h1>🎙 Dialekt-Stresstest: erkennt das Modell Bärndütsch?</h1><a href="/">← zurück zum Anruf-Demo</a></header>
+<main>
+<section class="card">
+  <div class="row">
+    <label>Name / Kürzel<br><input id="who" placeholder="z. B. Tester 1" size="12"></label>
+    <label>Was wird gesprochen? (Wahrheit für die Statistik)<br>
+      <select id="label"><option value="bern">Bärndütsch</option><option value="other">anderer Schweizer Dialekt</option><option value="hd">Hochdeutsch</option></select></label>
+    <button id="mic" onclick="toggle()">🎤 Mikrofon starten</button>
+    <div><div id="lvl"><i></i></div><div id="state">aus</div></div>
+    <button onclick="reset()">↺ Neue Runde</button>
+  </div>
+  <p class="tip">Einfach frei sprechen, ein Satz nach dem anderen (ab ca. 2 Sekunden; nach 2 Sekunden Pause wird ausgewertet). Ideen: vom Wochenende erzählen, den Arbeitsweg beschreiben, ein Rezept erklären, von 1 bis 20 zählen, schnell und undeutlich reden, flüstern, mit Lärm im Hintergrund. Es wird kein Ton gespeichert, nur der Text und die Werte.</p>
+</section>
+<section class="card">
+  <div class="big">
+    <div id="gauge" class="gauge na">–<small>noch kein Satz</small></div>
+    <div>
+      <div id="heard" style="font-size:18px">„…“</div>
+      <div class="bar"><i id="barI" style="width:0"></i><b title="Schwelle 0.7"></b></div>
+      <div class="tip" id="meta"></div>
+      <div style="margin-top:8px"><span id="rule" class="rule">Wechsel-Regel (2 von 3 Sätzen ≥ 0.7): noch nicht</span></div>
+    </div>
+  </div>
+</section>
+<section class="card">
+  <div class="stat" id="stats"></div>
+  <table id="tab"><tr><th>#</th><th>erkannt (Standarddeutsch)</th><th>Dauer</th><th>p(Bern)</th><th>Urteil</th><th>Region (Hinweis)</th></tr></table>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id), esc=s=>(s||"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+let NF=0.01, SID=Math.random().toString(36).slice(2,10), on=false, busy=false, stream, actx, proc, chunks=[], speechMs=0, silenceMs=0, ROWS=[];
+function setState(t){$("state").textContent=t}
+async function toggle(){ if(on){on=false;$("mic").classList.remove("on");$("mic").textContent="🎤 Mikrofon starten";setState("aus");return}
+  try{ if(!stream) stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:false}}); }catch(e){alert("Kein Mikrofon-Zugriff (https oder localhost nötig).");return}
+  if(!actx){ actx=new (window.AudioContext||window.webkitAudioContext)(); const src=actx.createMediaStreamSource(stream);
+    proc=actx.createScriptProcessor(4096,1,1); src.connect(proc); proc.connect(actx.destination); const frameMs=4096/actx.sampleRate*1000;
+    proc.onaudioprocess=e=>{ e.outputBuffer.getChannelData(0).fill(0); const d=e.inputBuffer.getChannelData(0);
+      let s=0; for(let i=0;i<d.length;i+=4) s+=d[i]*d[i]; const rms=Math.sqrt(s/(d.length/4)); $("lvl").firstChild.style.width=Math.min(100,rms*800)+"%";
+      if(!on||busy){chunks=[];speechMs=0;silenceMs=0;return}
+      if(rms<NF*1.5) NF=NF*0.95+rms*0.05; else NF=NF*0.998+rms*0.002; const thr=Math.max(0.02,NF*3);
+      if(speechMs+silenceMs>15000){const pcm=chunks;chunks=[];speechMs=0;silenceMs=0;score(pcm,actx.sampleRate);return}
+      if(rms>thr){speechMs+=frameMs;silenceMs=0;chunks.push(new Float32Array(d));setState("höre zu…")}
+      else if(speechMs>0){silenceMs+=frameMs;chunks.push(new Float32Array(d));
+        if(silenceMs>2000){const pcm=chunks,ok=speechMs>400;chunks=[];speechMs=0;silenceMs=0;if(ok) score(pcm,actx.sampleRate)}}}}
+  if(actx.state==="suspended") await actx.resume();
+  on=true;$("mic").classList.add("on");$("mic").textContent="⏹ Mikrofon stoppen";setState("höre zu…")}
+function wav(chs,rate){const n=chs.reduce((a,c)=>a+c.length,0),b=new ArrayBuffer(44+n*2),v=new DataView(b);const w=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+  w(0,"RIFF");v.setUint32(4,36+n*2,true);w(8,"WAVE");w(12,"fmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,n*2,true);
+  let o=44;for(const c of chs)for(let i=0;i<c.length;i++,o+=2){const x=Math.max(-1,Math.min(1,c[i]));v.setInt16(o,x<0?x*0x8000:x*0x7fff,true)}return new Blob([b],{type:"audio/wav"})}
+async function score(pcm,rate){ busy=true; setState("werte aus…");
+  try{ const r=await fetch(`/api/dialect?sid=${SID}&label=${$("label").value}&who=${encodeURIComponent($("who").value)}`,{method:"POST",body:wav(pcm,rate)});
+    const x=await r.json(); x.label=$("label").value; ROWS.push(x); show(x);
+  }catch(_){setState("Fehler, bitte nochmals")} busy=false; if(on) setState("höre zu…") }
+function show(x){
+  const g=$("gauge"), p=x.p_bern;
+  if(p==null){g.className="gauge na";g.innerHTML="–<small>"+(x.hallucination?"nicht verstanden":(x.lang&&x.lang!=="de"?"Sprache: "+x.lang:"kein Wert"))+"</small>"}
+  else{g.className="gauge "+(p>=0.7?"be":"no");g.innerHTML=p.toFixed(2)+"<small>"+(p>=0.7?"Bärndütsch":"nicht Bern")+(x.junk?" · zählt nicht":"")+"</small>"}
+  $("heard").textContent="„"+(x.text||"(nichts erkannt)")+"“"; $("barI").style.width=Math.round(100*(p||0))+"%";
+  $("meta").textContent=`${x.sec}s · Sprache ${x.lang||"?"}`+(x.junk?" · zu kurz / Füllwort: zählt nicht für die Regel":"")+(x.region?` · Region-Hinweis: ${x.region.dialect} (${x.region.confidence})`:"")+` · ${(x.ms/1000).toFixed(1)}s Rechenzeit`;
+  const ru=$("rule"); ru.className="rule"+(x.fired_at?" fired":"");
+  ru.textContent=x.fired_at?`✅ Wechsel-Regel ausgelöst bei Satz ${x.fired_at} (gezählte Sätze)`:`Wechsel-Regel (2 von 3 ≥ 0.7): ${x.hits}/2 in den letzten 3`;
+  const tr=document.createElement("tr"); if(x.junk) tr.className="junk";
+  const ok=p==null?"–":(x.label==="bern"?(p>=0.7?"✅ erkannt":"❌ verpasst"):(p>=0.7?"❌ Fehlalarm":"✅ richtig"));
+  tr.innerHTML=`<td>${x.n}</td><td>${esc(x.text)}</td><td>${x.sec}s</td><td class="p">${p==null?"–":p.toFixed(2)}</td><td>${ok}${x.junk?" (zählt nicht)":""}</td><td>${x.region?esc(x.region.dialect)+" "+x.region.confidence:"–"}</td>`;
+  $("tab").insertBefore(tr,$("tab").rows[1]||null); stats(x)}
+function stats(x){const c=ROWS.filter(r=>!r.junk&&r.p_bern!=null), be=c.filter(r=>r.label==="bern"), ot=c.filter(r=>r.label!=="bern");
+  const pct=(a,f)=>a.length?Math.round(100*a.filter(f).length/a.length)+"%":"–", mean=a=>a.length?(a.reduce((s,r)=>s+r.p_bern,0)/a.length).toFixed(2):"–";
+  $("stats").innerHTML=`<div><b>${c.length}</b>gezählte Sätze</div><div><b>${pct(be,r=>r.p_bern>=0.7)}</b>Bärndütsch-Sätze erkannt (${be.length})</div><div><b>${mean(be)}</b>Ø p(Bern) bei Bärndütsch</div><div><b>${pct(ot,r=>r.p_bern>=0.7)}</b>Fehlalarme bei Nicht-Bern (${ot.length})</div><div><b>${x.fired_at||"–"}</b>Wechsel bei Satz</div>`}
+async function reset(){await fetch(`/api/dialect/reset?sid=${SID}`,{method:"POST"});SID=Math.random().toString(36).slice(2,10);ROWS=[];
+  [...$("tab").querySelectorAll("tr")].slice(1).forEach(r=>r.remove());$("stats").innerHTML="";$("gauge").className="gauge na";$("gauge").innerHTML="–<small>noch kein Satz</small>";$("heard").textContent="„…“";$("barI").style.width=0;$("meta").textContent="";$("rule").className="rule";$("rule").textContent="Wechsel-Regel (2 von 3 Sätzen ≥ 0.7): noch nicht"}
+</script></body></html>
