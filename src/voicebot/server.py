@@ -120,6 +120,12 @@ def app_page():
     return FileResponse(STATIC / "app.html")
 
 
+@app.get("/phone")
+def phone_page():
+    """The phone web app inside a phone frame, for desktop screens and the live demo."""
+    return FileResponse(STATIC / "phone.html")
+
+
 @app.post("/api/turn")
 def api_turn(t: TurnIn):
     text = t.text.strip()
