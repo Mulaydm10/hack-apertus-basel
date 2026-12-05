@@ -2,7 +2,7 @@
 
 Wraps the speech workstream (speech/src, built and measured separately, see speech/experiments/LOG.md):
   STT   stt_accent  : Flix Swiss-German Whisper large-v3 (MLX 8-bit), language ID, number normalisation
-  Bern  dialect_id  : Bern detector on the same audio; switch when 2 of the last 3 counted German turns >= 0.7
+  Bern  dialect_id  : Bern detector on the same audio; switch on one turn >= 0.9, or 2 of the last 3 counted German turns >= 0.7
   Text  bernese_text: Apertus rewrites the Standard German answer into Züritüütsch / Bärndütsch (numbers locked)
   TTS   tts_bern    : Piper, local (bern voice LOCKED, EXP-S027; zh; hd = Standard German)
 Call flow as in speech/demo/server.py: start in Züritüütsch, switch to Bärndütsch once per call.
@@ -60,6 +60,9 @@ def warmup() -> None:
 
 
 # ---------------------------------------------------------------- call state
+BERN_ONE = float(os.environ.get("BERN_ONE", "0.9"))   # one-turn switch threshold
+
+
 def new_call(start: str = "zh") -> dict:
     cid = uuid.uuid4().hex[:10]
     CALLS[cid] = {"p": [], "bern": False, "forced": False, "start": start if start in ("hd", "zh") else "zh", "announce": False}
@@ -124,7 +127,9 @@ async def stt(wav: bytes, call_id: str | None = None, lang: str | None = None) -
     win = c["p"][-3:]
     hits = sum(x >= dialect_id.BERN_THR for x in win)
     switched = False
-    if not c["bern"] and hits >= 2:
+    # switch at once on one clearly Bernese turn (EXP-S014: 0 false "Bern" in 16 non-Bern clips, max p 0.25),
+    # or on 2 of the last 3 turns >= threshold; the caller hears Bärndütsch from this answer on
+    if not c["bern"] and (hits >= 2 or (p is not None and not junk and p >= BERN_ONE)):
         c["bern"] = switched = c["announce"] = True
     return {"text": det["text"], "lang": det["lang"], "p_bern": None if p is None else round(p, 3),
             "p_mean": round(sum(win) / len(win), 3) if win else 0.0, "turns": len(c["p"]), "hits": hits, "junk": junk,
