@@ -2,7 +2,10 @@
 .env.*
 .venv/
 data/
-speech/
+speech/*
+!speech/src/
+speech/src/*
+!speech/src/bernese_text.py
 evals/
 experiments/
 research/
