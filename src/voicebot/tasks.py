@@ -93,10 +93,20 @@ def spoken_digits(text: str) -> str:
     return words_to_digits(fold(t))
 
 
+_DW = {
+    "fr": "un deux trois quatre cinq six sept huit neuf dix onze douze treize quatorze quinze seize dix-sept dix-huit dix-neuf vingt vingt-et-un vingt-deux vingt-trois vingt-quatre vingt-cinq vingt-six vingt-sept vingt-huit vingt-neuf trente trente-et-un",
+    "it": "uno due tre quattro cinque sei sette otto nove dieci undici dodici tredici quattordici quindici sedici diciassette diciotto diciannove venti ventuno ventidue ventitre ventiquattro venticinque ventisei ventisette ventotto ventinove trenta trentuno",
+    "en": "first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth fifteenth sixteenth seventeenth eighteenth nineteenth twentieth twenty-first twenty-second twenty-third twenty-fourth twenty-fifth twenty-sixth twenty-seventh twenty-eighth twenty-ninth thirtieth thirty-first",
+}
+DAYW = {w: i + 1 for ws in _DW.values() for i, w in enumerate(ws.split())}
+DAYW.update({"premier": 1, "1er": 1})
+
+
 def parse_date(text: str, future: bool | None = None):
     """Returns a date or None. future=True prefers the next occurrence (moves), False the last one (accidents)."""
     t, now = BIRTH.sub(" ", fold(text)), today()
     t = words_to_digits(t)
+    t = re.sub(r"\b(" + "|".join(sorted(DAYW, key=len, reverse=True)) + r")\s+(?:of\s+|de\s+)?(?=(" + _MON + r")\b)", lambda m: f"{DAYW[m[1]]} ", t)
     t = re.sub(r"\b(\d{1,2})(?:st|nd|rd|th|er|e|ten|te|ti|i)?\s+(?:of\s+|de\s+)?(" + _MON + r")\b", r"\1. \2", t)
     t = re.sub(r"\b(" + "|".join(ORD) + r")\b", lambda m: f"{ORD[m[1]]}.", t)
     t = re.sub(r"\b(maerze|marze|merze)\b", "marz", t)
@@ -105,9 +115,14 @@ def parse_date(text: str, future: bool | None = None):
         wd = WEEKDAY[m[2] or m[3]]
         back = (now.weekday() - wd) % 7 or 7
         return now - dt.timedelta(days=back)
-    m = re.search(r"\b(" + _MON + r")\s+(\d{1,2})(?:st|nd|rd|th)?\b(?!\s*[.:]?\d)", t)
-    if m and not re.search(r"\b\d{1,2}\.?\s*" + m[1], t):
-        t = t.replace(m[0], f"{m[2]}. {m[1]}")
+    for m in list(re.finditer(r"\b(" + _MON + r")\s+(\d{1,2})(?:st|nd|rd|th)?\b(?!\s*[.:]?\d)", t)):
+        if not re.search(r"\b\d{1,2}\.?\s*" + m[1], t):
+            t = t.replace(m[0], f"{m[2]}. {m[1]}", 1)
+    # "it's December 5th already" / "heute ist der 5." states today's date, it is not the event date
+    t = re.sub(r"\b(it.?s|it is|today is|heute ist( der)?|nous sommes( le)?|on est( le)?|oggi e)\s+(\d{1,2}\.\s*(" + _MON + r")|\d{1,2}\s*[./]\s*\d{1,2})[^,;]*", " ", t)
+    REL = r"\b(heute|hute|hut|today|aujourd.hui|oggi|gestern|geschter|yesterday|hier|ieri|vorgestern|avant-hier)\b"
+    if re.search(REL, t) and re.search(r"\b\d{1,2}\.\s*(" + _MON + r")\b|\b\d{1,2}\s*[./]\s*\d{1,2}\s*[./]", t):
+        t = re.sub(REL, " ", t)       # an explicit date beats "today / yesterday" said around it
     if re.search(r"\b(heute|hute|hut|today|aujourd.hui|oggi)\b", t):
         return now
     if re.search(r"\b(gestern|geschter|yesterday|hier|ieri)\b", t) and not re.search(r"\bhier\s+(ist|is)\b", t):
@@ -176,13 +191,28 @@ def parse_postcode(text: str):
             return m[1]
     text = re.sub(r"(?i)\b(geboren|geb\.|born|n[ée]e? le|nat[oa] il)\b.{0,25}", " ", text)
     text = re.sub(r"\b\d{1,2}\s*[./]\s*\d{1,2}\s*[./]\s*\d{2,4}\b", " ", text)       # dates are not postcodes
+    text = re.sub(r"\b(19|20)\d{2}-\d{1,2}-\d{1,2}\b", " ", text)                       # nor ISO dates (2026-12-05)
+    text = re.sub(r"(?i)\b\d{1,2}(st|nd|rd|th)?\s+(of\s+)?\w+\s+(19|20)\d{2}\b", " ", text)  # "05 March 2027"
     text = re.sub(r"(?i)\b(" + _MON + r"|märz|maerz|janvier|février|août|décembre)\w*\.?\s+(19|20)\d{2}\b", " ", text)  # "März 2027"
     text = re.sub(r"(?i)\b(im jahr|jahr|year|an|anno|année)\s+(19|20)\d{2}\b", " ", text)
     m = re.search(r"\b([1-9]\d{3})\s+[A-ZÄÖÜÉÈ]", text) or re.search(r"\b([1-9]\d{3})\b", text)
     return m[1] if m and not re.search(r"\b" + m[1] + r"\s*(franken|chf|fr\.?)\b", text, re.I) else None
 
 
+CITY_NOT = re.compile(r"(?i)^(town|city|ort|stadt|wohnort|gemeinde|localit[eéà]|ville|commune|comune|npa|plz|cap|postcode|"
+                      r"valid|g[uü]ltig|valable|valido|ja|nein|yes|no|oui|non|si|ok|lindenweg|street|strasse)$|"
+                      r"(weg|strasse|straße|gasse|platz|allee|rain|rue|chemin|avenue|route|via|viale|street|road|lane)$")
+
+
 def parse_city(text: str):
+    lab = re.search(r"(?i)\b(?:town|city|ort|wohnort|gemeinde|ville|commune|localit[eéà]|comune|citt[aà])\s*[:=]\s*\"?([A-ZÄÖÜÉÈ][\w\-éèäöüÀ-ÿ.]+(?:[\s-][A-ZÄÖÜ][\w\-éèäöü.]+)?)", text)
+    if lab and not CITY_NOT.search(lab[1].strip(" .,\"")):
+        return lab[1].strip(" .,\"")             # "Town: Luzern" says it outright
+    c = _parse_city(text)
+    return None if c and CITY_NOT.search(c.split()[0] if " " in c and CITY_NOT.search(c.split()[-1]) is None else c) else c
+
+
+def _parse_city(text: str):
     m = re.search(r"\b[1-9]\d{3}\s+([A-ZÄÖÜÉÈ][\w\-éèäöüÀ-ÿ.]+(?:\s+(?:[A-ZÄÖÜ][\w\-éèäöü.]+|am|an|bei|im|sur|sous)){0,3})", text)
     if m:
         return m[1].strip(" .,")
@@ -288,7 +318,7 @@ TASKS = {
     "civil_status": dict(
         title=L("Zivilstand ändern", "Changer d'état civil", "Change civil status", "Cambiare stato civile"),
         url=f"{CSS}/melden/zivilstand.html", form=None, mycss=MYCSS,
-        trig=r"geheiratet|heirate\w*|hochzeit|scheidung|geschieden|zivilstand|verheiratet|marie|mariage|divorc\w*|married|divorced|sposat\w*|divorziat\w*",
+        trig=r"geheiratet|heirate\w*|g?h[uü]e?r[ao]t\w*|gheirat\w*|matrimonio|wedding|epouse|sposo|geheiratet|heirate\w*|hochzeit|scheidung|geschieden|zivilstand|verheiratet|marie|mariage|divorc\w*|married|divorced|sposat\w*|divorziat\w*",
         fields=[]),
     "payout_account": dict(
         title=L("Auszahlungskonto angeben", "Indiquer le compte de versement", "Set payout account", "Indicare il conto"),
@@ -303,7 +333,7 @@ TASKS = {
     "pause_insurance": dict(
         title=L("Grundversicherung pausieren (Militär)", "Suspendre l'assurance (service militaire)", "Pause basic insurance (military)", "Sospendere l'assicurazione (militare)"),
         url=f"{CSS}/versicherung-anpassen/sistierung-militaer.html", form=None, mycss=MYCSS,
-        trig=r"(militar|militaer|rekrutenschule|\brs\b|zivildienst|service militaire|servizio militare|military service)\w*.*(pausier|sistier|unterbrech|suspend|sospend|aussetz)|(pausier|sistier|suspend|sospend|aussetz)\w*\s+(\S+\s+){0,5}(versicherung|assurance|insurance|assicurazione)",
+        trig=r"(militar|militaer|rekrutenschule|\brs\b|zivildienst|service militaire|servizio militare|military service|servizio civile|service civil)\w*.*(\d+|zwei|drei|vier|funf|sechs|achtzehn|dix|venti|diciotto)\s*(wochen|woche|monate|tage|weeks|months|days|semaines|mois|jours|settimane|mesi|giorni)|(militar|militaer|\brs\b|militaire|militare|military)\w*.*(krankenkasse|versicherung|assurance|assicurazione|cassa malati|insurance)|(militar|militaer|rekrutenschule|\brs\b|zivildienst|service militaire|servizio militare|military service)\w*.*(pausier|sistier|unterbrech|suspend|sospend|aussetz)|(pausier|sistier|suspend|sospend|aussetz)\w*\s+(\S+\s+){0,5}(versicherung|assurance|insurance|assicurazione)",
         fields=[]),
 }
 
@@ -887,7 +917,7 @@ def step(text, st, lang, context=""):
 
 PROCEDURAL = re.compile(r"\b(wie (kann|muss|soll|mache|melde|bestelle|bekomme|krieg|gehe)|was (muss|soll) ich|wo (kann|muss) ich|wie (gaht|goht|mach)|"
                         r"how (do|can|should) i|what do i (do|need)|where (do|can) i|comment (puis|dois|faire|on)|que dois-je|ou puis-je|"
-                        r"come (posso|devo|faccio)|cosa devo|dove posso)\b")
+                        r"come (posso|devo|faccio)|cosa devo|dove posso|wie ich \w+( \w+){0,4} (muss|kann|soll|melde)|was mue?ss? ich|wie mue?ss? ich|what (should|must) i|devo fare)\b")
 
 
 QSTART = re.compile(r"^\s*(bis wann|wann|welche\w*|was|wie ?viel\w*|wieso|warum|weshalb|gibt es|git es|kann ich|chan i|darf ich|muss ich|mues i|stimmt es|ist es|isch|zahlt|ubernimmt|"
