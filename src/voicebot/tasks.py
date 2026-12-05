@@ -942,6 +942,10 @@ HELPME = re.compile(r"\b(konnen sie|chond sie|chasch|can you|could you|pouvez.vo
 ANGRY = re.compile(r"\b(betrug|abzocke|unverschamt|frechheit|skandal|total unzufrieden|scam|rip.?off|arnaque|scandale|truffa|vergogna)\b")
 UNDERSTAND = re.compile(r"\b(versteh\w*|verstoh\w*|begreif\w*|erklar\w*|erklaer\w*|wissen|compren\w*|comprend\w*|savoir|expliqu\w*|understand\w*|explain\w*|know|capi\w*|sapere|spiega\w*)\b")
 ADVICE = re.compile(r"\b(lohnt|lohnts|soll ich|sollte ich|wurden sie|was empfehlen|worth it|should i|vaut.il|devrais.je|conviene|dovrei)\b")
+# "warum / Gründe / ob ich … sollte": the caller weighs the option, they do not ask to have it done (any language)
+WHY = re.compile(r"\b(warum|wieso|weshalb|grund|grunde|gruende|grunden|vor.? ?und nachteile?|sinnvoll|uberleg\w*|ueberleg\w*|"
+                 r"ob ich \w+( \w+){0,3} (sollte|soll|muss)|why|reasons?|pros and cons|pourquoi|raisons?|avantages?|"
+                 r"perche|motivi|vantaggi|conviene)\b")
 
 
 def is_ask(text: str) -> bool:

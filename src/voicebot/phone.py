@@ -205,11 +205,6 @@ async def serve(ws, cid: str) -> None:
             await say({"bern": "Merci viumau für Öie Aaruef. Ade u e schöne Tag!", "hd": "Vielen Dank für Ihren Anruf. Auf Wiederhören!"}.get(voice["d"], "Merci vielmal für Ihre Aaruef. Uf Widerhöre!"), voice["d"])
             return
         turn_text, turn_sid = text, sid
-        if _re.search(r"warum|wieso|gründ|grund|vor.? ?und nachteil|lohnt|sinnvoll|sollte|söll|überleg", low) and _re.search(r"franchise|selbstbehalt", low):
-            # "why would I raise/lower it": explain trade-offs (no recommendation), never open the change task
-            turn_text, turn_sid = "Welche Franchise soll ich nehmen? Was sind die Vor- und Nachteile? " + text, None
-        elif _re.search(r"\?\s*$", text) and not _re.search(r"\d", text) and _re.search(r"was|wie|warum|wann|wer|welche", low):
-            turn_sid = sid      # normal question; the agent leaves an open task when the caller asks something new
         work = asyncio.create_task(asyncio.to_thread(agent.turn, turn_text, turn_sid))
         try:                                                # quick answer: no filler
             out = await asyncio.wait_for(asyncio.shield(work), 2.5)
@@ -221,7 +216,7 @@ async def serve(ws, cid: str) -> None:
             except Exception:  # noqa: BLE001
                 pass
             out = await work
-        sid = out["session"] if turn_sid is sid else (sid or out["session"])
+        sid = out["session"]
         spoken_src = dict(out, text=DISCLAIMER.sub("", out["text"]) or out["text"])   # said once in the greeting
         out = {**out, **{k: v for k, v in (await speech_local.shape(spoken_src, cid)).items() if k in ("spoken", "dialect", "announcement")}}
         _log(sid, "user", agent.redact(text), channel="phone")

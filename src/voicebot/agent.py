@@ -608,6 +608,23 @@ THANKS_REPLY = {"de": "Gern geschehen. Kann ich sonst noch helfen?", "fr": "Avec
                 "en": "You're welcome. Anything else I can help with?", "it": "Prego. Posso aiutarla in altro?"}
 
 
+# "Hallo, bist du noch da?" on a slow line / "Danke, tschüss": short fixed replies, the open task stays as it was
+PRESENCE = re.compile(r"^\W*(hallo|hello|allo|pronto)?\W*(bist du|sind sie|bisch|sit dir|isch|are you|vous etes|etes.vous|ci sei|e ancora|c.e qualcuno)"
+                      r"( noch| no| still| encore| ancora)? ?(da|dra|there|la|li)\b|^\W*(hallo|hello|allo|pronto)\W*\??\W*$|"
+                      r"(horst|horen|ghorsch|ghoret) (du|sie|dir) (mich|mi)|can you hear me|vous m.entendez|mi sente|c.e qualcuno|qualcuno mi sente")
+# short presence/goodbye turns carry too few words for language detection: their keywords decide
+LANG_HINT = [("it", r"\b(pronto|qualcuno|grazie|arrivederci|ancora|sente)\b"), ("fr", r"\b(allo|etes|merci beaucoup|au revoir|bientot|entendez)\b"),
+             ("en", r"\b(hello|are you|still there|thanks|thank you|bye|goodbye|hear me)\b")]
+GOODBYE = re.compile(r"\b(tschuss|tschau|ade|adieu|auf wiedersehen|auf wiederhoren|uf widerluege|uf widerhore|bye|goodbye|"
+                     r"au revoir|a bientot|arrivederci|ciao)\b")
+PRESENCE_REPLY = {"de": "Ja, ich bin noch da. ", "fr": "Oui, je suis toujours là. ", "en": "Yes, I'm still here. ",
+                  "it": "Sì, sono ancora qui. "}
+PRESENCE_ASK = {"de": "Was möchten Sie wissen?", "fr": "Que souhaitez-vous savoir ?", "en": "What would you like to know?",
+                "it": "Che cosa desidera sapere?"}
+GOODBYE_REPLY = {"de": "Vielen Dank für Ihren Anruf. Auf Wiederhören!", "fr": "Merci de votre appel. Au revoir !",
+                 "en": "Thank you for calling. Goodbye!", "it": "Grazie della chiamata. Arrivederci!"}
+
+
 OWN_ANSWER = {"pause_insurance", "civil_status", "death"}
 
 
@@ -637,6 +654,30 @@ def turn(text: str, sid: str | None = None) -> dict:
         r["concepts"] = {**rc["concepts"], **r["concepts"]}
     task_card = None
     active = st.get("task")
+    ft = tasks.fold(text)
+    if g["block"] is None and len(text.split()) <= 9 and (PRESENCE.search(ft) or GOODBYE.search(ft)):
+        for lg, rx in LANG_HINT:
+            if re.search(rx, ft) and (len(prev) == 0 or lg == st.get("lang") or not st.get("lang") or st.get("lang") == "de"):
+                lang = lg; st["lang"] = lg
+                break
+        if GOODBYE.search(ft) and not PRESENCE.search(ft):
+            st.pop("offer", None)
+            rep = Reply(GOODBYE_REPLY[lang], "answer", lang)
+        else:
+            ask = tasks.ASK.get((active or {}).get("asking") or "", {}).get(lang, "") if active else ""
+            rep = Reply(PRESENCE_REPLY[lang] + (ask or PRESENCE_ASK[lang]), "task" if active else "answer", lang)
+            if active:
+                task_card = tasks.card(active["id"], active, lang, "collecting")
+        st["history"].append({"role": "assistant", "content": rep.text})
+        out = asdict(rep)
+        out["task"] = task_card
+        out.update(session=sid, ms=int((time.time() - t0) * 1000), intent="smalltalk", concepts={}, guardrail=None,
+                   model=llm.status())
+        TRACES.insert(0, {"ts": time.strftime("%H:%M:%S"), "session": sid, "user": redact(text), "outcome": rep.outcome,
+                          "lang": lang, "ms": out["ms"], "trace": [], "guardrail": None})
+        del TRACES[300:]
+        store.put("s:" + sid, {**st, "topics": sorted(st["topics"])})
+        return out
     prior_offer = st.get("offer")          # only an offer made in an earlier turn can be accepted now
     ctx = " . ".join(prev[-2:])
     calc_only = r["intent"] == "calculate" and (r["slots"].get("amount") or not tasks.find_task(text, use_model=False))
@@ -645,9 +686,11 @@ def turn(text: str, sid: str | None = None) -> dict:
     also = tasks.LAST_ALSO[0] if found else None
     if found and found == st.get("last_task") and not tasks._extract_rules(found, text, {"fields": {}, "asking": None}):
         found = None                       # already handled this task: a follow-up is a question, not a restart
+    if found and mode == "do" and tasks.WHY.search(tasks.fold(text)):
+        mode = "ask"                       # "warum / Gründe / ob ich … sollte": explain, offer the task, do not start it
     routed = found
     if found and mode == "ask" and r["intent"] != "recommend" and tasks._extract_rules(found, text, {"fields": {}, "asking": None}) \
-            and not tasks.ADVICE.search(tasks.fold(text)):
+            and not tasks.ADVICE.search(tasks.fold(text)) and not tasks.WHY.search(tasks.fold(text)):
         mode = "do"
     if found and (mode == "ask" or r["intent"] == "recommend"):
         st["offer"] = None if tasks.ANGRY.search(tasks.fold(text)) else found
