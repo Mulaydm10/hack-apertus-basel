@@ -306,7 +306,8 @@ function capture(){cCtx=new (window.AudioContext||window.webkitAudioContext)(); 
   let ch=[],sp=0,si=0,nf=0.01,bg=0,pre=[];   // pre: the last ~0.35 s before speech starts, so first syllables are kept
   cProc.onaudioprocess=e=>{e.outputBuffer.getChannelData(0).fill(0); if(!cOn||cBusy){ch=[];sp=0;si=0;return}
     const d=e.inputBuffer.getChannelData(0); let q=0; for(let i=0;i<d.length;i+=4) q+=d[i]*d[i]; const rms=Math.sqrt(q/(d.length/4));
-    if(cSpeak){ if(rms>0.06){bg+=fm; if(bg>350){stopSay();cs("Ich höre zu…")}} else bg=0; if(cSpeak) return }
+    if(cSpeak){ pre.push(new Float32Array(d)); if(pre.length*fm>900) pre.shift();   // keep what the caller says over the bot
+      if(rms>0.06){bg+=fm; if(bg>350){stopSay();cs("Ich höre zu…"); ch=pre.slice(); pre=[]; sp=bg; si=0; $("cuWave").classList.add("on")}} else bg=0; if(cSpeak) return }
     if(rms<nf*1.5) nf=nf*0.95+rms*0.05; else nf=nf*0.998+rms*0.002; const thr=Math.max(0.02,nf*3);
     if(rms>thr){if(sp===0&&pre.length){ch.push(...pre);pre=[]} sp+=fm;si=0;ch.push(new Float32Array(d));cs("Ich höre zu…");$("cuWave").classList.add("on")}
     else if(sp===0){pre.push(new Float32Array(d)); if(pre.length*fm>350) pre.shift()}
