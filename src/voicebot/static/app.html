@@ -316,16 +316,24 @@ async function heard(pcm,rate){cBusy=true; cs("Transkribiere…");
     if(x.bern&&!cBern){cBern=true;paintCall()}
     if(!text||x.junk){cBusy=false;cs("Nicht verstanden, bitte nochmals");return}
     $("cuHeard").textContent="„"+text+"“"; add("user",text); cs("Suche in den Quellen…");
-    const r=await (await fetch("/api/turn",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text,session:SID,channel:"voice",call_id:CALLID})})).json();
+    const turnP=fetch("/api/turn",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text,session:SID,channel:"voice",call_id:CALLID})}).then(x=>x.json());
+    // filler while the agent searches: short line in the call's dialect, only if the answer is not back yet
+    let fillerEnd=Promise.resolve();
+    fetch("/api/phrase",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({kind:"filler",call_id:CALLID,context:text})})
+      .then(x=>x.json()).then(f=>{ if(f&&f.text&&!turnDone){ fillerEnd=say(f.text,f.dialect,true); cs("Suche in den Quellen…") } }).catch(()=>{});
+    let turnDone=false; const r=await turnP; turnDone=true;
+    await Promise.race([fillerEnd,new Promise(z=>setTimeout(z,6000))]);
     SID=r.session; sessionStorage.setItem("appSid",SID); add("bot",r.text,r); if(r.task) renderTask(r.task);
     cBusy=false; await say(r.spoken||r.text,r.dialect)}
   catch(_){cBusy=false;cs("Verbindung gestört, bitte nochmals")}}
 function stopSay(){cSpeak=false;if(cAudio)cAudio.pause();speechSynthesis.cancel();$("cuWave").classList.remove("on")}
-async function say(text,dialect){if(!cOn||!text) return; cSpeak=true; cs("Spricht…"); $("cuSaid").textContent=text; $("cuWave").classList.add("on");
-  const done=()=>{cSpeak=false;$("cuWave").classList.remove("on");if(cOn)cs("Ich höre zu…")};
+async function say(text,dialect,filler){if(!cOn||!text) return; let fin; const ended=new Promise(z=>fin=z);
+  cSpeak=true; cs(filler?"Suche in den Quellen…":"Spricht…"); if(!filler) $("cuSaid").textContent=text; $("cuWave").classList.add("on");
+  const done=()=>{fin(); if(filler) return; cSpeak=false;$("cuWave").classList.remove("on");if(cOn)cs("Ich höre zu…")};
   try{const r=await fetch("/api/tts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text,lang:"de",dialect:dialect||null})});
     if(!r.ok) throw 0; const u=URL.createObjectURL(await r.blob()); if(cAudio)cAudio.pause(); cAudio=new Audio(u); cAudio.onended=()=>{URL.revokeObjectURL(u);done()}; await cAudio.play()}
-  catch(_){const u=new SpeechSynthesisUtterance(text);u.lang="de-CH";u.onend=done;speechSynthesis.cancel();speechSynthesis.speak(u)}}
+  catch(_){const u=new SpeechSynthesisUtterance(text);u.lang="de-CH";u.onend=done;speechSynthesis.cancel();speechSynthesis.speak(u)}
+  return filler?ended:undefined}
 function speak(text){if(!text) return; const u=new SpeechSynthesisUtterance(text.replace(/\[\d+\]/g,""));u.lang={de:"de-CH",fr:"fr-CH",en:"en-GB",it:"it-CH"}[lastLang]||"de-CH";u.rate=1.03;speechSynthesis.cancel();speechSynthesis.speak(u)}
 // push-to-talk: server STT first (Swiss German model), browser recognition as fallback
 let rec=null, stream, actx, proc, chunks=[];
