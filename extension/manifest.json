@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "CSS Begleiter (Apertus)",
+  "version": "0.1.0",
+  "description": "Live form guide: spotlights one field at a time and explains it. Never reads identity fields, never submits.",
+  "permissions": ["storage", "activeTab", "scripting"],
+  "host_permissions": ["http://localhost/*", "http://127.0.0.1/*", "https://*.vercel.app/*", "http://100.80.210.100/*"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [{ "matches": ["https://www.css.ch/*", "https://*.css.ch/*"], "js": ["content.js"], "run_at": "document_idle" }],
+  "action": { "default_popup": "popup.html", "default_title": "CSS Begleiter" }
+}

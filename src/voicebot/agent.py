@@ -624,12 +624,16 @@ def turn(text: str, sid: str | None = None) -> dict:
     active = st.get("task")
     prior_offer = st.get("offer")          # only an offer made in an earlier turn can be accepted now
     ctx = " . ".join(prev[-2:])
-    found, mode = (None, "do") if (active or g["block"] in ("emergency", "medical") or r["intent"] == "calculate") \
+    calc_only = r["intent"] == "calculate" and (r["slots"].get("amount") or not tasks.find_task(text, use_model=False))
+    found, mode = (None, "do") if (active or g["block"] in ("emergency", "medical") or calc_only) \
         else tasks.route_task(text, ctx)
     also = tasks.LAST_ALSO[0] if found else None
     if found and found == st.get("last_task") and not tasks._extract_rules(found, text, {"fields": {}, "asking": None}):
         found = None                       # already handled this task: a follow-up is a question, not a restart
     routed = found
+    if found and mode == "ask" and r["intent"] != "recommend" and tasks._extract_rules(found, text, {"fields": {}, "asking": None}) \
+            and not tasks.ADVICE.search(tasks.fold(text)):
+        mode = "do"
     if found and (mode == "ask" or r["intent"] == "recommend"):
         st["offer"] = None if tasks.ANGRY.search(tasks.fold(text)) else found
         found = None                       # a question about the rules: answer it, then offer to do it
@@ -699,6 +703,12 @@ def turn(text: str, sid: str | None = None) -> dict:
     elif not g["block"] and not found and (st.get("last_task") or st.get("offer")) and tasks.CANCEL.search(tasks.fold(text)):
         st.pop("offer", None)
         rep = Reply(tasks.T["cancelled"][lang], "task", lang)
+    elif not found and (st.get("last_task") or st.get("offer")) and g["block"] in (None, "personal_data") \
+            and tasks.FIND_NUMBER.search(tasks.fold(text)):
+        rep = Reply(tasks.T_FIND[lang], "answer", lang)    # "where do I find my number / how do I log in": help, don't refuse
+    elif not g["block"] and not found and st.get("last_task") and tasks.LINK_ASK.search(tasks.fold(text)):
+        t_ = tasks.TASKS[st["last_task"]]
+        rep = Reply(tasks.T_LINK[lang].format(url=t_.get("form") or t_["url"]), "answer", lang)
     elif not g["block"] and not found and st.get("last_task") and tasks.THANKS.search(tasks.fold(text)):
         rep = Reply(tasks.T_BYE[lang], "answer", lang)
     elif g["block"]:
@@ -726,6 +736,13 @@ def turn(text: str, sid: str | None = None) -> dict:
                          "it": "Non posso aiutarla su questo. Rispondo a domande sull'assicurazione malattie."}[lang], "out_of_scope", lang)
         else:
             rep = explain_reply(qtext, r, lang, sid)
+    if st.get("offer") and routed and not task_card and not g["block"] and (
+            rep.outcome == "out_of_scope" or (rep.outcome == "handover" and (rep.handover or {}).get("reason") == "no_reliable_answer")):
+        off = st.pop("offer")
+        msg, new_st, task_card = tasks.start(off, text, lang, st, context=ctx)
+        if new_st["stage"] != "done":
+            st["task"] = new_st
+        rep = Reply(msg, "task", lang)
     if st.get("offer") and rep.outcome == "answer" and not task_card:
         rep.text += " " + {"de": "Soll ich Ihnen helfen, das gleich zu erledigen?", "fr": "Voulez-vous que je vous aide à le faire maintenant ?",
                            "en": "Shall I help you get this done now?", "it": "Vuole che l'aiuti a farlo subito?"}[lang]
@@ -744,13 +761,21 @@ def turn(text: str, sid: str | None = None) -> dict:
     st["history"].append({"role": "assistant", "content": rep.text})
     # last line of defence: never echo the caller's own identifiers (long numbers, birth-date-like dates)
     said = set(re.findall(r"\d[\d .'-]{4,}\d", text)) | set(re.findall(r"\b\d{1,2}\.\s?\d{1,2}\.\s?(?:19\d{2}|200\d)\b", text))
-    for sec in [x for x in said if len(re.sub(r"\D", "", x)) >= 6]:
+    for sec in [x for x in said if len(re.sub(r"\D", "", x)) >= 6 and re.sub(r"\D", "", x) != "0844277277"
+                and not re.fullmatch(r"\d{1,2}\.\s?\d{1,2}\.\s?20[1-9]\d", x.strip())]:
         digits = re.sub(r"\D", "", sec)
         rep.text = rep.text.replace(sec, "[…]").replace(digits, "[…]")
         for f in (task_card or {}).get("fields", []):
             if f["id"] not in ("move_date", "accident_date") and digits in re.sub(r"\D", "", str(f["value"])):
                 f["value"] = "[…]"
+    # and no 7+ digit identifier in any reply or card, whoever said it (the CSS phone number is fine)
+    keep = lambda m: m.group(0) if m.group(0).replace(" ", "") in ("0844277277",) else "[…]"
+    rep.text = re.sub(r"\b\d(?:[ ]?\d){6,}\b", keep, rep.text)
+    for f in (task_card or {}).get("fields", []):
+        f["value"] = re.sub(r"\b\d(?:[ ]?\d){6,}\b", keep, str(f["value"])) if f["value"] is not None else None
     out = asdict(rep)
+    if task_card:
+        st["last_card"] = task_card       # the form guide (browser extension) picks up what the caller already said
     if found and also:
         st["also"] = also
     if task_card and task_card["status"] in ("ready", "blocked", "cancelled", "handover") and not st.get("task"):

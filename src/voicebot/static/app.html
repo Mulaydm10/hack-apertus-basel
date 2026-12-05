@@ -120,7 +120,7 @@ const STL={collecting:"wird ausgefüllt",confirm:"bitte bestätigen",ready:"bere
 let taskEl=null,taskId=null,prevVals={};
 function renderTask(c){ if(!c) return; if(!taskEl||taskId!==c.id||taskEl.dataset.final){taskEl=document.createElement("div");taskEl.className="tc";taskId=c.id;prevVals={};}
   const rows=c.fields.map(f=>{const nw=f.filled&&prevVals[f.id]!==f.value;prevVals[f.id]=f.value;return `<div class="row ${f.filled?"":"empty"} ${nw?"new":""}"><span>${esc(f.label)}</span><b>${f.filled?esc(f.value):"…"}</b></div>`}).join("");
-  const link=(c.status==="ready"||c.status==="confirm"||c.status==="blocked")&&c.url?`<a class="go" target="_blank" href="${esc(c.url)}">Zum Formular auf css.ch ↗</a>`:"";
+  const link=(c.status==="ready"||c.status==="confirm"||c.status==="blocked")&&c.url?`<a class="go" target="_blank" href="${esc(c.url)}#cssassist=${esc(SID||"")}">Formular auf css.ch mit Begleitung öffnen ↗</a>`:"";
   const hint=c.status==="ready"?'<div class="hint">Kundennummer, Geburtsdatum und Strasse tippen Sie im Formular selbst ein. Abschicken tun Sie.</div>':"";
   taskEl.innerHTML=`<h4>📝 ${esc(c.title)}<span class="st ${c.status}">${STL[c.status]||c.status}</span></h4>${rows}${link}${hint}`;
   if(["ready","cancelled","handover"].includes(c.status)) taskEl.dataset.final=1;

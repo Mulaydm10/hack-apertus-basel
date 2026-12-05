@@ -247,7 +247,7 @@ TASKS = {
         title=L("Adresse ändern", "Changer d'adresse", "Change address", "Cambiare indirizzo"),
         url=f"{CSS}/melden/adressaenderung.html", form=f"{CSS}/melden/adressaenderung/formular-adressaenderung.html",
         mycss=f"{MYCSS}/entry/profile/address-mutation",
-        trig=r"umzieh\w*|umgezogen|umzug|zugelt|zuglet|zugle|zuegle|ziehe?\s+(\S+\s+){0,5}(um|nach)|neue (adresse|wohnung)|adresse\w*\s*(\S+\s+){0,4}(andern|aendern|melden|wechseln|change|changer|cambiare)|"
+        trig=r"umz+ieh\w*|zugl\w*|zuegl\w*|umgezogen|umzug|zugelt|zuglet|zugle|zuegle|ziehe?\s+(\S+\s+){0,5}(um|nach)|neue (adresse|wohnung)|adresse\w*\s*(\S+\s+){0,4}(andern|aendern|melden|wechseln|change|changer|cambiare)|"
              r"(andern|aendern|melden)\w*\s+(\S+\s+){0,4}adresse|demenag\w*|nouvelle adresse|changement d.adresse|trasloc\w*|nuovo indirizzo|moving|moved|new address|change (of )?address",
         fields=["move_date", "postcode", "city"]),
     "accident": dict(
@@ -526,7 +526,8 @@ def _clean_what(text):
     """Keep the description, drop the question tail ("..., wie melde ich das?") and the lead-in about who I am."""
     from .guardrails import redact
     text = redact(BIRTH.sub(" ", text))
-    text = re.sub(r"(?i)\b(kunden\w*|versicherten\w*|numero cliente|num[eé]ro de client|customer number)\b[^,.;]*", " ", text)
+    text = re.sub(r"(?i)\b(kunden\w*|versicherten\w*|numero cliente|num[eé]ro de client|customer number|client number|policy number|insurance number)\b[^,.;]*", " ", text)
+    text = re.sub(r"\d[\d ]{5,}\d", " ", text)   # no long digit runs in a free-text field, ever
     parts = [p.strip() for p in re.split(r"[,;?]|\bund\b(?=\s+(wie|was|wo)\b)", text) if p and p.strip()]
     keep = [p for p in parts if not PROCEDURAL.search(fold(p)) and not re.match(r"(wie|was|wo|how|what|comment|come)\b", fold(p))]
     return (" ".join(keep) or text).strip(" .")[:140]
@@ -854,6 +855,9 @@ def step(text, st, lang, context=""):
             st["stage"], st["asking"] = "fix", None
             return T["fix"][lang], st, card(task, st, lang, "collecting"), "collect"
         return T["readback"][lang].format(items=", ".join(f"{LABEL[k][lang]}: {_fmt(k, st['fields'].get(k), lang)}" for k in TASKS[task]["fields"] if st["fields"].get(k) is not None)), st, card(task, st, lang, "confirm"), "collect"
+    if st["stage"] == "fix" and re.search(r"\b(nichts|nuet|nut|nix|gar nichts|alles (passt|stimmt|korrekt|richtig)|passt (so|alles)|stimmt (so|alles)|so belassen|rien|tout est (bon|correct|juste)|nothing|all (good|correct|fine)|it'?s (fine|correct)|niente|tutto (giusto|corretto|ok))\b", fold(text)):
+        st["stage"] = "done"   # "nothing to correct, all fine" = confirmation
+        return (T["need"][lang] + T["done"][lang]), st, card(task, st, lang, "ready"), "done"
     if st["stage"] == "fix":
         new = extract(task, text, {**st, "asking": None, "fields": {}}, lang)
         if new:
@@ -916,3 +920,17 @@ def looks_like_question(text: str) -> bool:
     t = fold(text)
     return text.strip().endswith("?") and bool(re.search(r"\b(was|wie|warum|wieso|wann|gilt|zahlt|muss|kann|what|how|why|when|does|do i|is|quoi|comment|pourquoi|est-ce|che|come|perche|quando)\b", t)) \
         and not re.search(r"\b(stimmt|richtig|correct)\b", t)
+
+
+FIND_NUMBER = re.compile(r"\b(wo finde|wo find|wie finde|wo steht|where (do i|can i) find|where is|how do i (find|log|sign)|ou (trouver|je trouve)|ou se trouve|dove (trovo|si trova)|come (trovo|accedo)|"
+                         r"anmelden|einloggen|login|log in|sign in|registrier\w*|se connecter|connexion|accedere|kein(en)? zettel|nicht zur hand|vergessen|forgot|oublie|dimenticat\w*)\b")
+LINK_ASK = re.compile(r"\b(link|url|web ?address|webadresse|adresse web|internetadresse|lien|indirizzo web|formular|formulaire|form|modulo|website|webseite|site)\b")
+T_FIND = L("Die 8-stellige Kundennummer steht auf Ihrer Versicherungskarte und auf Ihrer Police. Für myCSS registrieren Sie sich einmal auf css.ch/mycss; "
+           "ohne Login geht das Formular mit Kundennummer und Geburtsdatum. Bitte nennen Sie mir die Nummer nicht, tippen Sie sie selbst ein.",
+           "Le numéro de client à 8 chiffres figure sur votre carte d'assuré et sur votre police. Pour myCSS, inscrivez-vous une fois sur css.ch/mycss ; "
+           "sans connexion, le formulaire demande numéro de client et date de naissance. Ne me donnez pas le numéro : saisissez-le vous-même.",
+           "Your 8-digit customer number is on your insurance card and your policy. For myCSS you register once at css.ch/mycss; "
+           "without logging in, the form asks for customer number and date of birth. Please don't tell me the number: type it in yourself.",
+           "Il numero cliente a 8 cifre è sulla tessera d'assicurato e sulla polizza. Per myCSS si registra una volta su css.ch/mycss; "
+           "senza login il modulo chiede numero cliente e data di nascita. Non mi dica il numero: lo inserisca lei.")
+T_LINK = L("Hier ist der Link zum Formular: {url}", "Voici le lien vers le formulaire : {url}", "Here is the link to the form: {url}", "Ecco il link al modulo: {url}")

@@ -22,7 +22,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel
 
-from . import store, agent, llm, voice
+from . import store, agent, llm, voice, guide
 from .facts import verify
 from .kb import live
 from .kb.search import search, stats, where_to_look
@@ -204,3 +204,25 @@ def api_live(url: str, anchor: str | None = None):
 def api_status():
     return {"model": llm.status(), "voice": {"enabled": voice.enabled(), "provider": voice.PROVIDER},
             "kb": stats(), "facts_verified": FACTS_OK}
+
+
+
+# ---------------------------------------------------------------- live form guide (browser extension)
+@app.post("/api/guide")
+async def api_guide(req: Request):
+    page = await req.json()
+    st = agent.SESSIONS.get(page.get("session") or "")
+    out = guide.plan(page, st)
+    return JSONResponse(out, headers={"Access-Control-Allow-Origin": "*"})
+
+
+@app.options("/api/guide")
+def api_guide_options():
+    return Response(headers={"Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "POST, OPTIONS",
+                             "Access-Control-Allow-Headers": "Content-Type"})
+
+
+@app.get("/guide.js")
+def guide_js():
+    return FileResponse(STATIC.parent.parent.parent / "extension" / "content.js", media_type="application/javascript",
+                        headers={"Access-Control-Allow-Origin": "*"})
