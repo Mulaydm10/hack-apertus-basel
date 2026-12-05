@@ -2,43 +2,175 @@
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Beratungs-Konsole · Übergaben</title><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E %3Cpath d='M40 15.5A16 16 0 1 0 40 40.5' fill='none' stroke='%230B3B45' stroke-width='8' stroke-linecap='round'/%3E %3Cpath d='M45 23.5a6 6 0 0 1 0 9M51 18.5a13 13 0 0 1 0 19' fill='none' stroke='%2363C7C3' stroke-width='5' stroke-linecap='round'/%3E %3Cpath d='M7 54c4.5-4.6 9-4.6 13.5 0s9 4.6 13.5 0 9-4.6 13.5 0' fill='none' stroke='%2363C7C3' stroke-width='5' stroke-linecap='round'/%3E %3C/svg%3E"><meta name="theme-color" content="#ffffff">
 <style>
-:root{--ink:#0b3b45;--mute:#55696f;--line:#dce7e9;--bg:#f2f7f7;--acc:#1f7a77;--hum:#3b4fd8;--humbg:#eef0ff;--warnbg:#fff4e0}
-*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg)}
-header{background:#fff;border-bottom:1px solid var(--line);padding:12px 20px;display:flex;gap:12px;align-items:center}
-.logo{width:34px;height:34px;flex:none}.logo svg{width:100%;height:100%;display:block}header h1{font-size:17px;margin:0}main{display:grid;grid-template-columns:420px 1fr;gap:16px;padding:16px}
+/* Aqua Splash palette, same tokens as the customer page */
+:root{--ink:#0b3b45;--ink2:#1b5561;--mute:#55696f;--line:#dce7e9;--bg:#f2f7f7;--card:#fff;--acc:#1f7a77;--acc-d:#165e5b;--acc2:#eaf8f7;--aqua:#63c7c3;--aqua100:#cfefec;
+  --warn:#8a5200;--warnbg:#fff4e0;--hum:#3b4fd8;--humbg:#eef0ff;--red:#b3261e;--redbg:#fdecea;--radius:16px;--shadow:0 1px 2px rgba(20,33,58,.04),0 4px 16px rgba(20,33,58,.05)}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg);display:flex;flex-direction:column;-webkit-font-smoothing:antialiased}
+button,input{font:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* header */
+header{background:var(--card);border-bottom:1px solid var(--line);padding:12px 22px;display:flex;align-items:center;gap:14px;flex:none;flex-wrap:wrap}
+.logo{width:40px;height:40px;flex:none}.logo svg{width:100%;height:100%;display:block}
+header h1{font-size:17px;margin:0;line-height:1.2}
+header .tag{font-size:13px;color:var(--mute)}
+.counts{margin-left:auto;display:flex;gap:8px;align-items:center}
+.count{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:6px 12px;background:var(--card);font-size:13px;color:var(--mute)}
+.count b{font-size:18px;color:var(--ink);font-variant-numeric:tabular-nums}
+.count.hot{border-color:#f0c98a;background:var(--warnbg)}.count.hot b{color:var(--warn)}
+.live{font-size:12px;font-weight:600;color:var(--acc);display:flex;align-items:center;gap:6px}
+.live::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--acc);animation:pulse 1.6s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(31,122,119,.45)}70%{box-shadow:0 0 0 8px rgba(31,122,119,0)}100%{box-shadow:0 0 0 0 rgba(31,122,119,0)}}
+
+/* layout */
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(360px,440px) minmax(0,1fr);gap:18px;padding:18px;width:100%;max-width:1440px;margin:0 auto}
 @media(max-width:900px){main{grid-template-columns:1fr}}
-.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px}
-h2{font-size:14px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);margin:0 0 10px}
-.ho{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:10px}
-.ho.open{border-left:4px solid #d97706}.ho.in_progress{border-left:4px solid var(--hum)}.ho.closed{opacity:.55}
-.pill{font-size:11px;padding:2px 8px;border-radius:99px;background:var(--bg);margin-left:6px}
-button{font:inherit;border:0;border-radius:8px;padding:6px 12px;background:var(--ink);color:#fff;cursor:pointer;margin-top:6px}
-button.h{background:var(--hum)}input{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:8px;width:70%}
-table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:5px;border-bottom:1px solid var(--line);vertical-align:top}
-.k{color:var(--mute);font-size:12px}code{font-size:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);display:flex;flex-direction:column;min-height:0}
+.card>h2{font-size:15px;margin:0;padding:14px 16px 10px;display:flex;align-items:center;gap:8px}
+.card>h2 small{font-size:13px;font-weight:400;color:var(--mute)}
+.scroll{overflow:auto;padding:4px 16px 16px;min-height:0;flex:1}
+header>.ttl{flex:1 1 0;min-width:0}
+@media(max-width:900px){body{display:block;height:auto}main{display:block;padding:14px}.card{margin-bottom:14px}.scroll{overflow:visible}
+  .counts{margin-left:0;flex-basis:100%}thead th{position:static}}
+.empty{color:var(--mute);text-align:center;padding:28px 12px}.empty b{display:block;color:var(--ink);margin-bottom:4px}
+
+/* handover cards */
+.ho{border:1px solid var(--line);border-left:4px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:10px;background:var(--card)}
+.ho.open{border-left-color:#d97706;background:#fffcf6}
+.ho.in_progress{border-left-color:var(--hum)}
+.ho.closed{opacity:.7}
+.ho-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ho-top .id{font-weight:700;font-variant-numeric:tabular-nums}
+.ho-top time{margin-left:auto;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.st{font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;white-space:nowrap}
+.st.open{background:var(--warnbg);color:var(--warn)}.st.in_progress{background:var(--humbg);color:var(--hum)}.st.closed{background:#eef2f3;color:var(--mute)}
+.why{font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--acc2);color:var(--acc)}
+.why.emergency{background:var(--redbg);color:var(--red)}
+.sum{margin:8px 0 6px;font-size:15px}
+.ctx{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.ctx span{font-size:13px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:2px 8px}
+.ctx span b{font-weight:600}
+.last{margin:8px 0 0;padding:8px 10px;border-radius:8px;background:var(--bg);font-size:14px;color:var(--ink2)}
+.last .k{display:block;font-size:12px;font-weight:600;color:var(--mute);margin-bottom:2px}
+.meta{font-size:13px;color:var(--mute);margin-top:6px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.btn{min-height:44px;border:0;border-radius:10px;padding:0 16px;font-weight:600;cursor:pointer;background:var(--ink);color:#fff}
+.btn.take{background:var(--hum);flex:1}.btn.take:hover{background:#2f41bd}
+.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}.btn.ghost:hover{background:var(--bg)}
+.reply{display:flex;gap:8px;margin-top:10px}
+.reply input{flex:1;min-width:0;min-height:44px;padding:0 12px;border:1px solid #b9cdd1;border-radius:10px;background:#fff}
+.reply input:focus{border-color:var(--hum);outline:none;box-shadow:0 0 0 3px var(--humbg)}
+.lbl{display:block;font-size:13px;font-weight:600;margin-top:10px;color:var(--ink2)}
+
+/* live decisions */
+table{width:100%;border-collapse:collapse;font-size:14px}
+thead th{position:sticky;top:0;background:var(--card);text-align:left;font-size:12px;font-weight:700;color:var(--mute);padding:8px 8px;border-bottom:1px solid var(--line);z-index:1}
+td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+td.t{font-variant-numeric:tabular-nums;color:var(--mute);white-space:nowrap;width:1%}
+td.q{max-width:420px}
+td.r{white-space:nowrap;width:1%}
+.oc{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;background:#eef2f3;color:var(--ink2)}
+.oc.answer{background:var(--acc2);color:var(--acc-d)}.oc.calculate{background:#e6f1fb;color:#1d5a8c}
+.oc.handover,.oc.human_active{background:var(--humbg);color:var(--hum)}.oc.clarify{background:var(--warnbg);color:var(--warn)}
+.oc.refuse,.oc.emergency,.oc.recommendation{background:var(--redbg);color:var(--red)}
+.sub{font-size:12px;color:var(--mute);margin-top:3px}
+.src{display:flex;flex-wrap:wrap;gap:4px}
+.src span{font-size:12px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--ink2)}
+.ok{color:var(--acc-d);font-weight:700}.bad{color:var(--red);font-weight:700}
+@media(max-width:700px){td.q{max-width:none}thead{display:none}tr{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;padding:8px 0;border-bottom:1px solid var(--line)}td{border:0;padding:2px 0}td.q,td.w{grid-column:1/-1}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---- Aqua Splash as the signature colour: dark ink on Aqua Splash reads at 6.1:1 ---- */
+:root{--brand:#63c7c3;--brand-d:#4fb8b4}
+:root{--bg:#eaf8f7}
+header{background:var(--brand);border-bottom:0}header .tag{color:var(--ink)}
+.count{border-color:transparent}.live{color:var(--ink)}.live::before{background:var(--ink)}
+.btn,.btn.take{background:var(--brand);color:var(--ink)}.btn:hover,.btn.take:hover{background:var(--brand-d)}
+.btn.ghost{background:#fff;color:var(--ink)}
+.reply input:focus{border-color:var(--acc);box-shadow:0 0 0 3px var(--aqua100)}
+.why{background:var(--aqua100);color:var(--ink)}.oc.answer{background:var(--brand);color:var(--ink)}
 </style></head><body>
-<header><span class="logo" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"> <path d="M40 15.5A16 16 0 1 0 40 40.5" fill="none" stroke="#0B3B45" stroke-width="8" stroke-linecap="round"/> <path d="M45 23.5a6 6 0 0 1 0 9M51 18.5a13 13 0 0 1 0 19" fill="none" stroke="#63C7C3" stroke-width="5" stroke-linecap="round"/> <path d="M7 54c4.5-4.6 9-4.6 13.5 0s9 4.6 13.5 0 9-4.6 13.5 0" fill="none" stroke="#63C7C3" stroke-width="5" stroke-linecap="round"/> </svg></span><h1>Beratungs-Konsole</h1><span class="k">Übergaben vom KI-Assistenten · Mensch übernimmt mit Kontext, ohne Personendaten</span></header>
+<header>
+  <span class="logo" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"> <path d="M40 15.5A16 16 0 1 0 40 40.5" fill="none" stroke="#0B3B45" stroke-width="8" stroke-linecap="round"/> <path d="M45 23.5a6 6 0 0 1 0 9M51 18.5a13 13 0 0 1 0 19" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/> <path d="M7 54c4.5-4.6 9-4.6 13.5 0s9 4.6 13.5 0 9-4.6 13.5 0" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/> </svg></span>
+  <div class="ttl"><h1>Beratungs-Konsole</h1><div class="tag">Übergaben vom KI-Assistenten · Mensch übernimmt mit Kontext, ohne Personendaten</div></div>
+  <div class="counts" aria-live="polite">
+    <span class="count" id="cOpen"><b>0</b> offen</span>
+    <span class="count" id="cProg"><b>0</b> in Bearbeitung</span>
+    <span class="live">Live</span>
+  </div>
+</header>
 <main>
-<section class="card"><h2>Übergaben</h2><div id="hos">Noch keine Übergaben.</div></section>
-<section class="card"><h2>Live: was der Assistent entscheidet</h2>
-<table><thead><tr><th>Zeit</th><th>Kunde</th><th>Ergebnis</th><th>Warum</th></tr></thead><tbody id="tr"></tbody></table></section>
+<section class="card" aria-labelledby="hHo"><h2 id="hHo">Übergaben <small>offene zuerst</small></h2>
+  <div class="scroll" id="hos"><div class="empty"><b>Noch keine Übergaben.</b>Wenn der Assistent ein Gespräch an einen Menschen gibt, erscheint es hier, mit Zusammenfassung.</div></div></section>
+<section class="card" aria-labelledby="hTr"><h2 id="hTr">Live: was der Assistent entscheidet <small>neueste oben</small></h2>
+  <div class="scroll"><table><caption class="sr">Entscheide des Assistenten, neueste oben</caption>
+  <thead><tr><th scope="col">Zeit</th><th scope="col">Frage der Kundin</th><th scope="col">Ergebnis</th><th scope="col">Grundlage</th></tr></thead>
+  <tbody id="tr"><tr><td colspan="4" class="empty">Noch keine Entscheide. Sobald jemand eine Frage stellt, erscheint sie hier.</td></tr></tbody></table></div></section>
 </main>
 <script>
-const esc=s=>(s??"").toString().replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+const $=id=>document.getElementById(id), esc=s=>(s??"").toString().replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ADVISOR="Sandra (CSS Kundendienst)";
+const STATUS={open:"Offen",in_progress:"In Bearbeitung",closed:"Erledigt"};
+const REASON={personal_data:"Persönliche Daten",emergency:"Notfall",medical:"Medizinische Frage",human_requested:"Wunsch nach Mensch",
+  recommendation:"Empfehlung verlangt",no_reliable_answer:"Keine sichere Antwort"};
+const OUTCOME={answer:"Antwort",calculate:"Berechnung",clarify:"Rückfrage",recommendation:"Keine Empfehlung",handover:"Übergabe",
+  refuse:"Abgelehnt",out_of_scope:"Nicht unser Thema",human_active:"Beraterin spricht",emergency:"Notfall"};
+const TOPIC={deductible:"Franchise",copayment:"Selbstbehalt",invoice:"Rechnung",premium:"Prämie",calendar_year:"Kalenderjahr",
+  hospital:"Spital",medication:"Medikamente",accident:"Unfall",maternity:"Mutterschaft",dental:"Zahnarzt",prevention:"Vorsorge"};
+const SLOT={franchise:"Franchise",amount:"Rechnung",age:"Alter"};
+const LANG={de:"Deutsch",fr:"Französisch",it:"Italienisch",en:"Englisch"};
+const chf=v=>typeof v==="number"?"CHF "+v.toLocaleString("de-CH",{maximumFractionDigits:2}):esc(v);
 async function post(u,b){return (await fetch(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b||{})})).json()}
-async function take(id){await post(`/api/handover/${id}/take`,{name:"Sandra (CSS Kundendienst)"});load()}
-async function rel(id){await post(`/api/handover/${id}/release`);load()}
-async function reply(id){const i=document.getElementById("r"+id);if(!i.value.trim())return;await post(`/api/handover/${id}/reply`,{text:i.value,name:"Sandra (CSS Kundendienst)"});i.value=""}
-async function load(){const d=await (await fetch("/api/handovers")).json();
-  if(d.handovers.length) document.getElementById("hos").innerHTML=d.handovers.map(h=>`<div class="ho ${h.status}">
-    <b>${h.id}</b><span class="pill">${esc(h.status)}</span><span class="pill">${esc(h.reason)}</span><span class="pill">${esc(h.lang)}</span>
-    <div class="k">${esc(h.created)} · Kanal: ${esc(h.channel)}</div>
-    <div>${esc(h.summary)}</div><div class="k">Letzte Nachricht: „${esc(h.last_message)}“</div>
-    <div class="k">Kontext: ${esc(JSON.stringify(h.context))}</div><div class="k">${esc(h.note)}</div>
-    ${h.status==="open"?`<button class="h" onclick="take('${h.id}')">Gespräch übernehmen</button>`:""}
-    ${h.status==="in_progress"?`<div><input id="r${h.id}" placeholder="Antwort an Kundin…" onkeydown="if(event.key==='Enter')reply('${h.id}')"><button onclick="reply('${h.id}')">Senden</button> <button onclick="rel('${h.id}')">An KI zurückgeben</button></div>`:""}
-  </div>`).join("");
-  document.getElementById("tr").innerHTML=d.traces.map(t=>`<tr><td>${esc(t.ts)}</td><td>${esc(t.user).slice(0,90)}</td><td><b>${esc(t.outcome)}</b> ${t.guardrail?"· "+esc(t.guardrail):""}<div class="k">${esc(t.lang)} · ${t.ms} ms</div></td>
-    <td class="k">${esc((t.trace.facts||[]).join(", "))} ${t.trace.live?`<br>live: ${esc(t.trace.live.url.split("/").pop())} ${t.trace.live.ok?"✓":"✗"}`:""} ${t.trace.llm?`<br>model: ${esc(t.trace.llm.model)} ${t.trace.model_used?"used":"not used"}`:""} ${t.trace.missing?`<br>fehlt: ${esc(t.trace.missing.join(", "))}`:""}</td></tr>`).join("")}
+async function take(id){await post(`/api/handover/${id}/take`,{name:ADVISOR});load(true);setTimeout(()=>$("r"+id)?.focus(),50)}
+async function rel(id){await post(`/api/handover/${id}/release`);delete drafts[id];load(true)}
+async function reply(id){const i=$("r"+id);if(!i||!i.value.trim())return;const text=i.value;
+  await post(`/api/handover/${id}/reply`,{text,name:ADVISOR});i.value="";delete drafts[id]}
+// typed replies survive the 2 s refresh: drafts are kept and put back after every redraw
+const drafts={}; let lastHo="", lastTr="";
+document.addEventListener("input",e=>{if(e.target.matches(".reply input")) drafts[e.target.dataset.id]=e.target.value});
+function ctxChips(c){c=c||{};const out=[];
+  for(const [k,v] of Object.entries(c.slots||{})) out.push(`<span>${esc(SLOT[k]||k)} <b>${k==="age"?esc(v):chf(v)}</b></span>`);
+  if((c.topics||[]).length) out.push(`<span>Themen <b>${c.topics.map(t=>esc(TOPIC[t]||t)).join(", ")}</b></span>`);
+  if(c.turns!=null) out.push(`<span><b>${esc(c.turns)}</b> Fragen vorher</span>`);
+  return out.length?`<div class="ctx">${out.join("")}</div>`:""}
+function hoCard(h){
+  const act=h.status==="open"?`<div class="acts"><button class="btn take" onclick="take('${esc(h.id)}')">Gespräch übernehmen</button></div>`
+    :h.status==="in_progress"?`<label class="lbl" for="r${esc(h.id)}">Antwort an die Kundin</label>
+      <div class="reply"><input id="r${esc(h.id)}" data-id="${esc(h.id)}" placeholder="Nachricht schreiben, Enter sendet" onkeydown="if(event.key==='Enter')reply('${esc(h.id)}')">
+      <button class="btn" onclick="reply('${esc(h.id)}')">Senden</button></div>
+      <div class="acts"><button class="btn ghost" onclick="rel('${esc(h.id)}')">An KI zurückgeben</button></div>`:"";
+  return `<article class="ho ${esc(h.status)}" aria-label="Übergabe ${esc(h.id)}">
+    <div class="ho-top"><span class="st ${esc(h.status)}">${esc(STATUS[h.status]||h.status)}</span><span class="id">${esc(h.id)}</span>
+      <span class="why ${esc(h.reason)}">${esc(REASON[h.reason]||h.reason)}</span><time>${esc((h.created||"").slice(11,16))}</time></div>
+    <p class="sum">${esc(h.summary)}</p>${ctxChips(h.context)}
+    <p class="last"><span class="k">Letzte Nachricht</span>„${esc(h.last_message)}“</p>
+    <div class="meta">${esc(LANG[h.lang]||h.lang)} · ${esc(h.channel)}${h.note?` · ${esc(h.note)}`:""}</div>${act}</article>`}
+function whyCell(t){const tr=t.trace||{}, bits=[];
+  const pages=[...new Set((tr.chunks||[]).map(u=>{try{const x=new URL(u);return x.hostname.replace(/^www\./,"")}catch(_){return null}}).filter(Boolean))];
+  if(pages.length) bits.push(`<div class="src">${pages.slice(0,3).map(p=>`<span>${esc(p)}</span>`).join("")}</div>`);
+  if((tr.facts||[]).length) bits.push(`<div class="sub">Geprüfte Fakten: ${esc(tr.facts.join(", "))}</div>`);
+  if(tr.live) bits.push(`<div class="sub">Live-Seite: ${esc(tr.live.url.split("/").pop())} <span class="${tr.live.ok?"ok":"bad"}">${tr.live.ok?"✓":"✗"}</span></div>`);
+  if(tr.llm) bits.push(`<div class="sub">Modell: ${esc(tr.llm.model)} · ${tr.model_used?"genutzt":"nicht genutzt"}</div>`);
+  if((tr.missing||[]).length) bits.push(`<div class="sub">fehlt: ${esc(tr.missing.join(", "))}</div>`);
+  if(t.guardrail) bits.push(`<div class="sub">Schutzregel: ${esc(REASON[t.guardrail]||t.guardrail)}</div>`);
+  return bits.join("")||`<span class="sub">–</span>`}
+async function load(force){let d;try{d=await (await fetch("/api/handovers")).json()}catch(_){return}
+  const hs=[...d.handovers].sort((a,b)=>({open:0,in_progress:1,closed:2}[a.status]??3)-({open:0,in_progress:1,closed:2}[b.status]??3));
+  const nOpen=hs.filter(h=>h.status==="open").length, nProg=hs.filter(h=>h.status==="in_progress").length;
+  $("cOpen").innerHTML=`<b>${nOpen}</b> offen`; $("cOpen").classList.toggle("hot",nOpen>0); $("cProg").innerHTML=`<b>${nProg}</b> in Bearbeitung`;
+  const hoJson=JSON.stringify(hs);
+  if(hs.length&&(force||hoJson!==lastHo)){lastHo=hoJson;
+    const f=document.activeElement, fid=f&&f.dataset?f.dataset.id:null, pos=f&&f.selectionStart;
+    $("hos").innerHTML=hs.map(hoCard).join("");
+    for(const [id,v] of Object.entries(drafts)){const i=$("r"+id); if(i) i.value=v}
+    if(fid&&$("r"+fid)){const i=$("r"+fid); i.focus(); try{i.setSelectionRange(pos,pos)}catch(_){}}}
+  const trJson=JSON.stringify(d.traces);
+  if(d.traces.length&&trJson!==lastTr){lastTr=trJson;
+    $("tr").innerHTML=d.traces.map(t=>`<tr><td class="t">${esc(t.ts)}</td><td class="q">${esc((t.user||"").slice(0,140))}</td>
+      <td class="r"><span class="oc ${esc(t.outcome)}">${esc(OUTCOME[t.outcome]||t.outcome)}</span><div class="sub">${esc(LANG[t.lang]||t.lang)} · ${esc(t.ms)} ms</div></td>
+      <td class="w">${whyCell(t)}</td></tr>`).join("")}}
 load();setInterval(load,2000);
 </script></body></html>
