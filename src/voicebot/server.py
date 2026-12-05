@@ -135,7 +135,10 @@ async def _dialect_text(out: dict, d: str) -> dict:
     if str(src) not in sys.path:
         sys.path.insert(0, str(src))
     try:
-        import bernese_text
+        try:
+            import bernese_text            # speech team module, local
+        except ModuleNotFoundError:
+            from . import bernese_text     # bundled copy, Vercel
         has_q = bool(out.get("follow_up") and out.get("outcome") != "clarify")
         spoken = speech_local.for_voice(out["text"], "de", offer=not has_q)
         if has_q:
