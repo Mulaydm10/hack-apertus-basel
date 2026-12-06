@@ -14,3 +14,6 @@ Format: `## YYYY-MM-DD HH:MM CET | who | headline`, then bullets with IDs.
 - speech_local.py wraps speech/src; /api/stt, /api/tts, /api/turn (call_id), /api/call/*, /api/phrase, /call
 - score.py via the server: intent 10/10, numbers 10/10, WER 0.157; scripted call switches to Bern on turn 3
 - 'Vielen Dank' / 'Mhm' get a polite reply; phone numbers are spoken digit by digit
+
+## 2026-12-05 12:32 CET: submission PDFs restyled
+Followed submissions/RESTYLE_BRIEF.md. Site theme applied (submissions/theme.py); report 6 pages, deck 10 slides, summary 1 page; demo video link added to technical_report.md, SPRINTD.md, deck. /calls screenshot left out: live viewer showed 0 calls. STATE.md not rewritten. Nothing committed.

@@ -20,9 +20,35 @@ Apertus v1.5 and open-weights models; it can answer in Züritüütsch, Bärndüt
 presentation [/site](https://hack-apertus-basel.vercel.app/site) · voice call [/call](https://hack-apertus-basel.vercel.app/call) ·
 calls viewer [/calls](https://hack-apertus-basel.vercel.app/calls) · advisor console [/ops](https://hack-apertus-basel.vercel.app/ops) ·
 Chrome extension [/extension.zip](https://hack-apertus-basel.vercel.app/extension.zip).
-Swiss German speech (STT, dialect voices, phone line) runs on the team Mac; the Vercel site reaches it when it is online.
+Swiss German speech (STT, dialect voices, phone line) runs on the team Mac; the Vercel site reaches it only while that
+machine is online. Since the event ended the Mac is offline: the site, chat, calculator, tasks, extension and browser voice
+still work; Swiss German speech and the phone line need a local run (see Setup).
 
-**Current state:** demo-ready. See [STATE.md](STATE.md), [technical_report.md](technical_report.md) and `evals/`.
+### Submission
+| | |
+|---|---|
+| Demo video (2 min) | https://youtu.be/3BGeTppFWb0 |
+| Technical report | [TeamNoIdea_Report.pdf](TeamNoIdea_Report.pdf) · source [technical_report.md](technical_report.md) |
+| Pitch deck | [TeamNoIdea_PitchDeck.pdf](https://hack-apertus-basel.vercel.app/site/TeamNoIdea_PitchDeck.pdf) |
+| Presentation site | https://hack-apertus-basel.vercel.app/site (criteria checked one by one on page 07) |
+
+### What it does
+- **Understands** spoken Swiss German (Zürich, Bern, Basel, Luzern, Wallis), French, Italian, English (Flix Whisper large-v3, local).
+- **Answers with sources** from BAG and css.ch; every sentence must be found in its cited passage by code (evidence gate).
+- **Calculates** bills in code (sample bill: CHF 1,000 with Franchise 300 → customer pays CHF 370, insurer CHF 630).
+- **Asks back** when a question is ambiguous, **never recommends** a Franchise or plan (factors + next step instead),
+  **hands over** to an advisor with a summary, sends emergencies to 144.
+- **Self-service tasks** (change Franchise, report a move or accident, order documents) without ever taking a customer
+  number, birth date or IBAN; the customer always submits. A Chrome extension guides them field by field on css.ch.
+- **Speaks back** in Züritüütsch, Bärndütsch, Luzärndütsch or Baseldytsch (SwissDial Piper voices), on the web or over a
+  real phone line. Tested with a native Bernese caller on 5 Dec 2026; his fixes are in.
+
+### Results (team-run, see `evals/` and the report)
+Official speech set: intent 10/10, numbers 10/10, WER 0.157 · voice end-to-end 58/60 turns (clean, 8 kHz phone, noise,
+slow, fast) · held-out questions 13–14/15 (3 sets) · hard multi-turn 9/10 · out-of-bounds 9/10 · task agent 34/40 and
+30/39 on simulated callers · 0 personal-data leaks · `pytest` 16/16.
+
+**Current state:** submitted. See [STATE.md](STATE.md), [technical_report.md](technical_report.md) and `evals/`.
 
 ### Setup
 Requires [uv](https://docs.astral.sh/uv/).
@@ -30,8 +56,8 @@ Requires [uv](https://docs.astral.sh/uv/).
 ```sh
 uv sync
 uv run pytest -q
-uv run python evals/run_eval.py   # reports NOT_RUN until the pipeline exists
-cp .env.example .env              # add your Apertus endpoint and key, then: set -a; source .env; set +a
+cp .env.example .env              # set LLM_BASE_URL, LLM_API_KEY, LLM_NAME (Apertus v1.5), then: set -a; source .env; set +a
+uv run python evals/run_heldout.py   # also run_hard.py, run_oob.py, run_tasks.py, run_bag10.py
 ```
 
 Launch (text + browser voice; works without the speech models):
@@ -46,8 +72,12 @@ licences in `notes/sources.md`, design in `design/decisions/ADR-0003-local-speec
 - Template: [HackApertus/basel-css](https://github.com/HackApertus/basel-css).
 - Claude Code (Anthropic), development time only: generated the repository scaffold, documentation,
   initial calculator, tests and eval harness on 2026-12-04.
-- Product runtime LLM: Apertus v1.5 (planned). Other components: [notes/sources.md](notes/sources.md).
-- TODO(Dhruv): any further tools used.
+- Claude Code also wrote most of the application code, the presentation site integration, the evals and the
+  submission documents during the event, under the team's direction and review.
+- Development time only, never at runtime: GLM-5.3-Flash on CSCS as the simulated caller in the task evals;
+  ElevenLabs for early voice tests and for transcribing the tester's voice review; macOS speech for the demo video voice-over.
+- Product runtime LLM: Apertus v1.5 70B and 8B only. Speech: Flix Whisper large-v3 (Apache-2.0), SwissDial Piper voices
+  (CC-BY-NC-4.0), Thorsten (Hochdeutsch). Full list with versions and licences: [notes/sources.md](notes/sources.md).
 
 ### Working in this repo
 Cold-agent read order: `CLAUDE.md` (or `AGENTS.md`) → `STATE.md` → `VISION.md` → `COMPETITION.md` →
